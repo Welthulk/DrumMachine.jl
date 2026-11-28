@@ -1,10 +1,10 @@
 # Platforms
 
-DrumMachine is developed and tested **on Linux only** (KDE Plasma on Wayland, Julia 1.13).
-**Windows and macOS have not been tested.** The main building blocks (Julia, GLMakie, PortAudio)
-exist for all three systems, so the core should run there, but some convenience functions rely on
-Linux tools. I only test on Linux. If you would like to port DrumMachine to Windows or macOS, you
-are very welcome: issues and pull requests are appreciated.
+DrumMachine is developed and tested **on Linux** (KDE Plasma on Wayland, Julia 1.13). It also
+**runs on Windows**; MIDI (recording, output to a drum module) has not been tested there yet.
+**macOS has not been tested.** The main building blocks (Julia, GLMakie, PortAudio, PortMidi)
+exist for all three systems, but some convenience functions rely on Linux tools (see the gaps
+below). Reports from Windows and macOS, issues and pull requests are welcome.
 
 **Julia packages** (installed automatically by `Pkg`):
 
@@ -28,14 +28,15 @@ are very welcome: issues and pull requests are appreciated.
 | `xdg-open` | opening links (GitHub, Docs); macOS uses `open`, Windows `start` | links do not open |
 | `bash` | `start_drum.sh` with the sysimage | start with `julia -t auto --project=. run.jl` |
 
-**Known gaps for a port:**
+**Known gaps on Windows and macOS:**
 
 - Windows: no file dialogs (only zenity/kdialog are supported); `start_drum.sh` needs Git Bash
   or WSL.
 - macOS: zenity is available via Homebrew; OpenGL is deprecated there but still
   available. The GC pause ends below 1 GB of free memory, which macOS often reports even when
   enough RAM is available.
-- MIDI recording uses PortMidi, which exists for all three systems; only Linux (ALSA) is tested.
+- MIDI uses PortMidi, which exists for all three systems; only Linux (ALSA) is tested. On Windows
+  the program runs, recording and output through a drum module are untested.
 - `start_drum.sh --prio` and the realtime audio thread use Linux scheduling (`nice`, SCHED_FIFO);
   on other systems the program runs with normal priority.
 - Settings, built kits, the songs of an installed package and the log are stored in `~/.config`,

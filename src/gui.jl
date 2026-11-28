@@ -113,7 +113,7 @@ EINGABE
   Verzierungen (rechts) Abstände von Flam, Drag und Buzz in ms und Lautstärke der Vorschläge,
                         gelten für den ganzen Song und werden mit ihm gespeichert
   Spurname              Vorhören      M / S   Stumm / Solo (gilt auch für den Export)
-  Spur-Effekte          Spurname anklicken: EQ (Tiefen, Mitten, Höhen) und
+  Spur-Effekte          Spurname anklicken: Feel (Spur früher oder später, ±20 ms), EQ und
                         Chorus / Flanger für diese Spur, wird im Song gespeichert
 
 TRANSPORT
@@ -144,7 +144,8 @@ RASTER & SWING
   Raster                16tel, 8tel-Triolen, 16tel-Triolen, 8tel oder 32tel
   Swing                 Lage der Off-Beat-Note: 50 % gerade, 67 % Triole, 75 % punktiert, bis 80 %
   Auto / 8tel / 16tel   worauf im geraden Raster geswingt wird
-  Human                 0 % exakt; bis 100 % streut jeder Schlag bis ±3 dB und ±10 ms
+  Human                 0 % exakt; bis 100 % weicht jeder Schlag bis ±3 dB und ±10 ms ab,
+                        das Timing wandert langsam, HiHat und Ride betonen die Zählzeiten
 
 PATTERNS & KETTE
   1 … 24                Pattern bearbeiten   + Kopie / + Leer / Löschen / Leeren
@@ -209,7 +210,7 @@ INPUT
   Ornaments (right)     distances of flam, drag and buzz in ms and volume of the grace notes,
                         apply to the whole song and are saved with it
   Track name            preview      M / S   mute / solo (also applies to the export)
-  Track effects         click a track name: EQ (low, mid, high) and
+  Track effects         click a track name: Feel (track earlier or later, ±20 ms), EQ and
                         chorus / flanger for this track, saved with the song
 
 TRANSPORT
@@ -240,7 +241,8 @@ GRID & SWING
   Grid                  16ths, 8th triplets, 16th triplets, 8ths or 32nds
   Swing                 position of the off-beat: 50 % straight, 67 % triplet, 75 % dotted, up to 80 %
   Auto / 8ths / 16ths   which subdivision swings in a straight grid
-  Human                 0 % exact; up to 100 % each hit varies by up to ±3 dB and ±10 ms
+  Human                 0 % exact; up to 100 % each hit varies by up to ±3 dB and ±10 ms,
+                        the timing drifts slowly, hi-hat and ride accent the beats
 
 PATTERNS & CHAIN
   1 … 24                edit pattern
@@ -1100,7 +1102,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     fx_vals = Dict{Symbol,Observable{String}}()
     midf_range = [200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6000]   # third-octave steps
     rate_range = vcat(0.05:0.05:1, 1.1:0.1:5)
-    fx_rows = [(:eq_low, L("Tiefen"), -12:0.5:12, v -> "$(v) dB"),
+    feel_fmt(v) = v == 0 ? "0 ms" : v > 0 ? "+$(round(Int, v)) ms" : "$(round(Int, v)) ms"
+    fx_rows = [(:feel, "Feel", -FEEL_MAX:1:FEEL_MAX, feel_fmt),
+               (:eq_low, L("Tiefen"), -12:0.5:12, v -> "$(v) dB"),
                (:eq_mid, L("Mitten"), -12:0.5:12, v -> "$(v) dB"),
                (:eq_midf, L("Mitten bei"), midf_range, v -> v >= 1000 ? "$(round(v / 1000, digits = 1)) kHz" : "$(round(Int, v)) Hz"),
                (:eq_high, L("Höhen"), -12:0.5:12, v -> "$(v) dB"),
@@ -1108,12 +1112,12 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                (:mod_rate, "Rate", rate_range, v -> "$(round(v, digits = 2)) Hz"),
                (:mod_depth, L("Tiefe"), 0:0.01:1, v -> "$(round(Int, 100v)) %"),
                (:mod_fb, "Feedback", 0:0.01:0.9, v -> "$(round(Int, 100v)) %")]
-    Label(fxbox[3, 1:3], "EQ", color = C_DIM, fontsize = 12, halign = :left)
-    Label(fxbox[8, 1], L("Effekt"), color = C_TEXT2, halign = :left)
+    Label(fxbox[4, 1:3], "EQ", color = C_DIM, fontsize = 12, halign = :left)
+    Label(fxbox[9, 1], L("Effekt"), color = C_TEXT2, halign = :left)
     mod_opts = Ls(MOD_NAMES)                        # display only, the song stores MOD_NAMES
-    mod_menu = Menu(fxbox[8, 2:3], options = mod_opts, default = mod_opts[1], width = 150)
+    mod_menu = Menu(fxbox[9, 2:3], options = mod_opts, default = mod_opts[1], width = 150)
     for (k, (f, name, rng, fmt)) in enumerate(fx_rows)
-        row = k <= 4 ? 3 + k : 4 + k
+        row = k == 1 ? 3 : k <= 5 ? 3 + k : 4 + k        # Feel, EQ (after its label), modulation
         Label(fxbox[row, 1], name, color = C_TEXT2, halign = :left)
         sl = Slider(fxbox[row, 2], range = rng, startvalue = getfield(TrackParams(), f), width = 130)
         val = Observable("")
@@ -1121,27 +1125,27 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         on(v -> (val[] = fmt(v)), sl.value; update = true)
         fx_sliders[f] = sl; fx_vals[f] = val
     end
-    fx_reset = Button(fxbox[13, 1:3], label = L("Effekte der Spur zurücksetzen"))
+    fx_reset = Button(fxbox[14, 1:3], label = L("Effekte der Spur zurücksetzen"))
     # ornament timing of the song (flam, drag, buzz in ms, volume of the grace notes)
-    Label(fxbox[14, 1:3], L("VERZIERUNGEN (Song)"), font = :bold, color = C_TEXT2, halign = :left,
+    Label(fxbox[15, 1:3], L("VERZIERUNGEN (Song)"), font = :bold, color = C_TEXT2, halign = :left,
           padding = (0, 0, 0, 10))
     orn_sliders = Dict{Symbol,Slider}()
     ms(v) = "$(round(Int, v)) ms"
     orn_rows = [(:flam_ms, "Flam", ms), (:drag_ms, "Drag", ms), (:buzz_ms, "Buzz", ms),
                 (:grace, L("Vorschläge"), v -> "$(round(Int, 100v)) %")]
     for (k, (f, name, fmt)) in enumerate(orn_rows)
-        Label(fxbox[14+k, 1], name, color = C_TEXT2, halign = :left)
-        sl = Slider(fxbox[14+k, 2], range = getfield(ORN_TUNING_RANGES, f), startvalue = getfield(song.orn, f), width = 130)
-        Label(fxbox[14+k, 3], lift(fmt, sl.value), color = C_TEXT, halign = :left, width = 62, fontsize = 12)
+        Label(fxbox[15+k, 1], name, color = C_TEXT2, halign = :left)
+        sl = Slider(fxbox[15+k, 2], range = getfield(ORN_TUNING_RANGES, f), startvalue = getfield(song.orn, f), width = 130)
+        Label(fxbox[15+k, 3], lift(fmt, sl.value), color = C_TEXT, halign = :left, width = 62, fontsize = 12)
         on(v -> setfield!(eng.song.orn, f, Float64(v)), sl.value)
         orn_sliders[f] = sl
     end
-    orn_reset = Button(fxbox[19, 1:3], label = L("Verzierungen zurücksetzen"))
+    orn_reset = Button(fxbox[20, 1:3], label = L("Verzierungen zurücksetzen"))
     on(orn_reset.clicks) do _
         def = OrnTuning()
         for (f, sl) in orn_sliders; set_close_to!(sl, getfield(def, f)); end
     end
-    rowgap!(fxbox, 4); colgap!(fxbox, 6)
+    rowgap!(fxbox, 3); colgap!(fxbox, 6)
 
     # ---------------------------------------------------------------- File / export
     panel!(fig[5, 1])
@@ -1330,7 +1334,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             fx_updating[] = false
         end
         for (k, b) in enumerate(namebtns)
-            on_fx = has_trackfx(eng.song.tracks[k])
+            on_fx = has_trackfx(eng.song.tracks[k]) || eng.song.tracks[k].feel != 0
             b.labelcolor[] = on_fx ? C_ACTIVE : C_TEXT
             b.buttoncolor[] = k == t ? C_BTN_A : C_BTN
         end
@@ -1976,7 +1980,10 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             lock(eng.lock) do
                 setfield!(tp, f, Float32(v))
             end
-            f in (:eq_low, :eq_mid, :eq_high) && refresh_fx!()     # "track has effects" indicator
+            f in (:eq_low, :eq_mid, :eq_high, :feel) && refresh_fx!()     # "track has effects" indicator
+            f == :feel && (status[] = v == 0 ? L("Feel {1}: genau im Raster.", L(TRACKS[fx_track[]][2])) :
+                L("Feel {1}: {2}, jeder Schlag der Spur {3}.", L(TRACKS[fx_track[]][2]), feel_fmt(v),
+                  v > 0 ? L("später (laid back)") : L("früher (treibend)")))
         end
     end
     on(mod_menu.selection) do sel
@@ -1995,7 +2002,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         tp = eng.song.tracks[fx_track[]]
         d = TrackParams()
         lock(eng.lock) do
-            for f in (:eq_low, :eq_mid, :eq_midf, :eq_high, :mod, :mod_mix, :mod_rate, :mod_depth, :mod_fb)
+            for f in (:feel, :eq_low, :eq_mid, :eq_midf, :eq_high, :mod, :mod_mix, :mod_rate, :mod_depth, :mod_fb)
                 setfield!(tp, f, getfield(d, f))
             end
         end

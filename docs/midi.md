@@ -19,7 +19,7 @@ below).
 3. Check that the system sees it: `aconnect -l` (package `alsa-utils`) lists a client with *TD-27*
    in its name, or open the *MIDI* menu in DrumMachine.
 
-Windows and macOS are untested.
+On Windows the program runs, but MIDI has not been tested there yet; macOS is untested.
 
 ## Choosing the input
 

@@ -642,17 +642,39 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test step_samples(z, 0) == step_samples(z, 1) > step_samples(z, 2) == step_samples(z, 3)
         @test step_samples(z, 0) + step_samples(z, 1) ≈ 0.6 * 0.25SR
         @test sum(step_samples(z, k) for k in 0:31) ≈ 2SR
-        # Human: 0 = exact grid; 1 = each hit at most ±10 ms and ±3 dB off, early and late
-        h = preset("Rock: 16tel"); h.bpm = 120
+        # Human: 0 = exact grid; 1 = each hit at most ±10 ms off, early and late; the timing
+        # wanders (neighbouring hits correlated), hits on one step keep together, hi-hat beats
+        # louder than the 16ths between them; level within ±3 dB times the spread of the level
+        D = DrumMachine
+        h = Song(bpm = 120, patterns = [pattern_from_rows(Dict("HiHat" => "x"^16, "Kick" => "X...x...X...x...",
+                                                               "Snare" => "..o.x.....o.X..."); steps = 16)])
         bytrack(x) = sort(x[1]; by = e -> (e[2], e[1]))
-        exact = bytrack(DrumMachine.song_hits(h; repeats = 1, countin = 0, click = false))
+        exact = bytrack(DrumMachine.song_hits(h; repeats = 8, countin = 0, click = false))
         h.human = 1.0
-        hum = bytrack(DrumMachine.song_hits(h; repeats = 1, countin = 0, click = false))
+        hum = bytrack(DrumMachine.song_hits(h; repeats = 8, countin = 0, click = false))
         @test length(hum) == length(exact) && all(a[2:3] == b[2:3] for (a, b) in zip(hum, exact))
         dt = [(a[1] - b[1]) / SR * 1000 for (a, b) in zip(hum, exact)]
         @test all(abs.(dt) .<= 10.05) && any(dt .< -1) && any(dt .> 1)
-        @test all(10^(-3 / 20) - 1e-4 <= a[4] <= 10^(3 / 20) + 1e-4 for a in hum) && any(a[4] != 1 for a in hum)
-        @test all(e[4] == 1 for e in exact)
+        db = [20log10(a[4]) for a in hum]
+        @test all(-3 * 1.3 - 3.01 .<= db .<= 3 * 1.3 + 0.01) && all(e[4] == 1 for e in exact)
+        hh = D.track_index("HiHat"); kick = D.track_index("Kick")
+        ih = [k for k in eachindex(hum) if hum[k][2] == hh && hum[k][3] == 2]
+        x = dt[ih]; m = sum(x) / length(x)
+        corr1 = sum((x[1:end-1] .- m) .* (x[2:end] .- m)) / sum((x .- m) .^ 2)
+        step(k) = round(Int, exact[k][1] / (SR / 8))                               # 16ths at 120 BPM
+        kt = Dict(step(k) => dt[k] for k in eachindex(hum) if hum[k][2] == kick)
+        both = [dt[k] - kt[step(k)] for k in ih if haskey(kt, step(k))]
+        sd(v) = sqrt(sum((v .- sum(v) / length(v)) .^ 2) / length(v))
+        beat = [db[k] for k in ih if step(k) % 4 == 0]; e_a = [db[k] for k in ih if isodd(step(k))]
+        @test corr1 > 0.3 && sd(both) < sqrt(2) * sd(x) && sum(beat) / length(beat) > sum(e_a) / length(e_a) + 1.5
+        # Feel: fixed offset per track, also without Human, never before the start
+        f = preset("Rock: 16tel"); f.bpm = 120; sn = D.track_index("Snare")
+        ref = bytrack(DrumMachine.song_hits(f; repeats = 1, countin = 0, click = false))
+        f.tracks[sn].feel = 10; f.tracks[hh].feel = -5
+        fh = bytrack(DrumMachine.song_hits(f; repeats = 1, countin = 0, click = false))
+        fd = [(a[2], round((a[1] - b[1]) / SR * 1000; digits = 1)) for (a, b) in zip(fh, ref)]
+        @test unique(d for (t, d) in fd if t == sn) == [10.0] && unique(d for (t, d) in fd if t == kick) == [0.0]
+        @test unique(d for (t, d) in fd if t == hh) == [0.0, -5.0] && all(a[4] == 1 for a in fh)
     end
 
     @testset "Log" begin
@@ -1050,6 +1072,11 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             @test s !== prev
             prev = s
         end
+        # louder or softer hit: recordings played about that loud are preferred (Human, ornaments)
+        rp = [(mk(), 1f0, Float32(d)) for d in (-3, 0, 3)]
+        n3 = count(_ -> DrumMachine.pick_sample(rng, rp, prev, 3)[1] === rp[3][1], 1:300)
+        n0 = count(_ -> DrumMachine.pick_sample(rng, rp, prev, 0)[1] === rp[3][1], 1:300)
+        @test n3 > 250 && 60 < n0 < 140
         # even levels (regression: a normal hit from a wide layer was as loud as an accent):
         # one loudness per level, accent >= normal + 6 dB, ghost <= normal - 8 dB
         lvl(pool) = [DrumMachine.attack_db(s) + 20log10(g) for (s, g) in pool]
@@ -1192,11 +1219,13 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
 
     @testset "Speichern/Laden" begin
         s = preset("Funk: Ghost Notes"); s.tracks[2].mute = true; s.bpm = 97; s.swing_on = 8; s.mono = true; s.human = 0.35
+        s.tracks[2].feel = 7.5
         mktempdir() do d
             f = save_song(joinpath(d, "x.toml"), s)
             s2 = load_song(f)
             @test s2.patterns[1].grid == s.patterns[1].grid
             @test s2.tracks[2].mute && s2.bpm == 97 && s2.swing_on == 8 && s2.mono && s2.human == 0.35
+            @test s2.tracks[2].feel == 7.5 && s2.tracks[1].feel == 0 && !haskey(DrumMachine.track_to_dict(s2.tracks[1]), "feel_ms")
             # old file (no swing_version) with triplets and 0.5 -> exact triplets
             d = DrumMachine.song_to_dict(preset("Blues: Jump / Swing"))
             d["swing"] = 0.5; delete!(d, "swing_version")

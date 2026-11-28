@@ -44,7 +44,7 @@ struct Kit
     gain::Vector{Float32}
     choke::Vector{Int}
     level_gain::NTuple{3,Float32}            # extra gain for ghost note/normal/accent
-    pools::Vector{NTuple{3,Vector{Tuple{Sample,Float32}}}}   # [track][level]: recordings with gain, see `level_pools`
+    pools::Vector{NTuple{3,Vector{Tuple{Sample,Float32,Float32}}}}   # [track][level]: (recording, gain, dB), see `level_pools`
 end
 "Default extra gain: dynamics via level, for kits with few layers."
 const DEFAULT_LEVEL_GAIN = (0.5f0, 0.8f0, 1.0f0)
@@ -68,7 +68,9 @@ _median(x) = (s = sort(x); n = length(s); isodd(n) ? s[(n+1)÷2] : (s[n÷2] + s[
 """
     level_pools(layers, level_gain) -> (ghost, normal, accent)
 
-Recordings per velocity level, each with the gain that brings it to the level's target loudness.
+Recordings per velocity level as `(recording, gain, dB)`: the gain brings it to the level's
+target loudness, dB is how much louder than the level's median it was played (for
+[`pick_sample`](@ref)).
 A normal hit keeps its median loudness (the kit balance is set on it), the accent is at least
 `MIN_ACCENT_DB` louder, the ghost note at least `MIN_GHOST_DB` softer. Of the layers of a level
 (see `level_layers`) only the recordings near the level's median are used, so a soft recording
@@ -79,7 +81,7 @@ function level_pools(layers::Vector{Vector{Sample}}, lg::NTuple{3,Float32})
         ss = [s for l in level_layers(v, length(layers)) for s in layers[l]]
         ss, attack_db.(ss) .+ 20log10(lg[v])
     end
-    any(p -> isempty(p[1]), pool) && return ntuple(v -> [(s, lg[v]) for s in pool[v][1]], 3)   # e.g. dry_kit()
+    any(p -> isempty(p[1]), pool) && return ntuple(v -> [(s, lg[v], 0f0) for s in pool[v][1]], 3)   # e.g. dry_kit()
     med = [_median(p[2]) for p in pool]
     target = (min(med[1], med[2] - MIN_GHOST_DB), med[2], max(med[3], med[2] + MIN_ACCENT_DB))
     return ntuple(3) do v
@@ -87,7 +89,7 @@ function level_pools(layers::Vector{Vector{Sample}}, lg::NTuple{3,Float32})
         keep = [i for i in eachindex(db) if abs(db[i] - med[v]) <= POOL_DB]
         k = min(2, length(db))
         length(keep) < k && (keep = sortperm(abs.(db .- med[v]))[1:k])
-        [(ss[i], Float32(lg[v] * 10^((target[v] - db[i]) / 20))) for i in keep]
+        [(ss[i], Float32(lg[v] * 10^((target[v] - db[i]) / 20)), Float32(db[i] - med[v])) for i in keep]
     end
 end
 

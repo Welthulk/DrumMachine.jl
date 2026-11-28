@@ -37,17 +37,19 @@ const MOD_NAMES = ["Aus", "Chorus", "Flanger"]
 const MOD_DEFAULTS = Dict("Chorus" => (mix = 0.8, rate = 0.8, depth = 0.8, fb = 0.0),
                           "Flanger" => (mix = 1.0, rate = 0.3, depth = 0.9, fb = 0.75))
 const EQ_MIDF_DEFAULT = 800.0
+const FEEL_MAX = 20                # ms, range of the track timing offset `feel`
 
 """
     TrackParams(; vol = 1, pan = 0, pitch = 0, mute = false, solo = false, eq_low = 0, eq_mid = 0,
                 eq_midf = 800, eq_high = 0, mod = 1, mod_mix = 0.5, mod_rate = 0.8, mod_depth = 0.5,
-                mod_fb = 0, swap = false)
+                mod_fb = 0, swap = false, feel = 0)
 
 Mixer settings of one track of a [`Song`](@ref): volume as linear factor (0 to 4, the slider
 shows it in dB), pan offset (-1 to 1), pitch in
 semitones, mute/solo, 3-band EQ in dB (-12 to +12, mid frequency `eq_midf` 200 to 6000 Hz),
 modulation (`mod`: 1 = off, 2 = chorus, 3 = flanger, with mix, rate in Hz, depth, feedback) and
-`swap` (mirror left and right).
+`swap` (mirror left and right) and `feel`: a fixed timing offset in ms (-20 to +20, positive =
+later, "laid back"), applied to every hit of the track, also without *Human*.
 """
 mutable struct TrackParams
     vol::Float32                 # 0 … 1.5
@@ -67,12 +69,14 @@ mutable struct TrackParams
     mod_depth::Float32           # 0 … 1
     mod_fb::Float32              # 0 … 0.9
     swap::Bool                   # mirror the track left <-> right (stereo samples: swap channels)
+    feel::Float32                # ms, -20 … +20: every hit of the track this much later (negative: earlier)
 end
 function TrackParams(; vol = 1, pan = 0, pitch = 0, mute = false, solo = false,
                      eq_low = 0, eq_mid = 0, eq_midf = EQ_MIDF_DEFAULT, eq_high = 0,
-                     mod = 1, mod_mix = 0.5, mod_rate = 0.8, mod_depth = 0.5, mod_fb = 0, swap = false)
+                     mod = 1, mod_mix = 0.5, mod_rate = 0.8, mod_depth = 0.5, mod_fb = 0, swap = false,
+                     feel = 0)
     TrackParams(vol, pan, pitch, mute, solo, eq_low, eq_mid, eq_midf, eq_high,
-                mod, mod_mix, mod_rate, mod_depth, mod_fb, swap)
+                mod, mod_mix, mod_rate, mod_depth, mod_fb, swap, clamp(feel, -FEEL_MAX, FEEL_MAX))
 end
 Base.copy(t::TrackParams) = TrackParams((getfield(t, f) for f in fieldnames(TrackParams))...)
 
@@ -292,6 +296,7 @@ end
 function track_to_dict(tp::TrackParams)
     d = Dict{String,Any}("vol" => tp.vol, "pan" => tp.pan, "pitch" => tp.pitch, "mute" => tp.mute, "solo" => tp.solo)
     tp.swap && (d["swap_lr"] = true)
+    tp.feel != 0 && (d["feel_ms"] = round(Float64(tp.feel); digits = 1))
     r(x) = round(Float64(x); digits = 3)
     if has_eq(tp)
         d["eq_low"] = r(tp.eq_low); d["eq_mid"] = r(tp.eq_mid); d["eq_high"] = r(tp.eq_high)
@@ -308,6 +313,7 @@ end
 function track_from_dict(tp::AbstractDict)
     t = TrackParams(vol = get(tp, "vol", 1.0), pan = get(tp, "pan", 0.0), pitch = get(tp, "pitch", 0.0),
                     mute = get(tp, "mute", false), solo = get(tp, "solo", false), swap = get(tp, "swap_lr", false),
+                    feel = _num(get(tp, "feel_ms", 0.0), 0.0),
                     eq_low = get(tp, "eq_low", 0.0), eq_mid = get(tp, "eq_mid", 0.0),
                     eq_midf = get(tp, "eq_mid_freq", EQ_MIDF_DEFAULT), eq_high = get(tp, "eq_high", 0.0))
     if haskey(tp, "mod")

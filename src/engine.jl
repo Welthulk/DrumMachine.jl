@@ -49,6 +49,16 @@ mutable struct Preview
 end
 Preview() = Preview(zeros(Float32, 0, 1), SR, 1.0, 0, 1, false, false, Threads.Atomic{Int}(0))
 
+"Slowly wandering part of *Human*: common timing `c`, timing per track `tr`, level `d` (each σ = 1)."
+mutable struct HumanState
+    c::Float64
+    d::Float64
+    tr::Vector{Float64}
+    t0::Float64                          # engine sample of the last update, < 0 = none yet
+end
+HumanState() = HumanState(0.0, 0.0, zeros(NTRACKS), -1.0)
+reset_human!(h::HumanState) = (h.c = 0.0; h.d = 0.0; fill!(h.tr, 0.0); h.t0 = -1.0; h)
+
 """
     Engine(song, kit)
 
@@ -96,6 +106,7 @@ mutable struct Engine
     pending::Vector{Tuple{Float64,Int,Int,Float32}}   # ornament strokes: (sample time, track, level, gain)
     humsched::Bool                   # hits of the next step are already in `humpend` (human timing)
     humpend::Vector{Tuple{Float64,Int,Int,Float32}}   # hits shifted by `song.human`, like `pending`
+    hum::HumanState                  # slowly wandering part of the human timing and level
     player::Player                   # setup player (prepared songs), mixed in last
     seqout::SeqOut                   # MIDI output of the main window: hits go to a drum module
     clock::HitClock                  # timing log for MIDI recording (see src/midi.jl)
@@ -113,7 +124,7 @@ function Engine(song::Song, kit::Kit)
                  Threads.Atomic{Int}(-1), Threads.Atomic{Int}(1), Threads.Atomic{Int}(0),
                  Channel{Tuple{Int,Int}}(64), ReentrantLock(), false, nothing, Preview(), Metronome(),
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], 64), false,
-                 sizehint!(Tuple{Float64,Int,Int,Float32}[], NTRACKS), Player(), SeqOut(), HitClock(), nothing,
+                 sizehint!(Tuple{Float64,Int,Int,Float32}[], NTRACKS), HumanState(), Player(), SeqOut(), HitClock(), nothing,
                  Threads.Atomic{Int}(0))
     apply_fx!(eng)
     return eng
@@ -190,7 +201,7 @@ function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float
         return
     end
     kit = eng.kit
-    smp, g = pick_sample(eng.rng, kit.pools[t][level], eng.last[t])
+    smp, g = pick_sample(eng.rng, kit.pools[t][level], eng.last[t], gain == 1f0 ? 0f0 : 20log10(max(gain, 1f-3)))
     eng.last[t] = smp
     gain *= g * kit.gain[t] * tp.vol * eng.kitgain
     rate = 2.0^(tp.pitch / 12)
@@ -199,15 +210,42 @@ function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float
 end
 
 """
-Randomly picks `(recording, gain)` from the pool of a velocity level (see `level_pools`),
-but not the same recording as last time – so fast repeats sound natural.
+    pick_sample(rng, pool, prev, db = 0) -> (recording, gain, rel)
+
+Randomly picks a recording from the pool of a velocity level (see `level_pools`), but not the
+same recording as last time, so fast repeats sound natural. `db` is how much louder (or softer)
+than the level the hit is played (*Human*, ornament strokes): recordings that were played about
+that much louder or softer are preferred (Gaussian weight, `PICK_DB`), so the sound changes with
+the loudness like a real head. With `db = 0` all recordings are equally likely. No allocation.
 """
-function pick_sample(rng::AbstractRNG, pool::Vector{Tuple{Sample,Float32}}, prev::Sample)
+function pick_sample(rng::AbstractRNG, pool::AbstractVector{<:Tuple}, prev::Sample, db::Real = 0)
     n = length(pool)
-    k = rand(rng, 1:n)
-    pool[k][1] === prev && n > 1 && (k = mod1(k + 1, n))   # no immediate repeat: next recording
-    return pool[k]
+    if db == 0 || n == 1 || length(pool[1]) < 3
+        k = rand(rng, 1:n)
+        pool[k][1] === prev && n > 1 && (k = mod1(k + 1, n))   # no immediate repeat: next recording
+        return pool[k]
+    end
+    best = Inf                                     # weights relative to the closest recording
+    for e in pool
+        (e[1] === prev) || (best = min(best, abs(e[3] - db)))
+    end
+    tot = 0.0
+    for e in pool
+        e[1] === prev && continue
+        tot += exp(-((e[3] - db)^2 - best^2) / PICK_DB^2)
+    end
+    x = rand(rng) * tot
+    for e in pool
+        e[1] === prev && continue
+        x -= exp(-((e[3] - db)^2 - best^2) / PICK_DB^2)
+        x <= 0 && return e
+    end
+    for k in n:-1:1                                # rounding: the last allowed one
+        pool[k][1] === prev || return pool[k]
+    end
+    return pool[n]
 end
+const PICK_DB = 1.5                    # dB: width of the preference for recordings near the hit's loudness
 
 function click!(eng::Engine, accent::Bool)
     eng.hits === nothing || (push!(eng.hits, (eng.samplepos, 0, accent ? 3 : 2, 1f0)); return)
@@ -372,7 +410,7 @@ grace_gaps(o::OrnTuning, orn::UInt8) = orn == ORN_FLAM ? (o.flam_ms / 1000,) : (
 
 "Extra strokes of a double stroke or buzz roll within the current step (duration `d` samples)."
 function add_roll!(eng::Engine, t::Int, lv::Int, o::UInt8, d::Float64)
-    t0 = eng.next_step_at              # start of the step that is being played
+    t0 = eng.next_step_at + feel_samples(eng, t)     # start of the step that is being played, with feel
     if o == ORN_DOUBLE                 # second stroke of the double on the half step
         push!(eng.pending, (t0 + d / 2, t, lv, 0.92f0))
     else                               # buzz: bounces getting softer
@@ -392,11 +430,11 @@ function schedule_graces!(eng::Engine)
     p = eng.song.patterns[eng.pat]
     s = eng.step + 1
     s <= p.steps || return
-    T = eng.next_step_at
-    room = max(T - eng.samplepos, 0.0)   # samples until the next step
     for t in 1:NTRACKS
         o = ornament(p, t, s)
         o in (ORN_FLAM, ORN_DRAG) || continue
+        T = eng.next_step_at + feel_samples(eng, t)     # the main stroke, moved by the track's feel
+        room = max(T - eng.samplepos, 0.0)              # samples until it
         gaps = grace_gaps(eng.song.orn, o)
         f = min(1.0, 0.95room / (first(gaps) * SR))     # squeeze so that all grace notes fit
         g0 = Float32(eng.song.orn.grace) * (o == ORN_FLAM ? FLAM_GAIN : DRAG_GAIN)
@@ -406,31 +444,95 @@ function schedule_graces!(eng::Engine)
     end
 end
 
-# Human (`song.human` 0…1): spread of level and timing per hit at 1, as standard deviation
+# Human (`song.human` 0…1). At 1 each hit varies by a standard deviation of HUMAN_MS and HUMAN_DB,
+# at most HUMAN_CUT of them (±10 ms, ±3 dB). The timing is not new noise for every hit: most of
+# it wanders slowly (a common part for the whole kit and a faster part per track, both AR(1)
+# processes in real time), like a drummer who is a little ahead for a few beats, then a little
+# behind. Hits on the same step keep together, since they share the common part.
 const HUMAN_DB = 1.5                    # dB
 const HUMAN_MS = 5.0                    # ms
 const HUMAN_CUT = 2.0                   # at most this many standard deviations (±3 dB, ±10 ms)
+const HUMAN_TAU_KIT = 2.0               # s: the whole kit drifts ahead or behind (common timing)
+const HUMAN_TAU_TRACK = 0.6             # s: each limb on its own, faster
+const HUMAN_TAU_LEVEL = 3.0             # s: playing a little louder or softer for a while
+# shares of the timing variance: common drift, track drift, new for every hit (sum 1)
+const HUMAN_W = (sqrt(0.55), sqrt(0.2), sqrt(0.25))
+# spread of the level per velocity level: ghost notes vary more, accents less
+const HUMAN_LEVEL_SPREAD = (1.3, 1.0, 0.6)
+# beat accents of hi-hat and ride (normal hits): dB at full Human per position in the beat,
+# by steps per beat (8ths, triplets, 16ths, 16th triplets, 32nds); the beat is the loudest
+const HUMAN_METRIC_2 = (0.0, -1.5)
+const HUMAN_METRIC_3 = (0.0, -2.0, -1.5)
+const HUMAN_METRIC_4 = (0.0, -2.5, -1.2, -2.5)
+const HUMAN_METRIC_6 = (0.0, -2.5, -1.5, -2.5, -1.8, -2.5)
+const HUMAN_METRIC_8 = (0.0, -3.0, -2.2, -3.0, -1.2, -3.0, -2.2, -3.0)
+const HUMAN_METRIC_TRACK = Tuple(id in ("HiHat", "HHOpen", "Ride", "RideBell") for id in TRACK_IDS)
+
+"One AR(1) step over `dt` seconds with time constant `tau`, standard deviation 1."
+@inline function ar1(rng::AbstractRNG, x::Float64, dt::Float64, tau::Float64)
+    a = exp(-dt / tau)
+    return a * x + sqrt(1 - a^2) * randn(rng)
+end
+
+"Beat accent in dB (at full Human) of position `s` (1-based step) with `spb` steps per beat."
+function metric_db(s::Int, spb::Int)
+    i = mod(s - 1, spb) + 1
+    spb == 4 && return HUMAN_METRIC_4[i]
+    spb == 2 && return HUMAN_METRIC_2[i]
+    spb == 3 && return HUMAN_METRIC_3[i]
+    spb == 6 && return HUMAN_METRIC_6[i]
+    spb == 8 && return HUMAN_METRIC_8[i]
+    return 0.0
+end
+
+"Timing offset `feel` of track `t` in samples."
+feel_samples(eng::Engine, t::Int) = Float64(eng.song.tracks[t].feel) / 1000 * SR
 
 """
-With `song.human > 0`: the hits of the next step go into `eng.humpend`, each with a random level
-and time offset, so they can also come a little early (`early = false`: only late, for the first
-step after the start, which an export would cut). `do_step!` then leaves them out.
+With *Human* (`song.human > 0`) or a track with *Feel*: the hits of the next step go into
+`eng.humpend`, each with its own time and gain, so they can also come a little early
+(`early = false`: only late, for the first step after the start, which an export would cut).
+`do_step!` then leaves them out. Time: `feel` of the track plus the human offset (common and
+track drift, see `HumanState`, plus a little new noise). Gain: slowly wandering level plus new
+noise (more for ghost notes, less for accents), and on hi-hat and ride the beat accents
+(`HUMAN_METRIC_4` etc.). `trigger!` also picks the recording by that gain (see [`pick_sample`](@ref)).
 """
 function schedule_human!(eng::Engine; early::Bool = true)
     eng.humsched = false
+    eng.pat > 0 || return
     h = eng.song.human
-    (h > 0 && eng.pat > 0) || return
+    tracks = eng.song.tracks
+    (h > 0 || any(tp -> tp.feel != 0, tracks)) || return
     p = eng.song.patterns[eng.pat]
     s = eng.step + 1
     s <= p.steps || return
     T = eng.next_step_at
+    st = eng.hum; rng = eng.rng
+    if h > 0                                         # drift up to this step
+        dt = st.t0 < 0 ? 10.0 : max(T - st.t0, 0.0) / SR
+        st.t0 = T
+        st.c = ar1(rng, st.c, dt, HUMAN_TAU_KIT)
+        st.d = ar1(rng, st.d, dt, HUMAN_TAU_LEVEL)
+        for t in 1:NTRACKS
+            st.tr[t] = ar1(rng, st.tr[t], dt, HUMAN_TAU_TRACK)
+        end
+    end
+    spb = eng.song.steps_per_beat
     for t in 1:NTRACKS
         lv = p.grid[t, s]
         lv > 0 || continue
-        dt = clamp(randn(eng.rng), -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_MS / 1000 * SR
-        db = clamp(randn(eng.rng), -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_DB
-        early || (dt = abs(dt))
-        push!(eng.humpend, (max(T + dt, Float64(eng.samplepos)), t, Int(lv), Float32(10^(db / 20))))
+        dt = 0.0; db = 0.0
+        if h > 0
+            x = HUMAN_W[1] * st.c + HUMAN_W[2] * st.tr[t] + HUMAN_W[3] * randn(rng)
+            dt = clamp(x, -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_MS / 1000 * SR
+            y = 0.5 * st.d + sqrt(0.75) * randn(rng)
+            db = clamp(y, -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_DB * HUMAN_LEVEL_SPREAD[lv]
+            HUMAN_METRIC_TRACK[t] && lv == 2 && (db += h * metric_db(s, spb))
+            early || (dt = abs(dt))
+        end
+        at = T + dt + feel_samples(eng, t)
+        early || (at = max(at, T))
+        push!(eng.humpend, (max(at, Float64(eng.samplepos)), t, Int(lv), Float32(10^(db / 20))))
     end
     eng.humsched = true
     return
@@ -456,6 +558,7 @@ function start_seq!(eng::Engine, seq::Vector{Int}, loop_from::Int)
     eng.clock.nb = 0
     eng.clock.ns = 0
     empty!(eng.pending); empty!(eng.humpend)
+    reset_human!(eng.hum)
     schedule_graces!(eng)
     schedule_human!(eng; early = false)
     return eng

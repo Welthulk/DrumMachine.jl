@@ -6,7 +6,7 @@
 [![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://welthulk.github.io/DrumMachine.jl/dev/)
 [![Julia](https://img.shields.io/badge/Julia-1.13-9558B2?logo=julia&logoColor=white)](https://julialang.org)
 [![License](https://img.shields.io/github/license/Welthulk/DrumMachine.jl)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Linux-lightgrey)](PLATFORMS.md)
+[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey)](PLATFORMS.md)
 
 [English](README.md) | Deutsch
 
@@ -19,7 +19,7 @@ ist die Systemsprache). Der **?**-Button öffnet eine kurze Hilfe, *Docs* die Do
 
 ## Installation
 
-Getestet unter Linux mit Julia 1.13 (Windows und macOS: siehe [PLATFORMS.md](PLATFORMS.md)). Gebraucht werden ein Grafiktreiber mit OpenGL (für GLMakie)
+Getestet unter Linux mit Julia 1.13, läuft auch unter Windows (MIDI dort ungetestet; macOS: siehe [PLATFORMS.md](PLATFORMS.md)). Gebraucht werden ein Grafiktreiber mit OpenGL (für GLMakie)
 und eine Soundkarte. PortAudio bringt Julia selbst mit.
 
 1. **Julia installieren**, am einfachsten mit [juliaup](https://github.com/JuliaLang/juliaup):
@@ -52,7 +52,7 @@ und eine Soundkarte. PortAudio bringt Julia selbst mit.
 
 ## Plattformen
 
-Entwickelt und getestet nur unter Linux, Windows und macOS sind nicht getestet. Benötigte
+Entwickelt und getestet unter Linux. Unter Windows läuft es, MIDI ist dort ungetestet; macOS ist nicht getestet. Benötigte
 Julia-Pakete und Programme sowie die bekannten Lücken für eine Portierung stehen in
 [PLATFORMS.md](PLATFORMS.md) (englisch). Wer portieren möchte, ist herzlich eingeladen; weitere
 Möglichkeiten zu helfen (testen, Songs, Hardware) stehen in [SUPPORT.md](SUPPORT.md).

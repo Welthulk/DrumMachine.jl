@@ -106,6 +106,10 @@ add_translations!(Dict{String,String}(
     "Effekt" => "Effect",
     "Aus" => "Off",
     "Effekte der Spur zurücksetzen" => "Reset track effects",
+    "Feel {1}: genau im Raster." => "Feel {1}: exactly on the grid.",
+    "Feel {1}: {2}, jeder Schlag der Spur {3}." => "Feel {1}: {2}, every hit of the track {3}.",
+    "später (laid back)" => "later (laid back)",
+    "früher (treibend)" => "earlier (pushing)",
     "{1} auf {2} – Mix, Rate, Tiefe und Feedback einstellbar." => "{1} on {2} – adjust mix, rate, depth and feedback.",
 
     # file

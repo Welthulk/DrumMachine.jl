@@ -20,10 +20,15 @@ PUBLIC_URL_RE='(^|[:/])welthulk/+drummachine\.jl(\.git)?/*$'
 PRIVATE_URL_RE='(^|[:/])welthulk/+drummachine-privat\.jl(\.git)?/*$'
 PUBLIC_DENY_SEP=$'\x01'
 
+# Evaluated in order, the last matching line wins (`!` = exception).
 PUBLIC_DENY_BUILTIN=(
-    '.publicdeny' '*/.publicdeny'
     'privat/*' '*/privat/*'
-    'CLAUDE.md' '*/CLAUDE.md' 'CLAUDE.local.md' '*/CLAUDE.local.md' '.claude/*' '*/.claude/*'
+    # hidden files and folders (local settings of editors and tools), except these two
+    '.*' '*/.*' '!.github/*' '!.gitignore' '!*/.gitignore'
+    '.publicdeny' '*/.publicdeny'
+    # Markdown in the top folder: only the public documents, local notes stay out
+    '+([!/]).md' '!README.md' '!README.de.md' '!CHANGELOG.md' '!FEATURES.md' '!KITS.md'
+    '!PLATFORMS.md' '!SUPPORT.md' '*.local.md'
     '*.wav' '*.wav.tmp' '*.m4a' '*.mp3' '*.flac' '*.ogg' '*.aac' '*.json' '*.mid' '*.midi'
     '!kits/BlackPearl/[0-9][0-9]-+([A-Za-z])-[0-9][0-9]-+([A-Za-z])-[0-9].wav'
     '!test/drum_json_example.json'

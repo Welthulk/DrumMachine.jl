@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-11-28)
+
+- Changed *Human*: the timing drifts slowly like a drummer instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder, ghost notes vary more than accents.
+- Changed: louder and softer hits also change the sound, not only the volume. The kit picks a recording played about as loud.
+- Added *Feel* per track (track effects): every hit of the track up to 20 ms earlier or later, e.g. a laid-back snare.
+- Changed `PLATFORMS.md`: DrumMachine runs on Windows too. MIDI is not tested there yet.
+
 ## 1.4.0 (2026-11-28)
 
 - Added a second entry per device in the menu *Ausgang*: *· nur Clock* sends only the tempo to the module, the pattern plays from the computer. Your own playing and the pattern then have different sounds.
