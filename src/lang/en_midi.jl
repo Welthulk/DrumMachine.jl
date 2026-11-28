@@ -99,9 +99,19 @@ add_translations!(Dict{String,String}(
     "MIDI-Pegel {1} %: Anschlagstärke der gesendeten Noten, dein eigenes Spiel bleibt gleich laut." =>
         "MIDI level {1} %: velocity of the notes sent, your own playing stays as loud.",
     "MIDI-Ausgang aus, Play spielt wieder den Kit-Klang." => "MIDI output off, Play uses the kit sound again.",
-    "MIDI-Ausgang: {1}. Play schickt Pattern und Song an dieses Gerät, der Kit-Klang schweigt. Klick des Moduls: Sync Mode EXTERNAL." =>
-        "MIDI output: {1}. Play sends pattern and song to this device, the kit is silent. Click of the module: Sync Mode EXTERNAL.",
+    "MIDI-Ausgang: {1}. Play schickt Pattern und Song an dieses Gerät, der Kit-Klang schweigt. Klick des Moduls: Sync Mode EXTERNAL, Clock Source USB MIDI." =>
+        "MIDI output: {1}. Play sends pattern and song to this device, the kit is silent. Click of the module: Sync Mode EXTERNAL, Clock Source USB MIDI.",
     "MIDI-Ausgang: {1}" => "MIDI output: {1}",
+    "nur Clock" => "clock only",
+    "Kit {1}" => "kit {1}",
+    "MIDI-Ausgang: {1}, nur Clock. Das Pattern spielt der Kit-Klang, das Modul bekommt nur das Tempo für seinen Klick (Sync Mode EXTERNAL, Clock Source USB MIDI)." =>
+        "MIDI output: {1}, clock only. The kit sound plays the pattern, the module only gets the tempo for its click (Sync Mode EXTERNAL, Clock Source USB MIDI).",
+    "Kit des Moduls: keine Umschaltung, das Modul behält sein Kit." =>
+        "Kit of the module: no change, the module keeps its kit.",
+    "Kit {1} des Moduls wird gewählt, sobald ein MIDI-Ausgang offen ist." =>
+        "Kit {1} of the module is chosen as soon as a MIDI output is open.",
+    "Kit {1} am Modul gewählt (Program Change, Kanal 10). Es gilt auch für deine Pads." =>
+        "Kit {1} chosen at the module (program change, channel 10). It applies to your pads as well.",
     "MIDI-Ausgang „{1}“ nicht gefunden, im Menü Ausgang wählen." =>
         "MIDI output \"{1}\" not found, choose one in the menu Output.",
     "Kein MIDI-Eingang gefunden (TD-27: USB-Treiber auf GENERIC stellen, siehe Docs → MIDI)." =>

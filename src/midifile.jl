@@ -145,7 +145,7 @@ function midi_events(song::Song; kw...)
 end
 
 """
-    export_midi(path, song; repeats = song.repeats, countin, click = song.click, loop = song.loop) -> path
+    export_midi(path, song; repeats = song.repeats, countin, click = song.click, loop = song.loop, kit = 0) -> path
 
 Writes the song as a Standard MIDI File (format 0, 960 ticks per quarter, channel 10): the
 chain `repeats` times after `countin` count-in bars (none with `loop = true`). Notes per track
@@ -162,13 +162,17 @@ With `loop = true`, grace notes of a flam or drag on step 1 are at the end of th
 loop WAV; without loop and count-in they sit in a pickup bar before bar 1: a 16th (1/16), longer
 for a long flam or drag at a fast tempo. The WAV export starts with the same pickup, so both
 files line up at time 0.
+`kit` (1 to 128, the field *Kit* of the MIDI output) is written as program change on channel 10
+at tick 0 (kit 1 = program 0), so a drum module or the setup player switches to that kit; 0 = none.
 """
 function export_midi(path::AbstractString, song::Song; repeats::Int = song.repeats,
-                     loop::Bool = song.loop, countin::Int = loop ? 0 : song.countin, click::Bool = song.click)
+                     loop::Bool = song.loop, countin::Int = loop ? 0 : song.countin, click::Bool = song.click,
+                     kit::Integer = 0)
     ev, endtick = midi_events(song; repeats, countin = loop ? 0 : countin, click, loop)
     trk = UInt8[]
     name = Vector{UInt8}(codeunits(song.name))
     append!(trk, 0x00, 0xff, 0x03, vlq(length(name)), name)
+    1 <= kit <= 128 && append!(trk, 0x00, 0xc9, UInt8(kit - 1))   # program change before the first note
     last = 0
     for (t, _, bytes) in ev
         append!(trk, vlq(t - last), bytes); last = t
@@ -179,7 +183,7 @@ function export_midi(path::AbstractString, song::Song; repeats::Int = song.repea
         write(io, b"MThd", hton(UInt32(6)), hton(UInt16(0)), hton(UInt16(1)), hton(UInt16(MIDI_PPQ)))
         write(io, b"MTrk", hton(UInt32(length(trk))), trk)
     end
-    logev("MIDI file exported"; path, song = song.name, repeats, loop)
+    logev("MIDI file exported"; path, song = song.name, repeats, loop, kit)
     return String(path)
 end
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-11-28)
+
+- Added a second entry per device in the menu *Ausgang*: *· nur Clock* sends only the tempo to the module, the pattern plays from the computer. Your own playing and the pattern then have different sounds.
+- Added field *Kit*: picks the kit of the module by number (1 to 128). The MIDI export writes it into the file too.
+- Added a page with the settings on the Roland TD-27 (*Docs*, `docs/td27.md`). For the click of the module, Clock Source has to be USB MIDI.
+
 ## 1.3.0 (2026-11-20)
 
 - Added: *Play* can send your pattern or song to the e-drum module instead of the computer speakers (menu *Ausgang*). You hear it in the headphones of the module and play along.

@@ -10,7 +10,7 @@ using Documenter, DrumMachine
 
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 const REPO = "https://github.com/Welthulk/DrumMachine.jl"
-const DOCS = ["song-format.md", "wav-editor.md", "metronome.md", "player.md", "midi.md"]
+const DOCS = ["song-format.md", "wav-editor.md", "metronome.md", "player.md", "midi.md", "td27.md"]
 const TOP = ["FEATURES.md", "PLATFORMS.md", "KITS.md", "CHANGELOG.md", "SUPPORT.md"]
 
 "Relative links that point outside the website go to GitHub, docs/x becomes x."
@@ -40,6 +40,7 @@ The program shows a short help (**?**) and these pages (*Docs*) itself. Installa
 | [Metronome](metronome.md) | the metronome window |
 | [Setup player](player.md) | playing songs on stage |
 | [MIDI recording, output and export](midi.md) | recording from an e-drum kit (Roland TD-27), playing through the module, MIDI file export |
+| [Roland TD-27 settings](td27.md) | what to set on the module: USB driver, MIDI channel, program change, sync, click |
 | [Kits](KITS.md) | sample kits, sources and licenses |
 | [Platforms](PLATFORMS.md) | Linux, Windows, macOS, required programs |
 | [Changelog](CHANGELOG.md) | changes per version |

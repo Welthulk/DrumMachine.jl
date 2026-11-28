@@ -132,7 +132,9 @@ TRANSPORT
                         Kit-Klang mit (Docs → MIDI)
   Ausgang, Pegel        MIDI-Ausgang: Play schickt Pattern oder Song in Schleife ans Modul
                         (Kanal 10, Noten wie TD-27), der Kit-Klang schweigt. Dazu MIDI-Clock:
-                        der Klick des Moduls folgt dem Tempo (TD-27: Sync Mode EXTERNAL).
+                        der Klick des Moduls folgt dem Tempo (TD-27: Docs → TD-27 settings).
+                        „· nur Clock“: nur das Tempo geht raus, das Pattern spielt der Kit-Klang.
+                        Kit = Kit-Nr. des Moduls (Program Change, auch im MIDI-Export).
                         Pegel = Anschlagstärke der gesendeten Noten (10–100 %)
   Einmessen             lädt und spielt das Pattern „Einmessen“, Fenster zeigt die Messung;
                         8 Takte einspielen, dann laut und leise wie notiert spielen; 6 s Pause
@@ -178,7 +180,7 @@ EXPORT
   Loop                  nahtlose Schleife ohne Einzähler, Datei „<Name> Loop.wav“;
                         am TD-27: SONG → [F2] SETUP → Loop Type = LOOP
   WAV exportieren       songs/<Name>.wav, 44,1 kHz, 16 Bit
-  MIDI                  songs/<Name>.mid für DAW oder MuseScore, Kanal 10, Noten wie TD-27
+  MIDI                  songs/<Name>.mid (DAW, MuseScore), Kanal 10, Noten wie TD-27, mit Kit
 
 START (im Terminal, Optionen kombinierbar)
   ./start_drum.sh       Hauptfenster, mit Sysimage für schnellen Start
@@ -226,7 +228,9 @@ TRANSPORT
                         sound too (Docs → MIDI)
   Output, Level         MIDI output: Play sends pattern or song in a loop to the module
                         (channel 10, TD-27 notes), the kit is silent. Also MIDI clock: the
-                        module's click follows the tempo (TD-27: Sync Mode EXTERNAL).
+                        module's click follows the tempo (TD-27: Docs → TD-27 settings).
+                        "· clock only": only the tempo is sent, the kit sound plays the pattern.
+                        Kit = kit number of the module (program change, also in the MIDI export).
                         Level = velocity of the notes sent (10–100 %)
   Calibrate             loads and plays the pattern "Einmessen", a window shows the take;
                         8 bars warm-up, then play loud and soft as written; a 6 s pause ends
@@ -274,7 +278,7 @@ EXPORT
   Loop                  seamless loop without count-in, file “<name> Loop.wav”;
                         on the TD-27: SONG → [F2] SETUP → Loop Type = LOOP
   Export WAV            songs/<name>.wav, 44.1 kHz, 16 bit
-  MIDI                  songs/<name>.mid for a DAW or MuseScore, channel 10, TD-27 notes
+  MIDI                  songs/<name>.mid (DAW, MuseScore), channel 10, TD-27 notes, with kit
 
 START (in the terminal, options can be combined)
   ./start_drum.sh       main window, with sysimage for a fast start
@@ -391,7 +395,7 @@ function show_info()
 end
 
 "The quick help in two pages (it does not fit into one window): controls, then tools and start."
-help_pages(lang::Symbol) = lang == :en ? split_help(HELP_TEXT_EN, "WAV EDITOR") : split_help(HELP_TEXT, "WAV-EDITOR")
+help_pages(lang::Symbol) = lang == :en ? split_help(HELP_TEXT_EN, "PATTERNS & CHAIN") : split_help(HELP_TEXT, "PATTERNS & KETTE")
 function split_help(t::AbstractString, at::AbstractString)
     k = findfirst("\n" * at, t)
     return k === nothing ? (String(t), "") : (String(t[1:first(k)]), String(t[first(k)+1:end]))
@@ -421,8 +425,8 @@ help_figure(lang::Symbol = LANG[]) = with_theme(DM_THEME) do
         for (b, on_) in ((de, l == :de), (en, l == :en), (pg1, p == 1), (pg2, p == 2))
             b.buttoncolor[] = on_ ? C_ACTIVE : C_BTN; b.labelcolor[] = on_ ? C_BG : C_TEXT
         end
-        pagelab.text[] = l == :en ? (p == 1 ? "Controls" : "Tools, file, export, start") :
-                                    (p == 1 ? "Bedienung" : "Werkzeuge, Datei, Export, Start")   # i18n-ok: page titles follow the language chosen in the help
+        pagelab.text[] = l == :en ? (p == 1 ? "Controls" : "Patterns, tools, file, export, start") :
+                                    (p == 1 ? "Bedienung" : "Patterns, Werkzeuge, Datei, Export, Start")   # i18n-ok: page titles follow the language chosen in the help
     end
     show!()
     on(_ -> (cur[] = :de; show!()), de.clicks)
@@ -615,6 +619,15 @@ function list_songs()
     end
     sort(unique(names))
 end
+
+"Kit number of the drum module from the field *Kit*: 1 to 128; 0 (no program change) for empty, `–` or 0; `nothing` if invalid."
+function module_kit(s::AbstractString)
+    t = strip(s)
+    (isempty(t) || t in ("-", "–")) && return 0
+    k = tryparse(Int, t)
+    return k !== nothing && 0 <= k <= 128 ? k : nothing
+end
+valid_module_kit(s) = module_kit(s) !== nothing
 
 "Own tempo of a pattern from the tempo field: 0 for empty or \"Song\", `nothing` if invalid."
 function parse_pattern_bpm(s::AbstractString)
@@ -956,20 +969,28 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     hum_sl = Slider(top2[1, 14], range = 0:5:100, startvalue = round(Int, 100song.human), width = 80)
     top3 = tbox[3, 1] = GridLayout(halign = :left)
     recbtn = Button(top3[1, 1], label = L("● Aufnahme"), width = 150, buttoncolor = session.rec[] ? C_MUTE : C_BTN)
-    calbtn = Button(top3[1, 2], label = L("Einmessen"), width = 190, buttoncolor = session.cal[] ? C_MUTE : C_BTN)
+    calbtn = Button(top3[1, 2], label = L("Einmessen"), width = 165, buttoncolor = session.cal[] ? C_MUTE : C_BTN)
     Label(top3[1, 3], "MIDI", halign = :right, color = C_TEXT2)
     midi_off = L("aus")
-    midi_menu = Menu(top3[1, 4], options = [midi_off], default = midi_off, width = 190)
+    midi_menu = Menu(top3[1, 4], options = [midi_off], default = midi_off, width = 170)
     midi_rf = Button(top3[1, 5], label = "↻", width = 34)
     Label(top3[1, 6], L("Mithören"), halign = :right, color = C_TEXT2)
     mon_toggle = Toggle(top3[1, 7], active = session.midi_monitor[])
     Label(top3[1, 8], L("Ausgang"), halign = :right, color = C_TEXT2)
-    out_menu = Menu(top3[1, 9], options = [midi_off], default = midi_off, width = 170)
-    Label(top3[1, 10], L("Pegel"), halign = :right, color = C_TEXT2)
-    lvl0 = clamp(round(Int, get(load_settings(), "midi_out_level", 100)), 10, 100)
+    out_menu = Menu(top3[1, 9], options = [midi_off], default = midi_off, width = 190)
+    Label(top3[1, 10], "Kit", halign = :right, color = C_TEXT2)
+    cfg = load_settings()
+    eng.seqout.notes = string(get(cfg, "midi_out_mode", "notes")) != "clock"
+    eng.seqout.kit = clamp(round(Int, get(cfg, "midi_out_kit", 0)), 0, 128)
+    kit_tb = Textbox(top3[1, 11], stored_string = eng.seqout.kit == 0 ? nothing : string(eng.seqout.kit),
+                     placeholder = "–", width = 40, reset_on_defocus = false, validator = valid_module_kit)
+    Label(top3[1, 12], L("Pegel"), halign = :right, color = C_TEXT2)
+    lvl0 = clamp(round(Int, get(cfg, "midi_out_level", 100)), 10, 100)
     eng.seqout.gain = lvl0 / 100
-    lvl_sl = Slider(top3[1, 11], range = 10:5:100, startvalue = lvl0, width = 80)
-    lvl_lb = Label(top3[1, 12], "$lvl0 %", color = C_TEXT2, width = 44, halign = :left)
+    lvl_sl = Slider(top3[1, 13], range = 10:5:100, startvalue = lvl0, width = 70)
+    lvl_lb = Label(top3[1, 14], "$lvl0 %", color = C_TEXT2, width = 40, halign = :left)
+    colgap!(top3, 12)
+    colgap!(top3, 7, 22)                     # gap between MIDI input and output
     rowgap!(tbox, 8)
 
     # ---------------------------------------------------------------- Patterns
@@ -1578,17 +1599,20 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         status[] = isempty(names) ? L("Kein MIDI-Eingang gefunden (TD-27: USB-Treiber auf GENERIC stellen, siehe Docs → MIDI).") :
                                     L("MIDI-Eingänge: {1}", join(names, ", "))
     end
-    # MIDI output (src/midi.jl, SeqOut): Play sends pattern or song to a drum module instead of the kit
+    # MIDI output (src/midi.jl, SeqOut): Play sends pattern or song to a drum module instead of the
+    # kit; each device is listed twice, with notes and clock, or clock only (the kit plays)
     out_names() = audio ? midi_outputs() : String[]
+    clock_label(name) = name * " · " * L("nur Clock")
     out_sync = Ref(false)
     function out_options!(names)
         cur = session.midi_out[]
-        opts = vcat([midi_off], names)
-        isempty(cur) || cur in opts || push!(opts, cur)
+        isempty(cur) || cur in names || (names = vcat(names, [cur]))
+        opts = vcat([midi_off], [x for n in names for x in (n, clock_label(n))])
         out_sync[] = true
         try
             opts == out_menu.options[] || (out_menu.options[] = opts)
-            k = isempty(cur) ? 1 : something(findfirst(==(cur), opts), 1)
+            sel = isempty(cur) ? midi_off : eng.seqout.notes ? cur : clock_label(cur)
+            k = something(findfirst(==(sel), opts), 1)
             out_menu.i_selected[] == k || (out_menu.i_selected[] = k)
         finally
             out_sync[] = false
@@ -1600,19 +1624,53 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         session.midi_out_err[] = 0
         return ok
     end
+    out_msg(name) = eng.seqout.notes ?
+        L("MIDI-Ausgang: {1}. Play schickt Pattern und Song an dieses Gerät, der Kit-Klang schweigt. Klick des Moduls: Sync Mode EXTERNAL, Clock Source USB MIDI.", name) :
+        L("MIDI-Ausgang: {1}, nur Clock. Das Pattern spielt der Kit-Klang, das Modul bekommt nur das Tempo für seinen Klick (Sync Mode EXTERNAL, Clock Source USB MIDI).", name)
     on(out_menu.is_open) do open
         open && out_options!(out_names())
     end
     on(out_menu.selection) do sel
         (sel === nothing || out_sync[]) && return
-        name = sel == midi_off ? "" : sel
-        name == session.midi_out[] && return
+        names = out_names()
+        isempty(session.midi_out[]) || session.midi_out[] in names || push!(names, session.midi_out[])
+        k = findfirst(n -> sel == clock_label(n), names)
+        name = sel == midi_off ? "" : k === nothing ? String(sel) : names[k]
+        notes = k === nothing
+        if name == session.midi_out[]                     # same device: only the mode changes
+            (name == "" || notes == eng.seqout.notes) && return
+            lock(() -> (eng.seqout.notes = notes), eng.lock)
+            save_setting!("midi_out_mode", notes ? "notes" : "clock")
+            status[] = out_msg(name)
+            return
+        end
+        lock(() -> (eng.seqout.notes = notes), eng.lock)
         ok = out_open!(name)
         (ok || name == "") && save_setting!("midi_out_device", name)
+        name == "" || save_setting!("midi_out_mode", notes ? "notes" : "clock")
         status[] = name == "" ? L("MIDI-Ausgang aus, Play spielt wieder den Kit-Klang.") :
-                   ok ? L("MIDI-Ausgang: {1}. Play schickt Pattern und Song an dieses Gerät, der Kit-Klang schweigt. Klick des Moduls: Sync Mode EXTERNAL.", name) :
-                        L("MIDI-Ausgang „{1}“ lässt sich nicht öffnen.", name)
+                   ok ? out_msg(name) : L("MIDI-Ausgang „{1}“ lässt sich nicht öffnen.", name)
         out_options!(out_names())
+    end
+    on(kit_tb.stored_string) do str                       # kit of the module: program change
+        str === nothing && return
+        k = module_kit(str)
+        (k === nothing || k == 0 == eng.seqout.kit) && return   # empty field left without a change
+        save_setting!("midi_out_kit", k)
+        if k == 0
+            eng.seqout.kit = 0
+            status[] = L("Kit des Moduls: keine Umschaltung, das Modul behält sein Kit.")
+        elseif isempty(session.midi_out[])
+            eng.seqout.kit = k
+            status[] = L("Kit {1} des Moduls wird gewählt, sobald ein MIDI-Ausgang offen ist.", k)
+        else
+            ok = seq_program!(eng.seqout, k)
+            status[] = ok ? L("Kit {1} am Modul gewählt (Program Change, Kanal 10). Es gilt auch für deine Pads.", k) :
+                            L("MIDI-Ausgang „{1}“ antwortet nicht.", session.midi_out[])
+        end
+    end
+    on(kit_tb.focused) do f                               # also without Enter
+        f || commit_field!(kit_tb, valid_module_kit)
     end
     on(lvl_sl.value) do v
         lvl_lb.text[] = "$v %"
@@ -1882,7 +1940,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     if audio && isempty(session.midi_out[])                # reopen the output of the last session
         dev = string(get(load_settings(), "midi_out_device", ""))
         if dev != ""
-            m = dev in out_names() ? (out_open!(dev) ? L("MIDI-Ausgang: {1}", dev) : L("MIDI-Ausgang „{1}“ lässt sich nicht öffnen.", dev)) :
+            m = dev in out_names() ? (out_open!(dev) ? L("MIDI-Ausgang: {1}", eng.seqout.notes ? dev : clock_label(dev)) :
+                                      L("MIDI-Ausgang „{1}“ lässt sich nicht öffnen.", dev)) :
                 L("MIDI-Ausgang „{1}“ nicht gefunden, im Menü Ausgang wählen.", dev)
             midi_msg = isempty(midi_msg) ? m : midi_msg * "  ·  " * m
         end
@@ -2321,9 +2380,10 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         s = eng.song
         path = joinpath(song_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".mid")
         try
-            export_midi(path, s)
+            export_midi(path, s; kit = eng.seqout.kit)
             status[] = L("MIDI geschrieben: {1}  ({2} BPM, {3}× Kette, {4})", path, s.bpm, s.repeats,
                          s.loop ? L("ohne Einzähler") : L("Einzähler {1} Takt(e)", s.countin)) *
+                       (eng.seqout.kit > 0 ? ", " * L("Kit {1}", eng.seqout.kit) : "") *
                        (midi_bars_ok(s) ? "" : "  ⚠ " * L("Ein Takt hat keine genaue Taktart, die Taktstriche sind ab dort verschoben"))
         catch e
             status[] = L("Export fehlgeschlagen: {1}", sprint(showerror, e))
@@ -2333,7 +2393,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     # keyboard: space = play/stop (not while typing)
     on(events(fig).keyboardbutton) do ev
         ev.action == Keyboard.press || return
-        any(tb -> tb.focused[], (chain_tb, name_tb, rep_tb, bpm_tb, ptempo_tb)) && return
+        any(tb -> tb.focused[], (chain_tb, name_tb, rep_tb, bpm_tb, ptempo_tb, kit_tb)) && return
         if ev.key == Keyboard.space
             toggle_play()
         elseif ev.key == Keyboard.v && (Keyboard.left_control in events(fig).keyboardstate ||

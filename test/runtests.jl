@@ -842,6 +842,17 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test m[1] == (0xfc, 0, 0) && (0x99, 36, 30) in m && count(==((0xfc, 0, 0)), m) == 2
         put!(eng.pads, (D.track_index("Snare"), 2)); D.render!(eng, buf)
         @test !all(iszero, buf)
+        # clock only: the kit plays the pattern, the module gets Start and clock but no notes;
+        # program change on channel 10 (kit 5 = program 4), kit numbers typed into the field
+        eng.seqout.notes = false; empty!(eng.seqout.sent); D.start_seq!(eng, [-1], 1)
+        loud = false
+        for _ in 1:12; D.render!(eng, buf); loud |= !all(iszero, buf); end
+        m = [x & 0xff for (_, x) in eng.seqout.sent]
+        @test loud && 0xfa in m && 0xf8 in m && !any(in((0x99, 0x89, 0xb9)), m)
+        D.stop!(eng); empty!(eng.seqout.sent)
+        @test D.seq_program!(eng.seqout, 5) && eng.seqout.sent[1][2] == msg(0xc9, 4, 0) && eng.seqout.kit == 5
+        @test !D.seq_program!(eng.seqout, 0) && length(eng.seqout.sent) == 1
+        @test D.module_kit(" 12 ") == 12 && D.module_kit("") == D.module_kit("–") == 0 && D.module_kit("129") === nothing
         # devices: never throws (CI has no ALSA sequencer); loopback through "Midi Through" if present
         ins = D.midi_inputs()
         @test ins isa Vector{String}
@@ -931,8 +942,9 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             s.tracks[2].mute = false; s.swing = 0.5; s.patterns[1].bpm = 0
             push!(s.patterns, pattern_from_rows(Dict("Kick" => "x.x.x.x.", "HHOpen" => "x......."); steps = 8))
             s.patterns[2].bpm = 60; s.chain = [1, 2]
-            m = D.read_midi_file(export_midi(f, s; repeats = 1, countin = 0, click = false))
+            m = D.read_midi_file(export_midi(f, s; repeats = 1, countin = 0, click = false, kit = 7))
             hits, _, total = D.song_hits(s; repeats = 1, countin = 0, click = false)
+            @test m.times[1] == 0 && m.msgs[1] == 0xc9 | 6 << 8                          # kit 7 of the module
             on = [t for (t, x) in zip(m.times, m.msgs) if x & 0xff == 0x99 && x >> 16 > 0]
             @test length(on) == length(unique((h[1], h[2]) for h in hits)) && issorted(m.times)
             @test isapprox(m.length, total / SR; atol = 0.002) && on[end] ≈ 1.2 + 1.5   # bar 2 after 2 beats at 100, last kick 1.5 beats at 60

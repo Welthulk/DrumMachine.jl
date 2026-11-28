@@ -6,8 +6,9 @@ transport panel: *● Aufnahme* (record), the *MIDI* input menu, *↻* (search a
 *Mithören* (monitor). The same row has the MIDI output (*Ausgang*, *Pegel*): the module plays
 your patterns and songs with its own sounds, see *Playing through the module* below.
 
-The defaults are made for a Roland TD-27. Other modules work too if they send note-on messages;
-their notes may need a mapping (see *Note table* below).
+The defaults are made for a Roland TD-27 (settings on the module: [td27.md](td27.md)). Other
+modules work too if they send note-on messages; their notes may need a mapping (see *Note table*
+below).
 
 ## Connecting the TD-27
 
@@ -171,6 +172,8 @@ midi_accent = 105                # velocity from this on: accent
 midi_offset_ms = 0               # timing correction in ms, positive = hits count earlier
 midi_out_device = "TD-27 MIDI 1" # MIDI output of the main window, set by the menu Ausgang
 midi_out_level = 100             # velocity of the notes sent in %, set by the slider Pegel
+midi_out_mode = "notes"          # "notes": notes and clock, "clock": clock only; set by the menu Ausgang
+midi_out_kit = 0                 # kit of the module (1 to 128) sent as program change, 0 = none; field Kit
 
 [midi_levels]                    # per track: [ghost below, accent from]; set by Einmessen
 HiHat = [36, 66]
@@ -213,14 +216,26 @@ playing the kit, so you hear it in the headphones of the module and can play alo
   Lower velocities also pick softer samples on the module.
 - MIDI clock: on *Play* the output gets a Start, then 24 clock ticks per beat in the tempo of the
   pattern (swing does not move the beats), and a Stop at the end. The click of the TD-27 follows
-  it when *SYSTEM → MIDI → SYNC*, *Sync Mode* is set to *EXTERNAL*; switch the click on at the
-  module and set its volume there. The time signature of that click is set at the module.
+  it when *SYSTEM → MIDI → SYNC* has *Sync Mode* EXTERNAL and *Clock Source* USB MIDI; switch
+  the click on at the module (*[CLICK]*) and set its volume there. The time signature of that
+  click is set at the module. All module settings: [td27.md](td27.md).
 - The notes are timed for the moment the sound card plays the same point, so the module and
   DrumMachine (click, other windows) stay in time.
 - Your own hits through the MIDI input are not sent back to the module. With *Mithören* on they
   also play the kit sound of DrumMachine.
-- The choice is saved as `midi_out_device` and opened again at the next start; the level is
-  saved as `midi_out_level`. The setup player can use the same output at the same time.
+- *Clock only*: each output is listed twice in the menu, the second time as *· nur Clock*. Then
+  only Start, clock and Stop go to the module; the kit sound of DrumMachine plays the pattern
+  through the sound card. Use this to play along on the module with its kit while the pattern
+  has other sounds: if both play the same samples, two hits close together on the same pad cut
+  or phase each other on the module.
+- *Kit* (1 to 128): the kit of the module, sent as program change on channel 10 (kit 1 =
+  program 0) when the output opens and when you enter a number. Empty or `–` sends nothing and
+  the module keeps its kit. A module plays only one kit at a time, so the number applies to your
+  pads as well. On the TD-27, *Program Change Rx* has to be ON and *MIDI Channel* 10 in
+  *SYSTEM → MIDI → BASIC*.
+- The choice is saved as `midi_out_device` and `midi_out_mode` and opened again at the next
+  start; level and kit are saved as `midi_out_level` and `midi_out_kit`. The setup player can
+  use the same output at the same time.
 - If the module stops answering (unplugged), the status line says so. Choose *aus* and the
   output again after plugging it back in.
 
@@ -235,6 +250,9 @@ click and *Loop* (no count-in).
 - Notes as in the note table, one per track: Kick 36, Snare 38, Side Stick 37, HiHat 42, HH offen
   46, HH Pedal 44, Tom 1 48, Tom 2 45, Floor Tom 43, Ride 51, Ride Bell 53, Crash 49. Click 33, beat 1 34.
 - Ghost note, normal and accent get velocity 35, 90 and 120.
+- With a number in *Kit* (MIDI output, see above) the file starts with a program change on
+  channel 10 for that kit, so the module switches to it when the setup player or a DAW plays the
+  file.
 - Before each hi-hat note, controller 4 (hi-hat opening) is set on channel 10 at the same tick:
   127 (closed) for HiHat 42 and HH Pedal 44, 0 (open) for HH offen 46. Roland modules such as the
   TD-27 use controller 4 for the hi-hat opening, so they play the hi-hat sounds as written.

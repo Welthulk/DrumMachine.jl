@@ -884,10 +884,13 @@ end
 
 MIDI output of the main window: while it is open, the sequencer sends its hits as notes on
 channel 10 (notes `MIDI_OUT_NOTES`, velocity from level, ornament, track volume and `gain`)
-instead of playing the kit, so a drum module plays the pattern or song with its own sounds. While
-playing it also sends MIDI clock (24 per beat) after a Start, so the click of the module follows
-the tempo (TD-27: Sync Mode EXTERNAL); Stop when playback ends. The audio thread times each
-message for the moment the sound card plays the same point (as the player does).
+instead of playing the kit, so a drum module plays the pattern or song with its own sounds. With
+`notes = false` (clock only) the kit plays as without output and only the clock is sent, so you
+play the module's kit yourself and the pattern has other sounds. While playing it also sends MIDI
+clock (24 per beat) after a Start, so the click of the module follows the tempo (TD-27: Sync Mode
+EXTERNAL); Stop when playback ends. The audio thread times each message for the moment the sound
+card plays the same point (as the player does). `kit` (1 to 128, 0 = none) is sent as program
+change when the output opens and when it changes (see [`seq_program!`](@ref)).
 """
 mutable struct SeqOut
     mout::Threads.Atomic{UInt}       # open stream (PortMidi), 0 = off; set once fully open
@@ -905,13 +908,18 @@ mutable struct SeqOut
     clk_dt::Float64                  # samples between ticks in the current beat
     clk_left::Int                    # ticks left in the current beat
     sent::Union{Nothing,Vector{Tuple{Float64,Int32}}}   # tests, warm-up: messages kept, not sent
+    notes::Bool                      # send the hits as notes (false: clock only, the kit plays)
+    kit::Int                         # kit of the module, sent as program change; 0 = none
 end
 
 SeqOut() = SeqOut(Threads.Atomic{UInt}(0), 0.0, 0.0, -1, Threads.Atomic{Int}(0), 0.0, 0, 0.0,
-                  fill(-1.0, NTRACKS), 1.0, false, 0.0, 0.0, 0, nothing)
+                  fill(-1.0, NTRACKS), 1.0, false, 0.0, 0.0, 0, nothing, true, 0)
 
-"The sequencer plays through the MIDI output (or records its messages in a test)."
+"The sequencer sends MIDI clock through the output (or records its messages in a test)."
 seq_on(o::SeqOut) = o.mout[] != 0 || o.sent !== nothing
+
+"The sequencer plays its hits through the MIDI output instead of the kit."
+seq_notes(o::SeqOut) = o.notes && seq_on(o)
 
 const SEQ_CH = 9                          # channel 10
 const SEQ_NOTE_MS = 30.0                  # note length; ends earlier if the same note comes again
@@ -1060,7 +1068,8 @@ end
 """
     seq_out_open!(o, lk, name) -> Bool
 
-Opens the MIDI output `name` for the sequencer after closing the open one (`""` = off).
+Opens the MIDI output `name` for the sequencer after closing the open one (`""` = off) and
+sends the program change of `o.kit`.
 """
 function seq_out_open!(o::SeqOut, lk, name::AbstractString)
     seq_out_close!(o, lk)
@@ -1072,6 +1081,27 @@ function seq_out_open!(o::SeqOut, lk, name::AbstractString)
         fill!(o.offat, -1.0)
         o.mout[] = UInt(p)
     end
-    logev("sequencer MIDI output"; name)
+    logev("sequencer MIDI output"; name, notes = o.notes, kit = o.kit)
+    seq_program!(o, o.kit)
     return true
+end
+
+"""
+    seq_program!(o, kit) -> Bool
+
+Sets `o.kit` and sends it at once as program change on channel 10 (kit 1 = program 0), so the
+module switches to that kit; for your pads as well, a module plays only one kit. `kit = 0`: only
+stored, nothing sent. `false` if nothing was sent (no output, write error). Not for the audio thread.
+"""
+function seq_program!(o::SeqOut, kit::Integer)
+    o.kit = clamp(Int(kit), 0, 128)
+    o.kit == 0 && return false
+    msg = Int32(0xc0 | SEQ_CH | (o.kit - 1) << 8)
+    o.sent === nothing || (push!(o.sent, (o.last, msg)); return true)
+    p = Ptr{Cvoid}(o.mout[])
+    p == C_NULL && return false
+    e = pm_locked(() -> ccall((:Pm_WriteShort, libpm), Cint, (Ptr{Cvoid}, Int32, Int32), p, 0, msg))   # 0: at once
+    e == 0 || Threads.atomic_add!(o.merr, 1)
+    logev("program change"; kit = o.kit, ok = e == 0)
+    return e == 0
 end

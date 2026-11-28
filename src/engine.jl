@@ -185,7 +185,7 @@ function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float
         anysolo && !tp.solo && return
     end
     eng.hits === nothing || (push!(eng.hits, (eng.samplepos, t, level, gain)); return)
-    if seq && seq_on(eng.seqout)              # MIDI output: the drum module plays it, not the kit
+    if seq && seq_notes(eng.seqout)           # MIDI output: the drum module plays it, not the kit
         seq_note!(eng.seqout, eng.samplepos, t, round(Int, MIDI_OUT_VEL[level] * gain * tp.vol * eng.seqout.gain))
         return
     end

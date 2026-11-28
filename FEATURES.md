@@ -43,7 +43,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Audio output latency is compensated, `midi_offset_ms` for fine tuning; the status line shows each hit's offset in ms.
 - MIDI input menu, opened again at the next start. *↻* searches for devices again and rereads the MIDI settings. Notes without a track show their number in the status line.
 - *Mithören* plays the kit sound of each hit, delayed by the audio buffer.
-- MIDI output (menu *Ausgang*): *Play* sends pattern or song in a loop to the module (channel 10, TD-27 notes, controller 4 before hi-hat notes) instead of the kit sound, timed like the sound card. *Pegel* scales the velocity (10 to 100 %), since the TD-27 does not take MIDI volume. MIDI clock with Start and Stop, so the module's click follows the tempo (TD-27: Sync Mode EXTERNAL). Saved as `midi_out_device` and `midi_out_level`; shared with the setup player.
+- MIDI output (menu *Ausgang*): *Play* sends pattern or song in a loop to the module (channel 10, TD-27 notes, controller 4 before hi-hat notes) instead of the kit sound, timed like the sound card. *Pegel* scales the velocity (10 to 100 %), since the TD-27 does not take MIDI volume. MIDI clock with Start and Stop, so the module's click follows the tempo (TD-27: Sync Mode EXTERNAL). Mode *· nur Clock*: only the clock goes out and the kit sound plays the pattern, so you play the module's kit along with other sounds. Field *Kit* (1 to 128): kit of the module as program change on channel 10, also written into the MIDI export. Saved as `midi_out_device`, `midi_out_mode`, `midi_out_level` and `midi_out_kit`; shared with the setup player.
 - Details: [docs/midi.md](docs/midi.md).
 
 ## Against crackles and dropouts
