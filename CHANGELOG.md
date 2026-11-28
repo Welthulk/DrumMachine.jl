@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 (2026-11-28)
+
+- Changed *Human*: up to 200 % (each hit up to ±20 ms and ±6 dB off).
+- Changed *Feel*: up to 40 ms earlier or later.
+
 ## 1.5.0 (2026-11-28)
 
 - Changed *Human*: the timing drifts slowly like a drummer instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder, ghost notes vary more than accents.

@@ -8,7 +8,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Grid in 16ths, 8th triplets, 16th triplets, 8ths or 32nds.
 - 1 to 32 steps per pattern, so odd meters work (12 steps for 3/4, 20 for 5/4, 28 for 7/4).
 - Three dynamics per note: ghost (`o`), normal (`x`), accent (`X`). Each level plays at one loudness, the accent at least 6 dB above normal, the ghost note at least 8 dB below.
-- *Human* per song (0 to 100 %): level (up to ±3 dB, more for ghost notes, less for accents) and timing (up to ±10 ms, also early) per hit. The timing drifts slowly instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder than the notes between them, and the kit picks the recording that was played about as loud as the hit.
+- *Human* per song (0 to 200 %): at 100 % level (up to ±3 dB, more for ghost notes, less for accents) and timing (up to ±10 ms, also early) per hit, at 200 % twice that. The timing drifts slowly instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder than the notes between them, and the kit picks the recording that was played about as loud as the hit.
 - Ornaments per note: double stroke, buzz roll, flam, drag. Timing per song in ms, volume of the grace notes adjustable.
 - Swing from straight to dotted (50 to 80 %), on 8ths or 16ths or automatic. The bar length stays the same: an incomplete swing pair or triplet group at the end of an odd bar is played straight.
 - Up to 24 patterns per song, played in a chain (`1x3 2` = 1 1 1 2).
@@ -22,7 +22,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - 12 tracks: kick, snare, side stick, hi-hat closed, open and pedal, tom 1, tom 2, floor tom, ride, ride bell, crash. Kits recorded with two toms get tom 2 from tom 1, 3 semitones lower.
 - Kits from sample libraries (AVL, DrumGizmo, Virtuosity), several velocity layers and round robins, plus 808 and 909 synth kits. BlackPearl is included, the others are downloaded when chosen in the kit menu or with `auto_kits = true` (see [KITS.md](KITS.md)). A failed download stays in the menu for another try; a lock file keeps two DrumMachine processes from building the same kit.
 - Gain per kit.
-- Per track: volume in dB (off, −30 to +12 dB), mute, solo, left/right swap, *Feel* (every hit −20 to +20 ms earlier or later, e.g. a laid-back snare), 3-band EQ, chorus or flanger. Pan and pitch in the song file.
+- Per track: volume in dB (off, −30 to +12 dB), mute, solo, left/right swap, *Feel* (every hit up to 40 ms earlier or later, e.g. a laid-back snare), 3-band EQ, chorus or flanger. Pan and pitch in the song file.
 - Master effects: room, hall, echo (one 8th note at the song tempo), drive, lo-fi. Master volume with soft limiter.
 - Hi-hat choke: closed, open and pedal hi-hat cut each other off.
 

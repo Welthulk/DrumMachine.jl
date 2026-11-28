@@ -444,8 +444,8 @@ function schedule_graces!(eng::Engine)
     end
 end
 
-# Human (`song.human` 0…1). At 1 each hit varies by a standard deviation of HUMAN_MS and HUMAN_DB,
-# at most HUMAN_CUT of them (±10 ms, ±3 dB). The timing is not new noise for every hit: most of
+# Human (`song.human` 0…2). At 1 each hit varies by a standard deviation of HUMAN_MS and HUMAN_DB,
+# at most HUMAN_CUT of them (±10 ms, ±3 dB), at 2 twice that. The timing is not new noise for every hit: most of
 # it wanders slowly (a common part for the whole kit and a faster part per track, both AR(1)
 # processes in real time), like a drummer who is a little ahead for a few beats, then a little
 # behind. Hits on the same step keep together, since they share the common part.
@@ -527,7 +527,7 @@ function schedule_human!(eng::Engine; early::Bool = true)
             dt = clamp(x, -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_MS / 1000 * SR
             y = 0.5 * st.d + sqrt(0.75) * randn(rng)
             db = clamp(y, -HUMAN_CUT, HUMAN_CUT) * h * HUMAN_DB * HUMAN_LEVEL_SPREAD[lv]
-            HUMAN_METRIC_TRACK[t] && lv == 2 && (db += h * metric_db(s, spb))
+            HUMAN_METRIC_TRACK[t] && lv == 2 && (db += min(h, 1.0) * metric_db(s, spb))   # accents: full at 100 %
             early || (dt = abs(dt))
         end
         at = T + dt + feel_samples(eng, t)

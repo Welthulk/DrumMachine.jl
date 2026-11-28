@@ -37,7 +37,8 @@ const MOD_NAMES = ["Aus", "Chorus", "Flanger"]
 const MOD_DEFAULTS = Dict("Chorus" => (mix = 0.8, rate = 0.8, depth = 0.8, fb = 0.0),
                           "Flanger" => (mix = 1.0, rate = 0.3, depth = 0.9, fb = 0.75))
 const EQ_MIDF_DEFAULT = 800.0
-const FEEL_MAX = 20                # ms, range of the track timing offset `feel`
+const FEEL_MAX = 40                # ms, range of the track timing offset `feel`
+const HUMAN_MAX = 2.0              # largest `song.human` (200 %)
 
 """
     TrackParams(; vol = 1, pan = 0, pitch = 0, mute = false, solo = false, eq_low = 0, eq_mid = 0,
@@ -48,7 +49,7 @@ Mixer settings of one track of a [`Song`](@ref): volume as linear factor (0 to 4
 shows it in dB), pan offset (-1 to 1), pitch in
 semitones, mute/solo, 3-band EQ in dB (-12 to +12, mid frequency `eq_midf` 200 to 6000 Hz),
 modulation (`mod`: 1 = off, 2 = chorus, 3 = flanger, with mix, rate in Hz, depth, feedback) and
-`swap` (mirror left and right) and `feel`: a fixed timing offset in ms (-20 to +20, positive =
+`swap` (mirror left and right) and `feel`: a fixed timing offset in ms (-40 to +40, positive =
 later, "laid back"), applied to every hit of the track, also without *Human*.
 """
 mutable struct TrackParams
@@ -69,7 +70,7 @@ mutable struct TrackParams
     mod_depth::Float32           # 0 … 1
     mod_fb::Float32              # 0 … 0.9
     swap::Bool                   # mirror the track left <-> right (stereo samples: swap channels)
-    feel::Float32                # ms, -20 … +20: every hit of the track this much later (negative: earlier)
+    feel::Float32                # ms, -40 … +40: every hit of the track this much later (negative: earlier)
 end
 function TrackParams(; vol = 1, pan = 0, pitch = 0, mute = false, solo = false,
                      eq_low = 0, eq_mid = 0, eq_midf = EQ_MIDF_DEFAULT, eq_high = 0,
@@ -145,7 +146,7 @@ mutable struct Song
     swap_lr::Bool                # swap left and right channel (playback and export)
     loop::Bool                   # export as seamless loop (no count-in, tail folded onto the start)
     orn::OrnTuning               # timing of flam, drag and buzz roll
-    human::Float64               # 0 = exact, 1 = full spread of level and timing per hit
+    human::Float64               # 0 = exact, 1 = normal spread of level and timing per hit, 2 = twice that
 end
 
 "Neutral swing value per grid: straight for 8ths/16ths, exact triplet for triplet grids."
@@ -159,7 +160,7 @@ function Song(; name = "Neu", bpm = 100.0, swing = nothing, swing_on = 0, steps_
     swing = something(swing, default_swing(steps_per_beat))
     Song(name, bpm, swing, swing_on, steps_per_beat, patterns, chain,
          [TrackParams() for _ in 1:NTRACKS], kit, fx, fxmix, master, repeats, countin, click, mono, swap_lr, loop, orn,
-         clamp(Float64(human), 0.0, 1.0))
+         clamp(Float64(human), 0.0, HUMAN_MAX))
 end
 
 function Base.copy(s::Song)
@@ -358,7 +359,7 @@ function song_from_dict(d::AbstractDict)
              countin = clamp(_int(get(d, "countin", 1), 1), 0, 4), click = get(d, "click", false),
              mono = get(d, "mono", false), swap_lr = get(d, "swap_lr", false),
              loop = get(d, "loop", false), orn = orn_tuning_from_dict(get(d, "ornaments", Dict())),
-             human = clamp(_num(get(d, "human", 0.0), 0.0), 0.0, 1.0))
+             human = clamp(_num(get(d, "human", 0.0), 0.0), 0.0, HUMAN_MAX))
     # Up to v0.1: swing had no effect on triplet grids, so 0.5 (= exact triplets) was saved
     if s.steps_per_beat in (3, 6) && s.swing == 0.5 && get(d, "swing_version", 1) < 2
         s.swing = 2 / 3

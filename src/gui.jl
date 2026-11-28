@@ -113,7 +113,7 @@ EINGABE
   Verzierungen (rechts) Abstände von Flam, Drag und Buzz in ms und Lautstärke der Vorschläge,
                         gelten für den ganzen Song und werden mit ihm gespeichert
   Spurname              Vorhören      M / S   Stumm / Solo (gilt auch für den Export)
-  Spur-Effekte          Spurname anklicken: Feel (Spur früher oder später, ±20 ms), EQ und
+  Spur-Effekte          Spurname anklicken: Feel (Spur früher oder später, ±40 ms), EQ und
                         Chorus / Flanger für diese Spur, wird im Song gespeichert
 
 TRANSPORT
@@ -144,7 +144,7 @@ RASTER & SWING
   Raster                16tel, 8tel-Triolen, 16tel-Triolen, 8tel oder 32tel
   Swing                 Lage der Off-Beat-Note: 50 % gerade, 67 % Triole, 75 % punktiert, bis 80 %
   Auto / 8tel / 16tel   worauf im geraden Raster geswingt wird
-  Human                 0 % exakt; bis 100 % weicht jeder Schlag bis ±3 dB und ±10 ms ab,
+  Human                 0 % exakt; bei 100 % bis ±3 dB und ±10 ms pro Schlag, bei 200 % doppelt;
                         das Timing wandert langsam, HiHat und Ride betonen die Zählzeiten
 
 PATTERNS & KETTE
@@ -210,7 +210,7 @@ INPUT
   Ornaments (right)     distances of flam, drag and buzz in ms and volume of the grace notes,
                         apply to the whole song and are saved with it
   Track name            preview      M / S   mute / solo (also applies to the export)
-  Track effects         click a track name: Feel (track earlier or later, ±20 ms), EQ and
+  Track effects         click a track name: Feel (track earlier or later, ±40 ms), EQ and
                         chorus / flanger for this track, saved with the song
 
 TRANSPORT
@@ -241,7 +241,7 @@ GRID & SWING
   Grid                  16ths, 8th triplets, 16th triplets, 8ths or 32nds
   Swing                 position of the off-beat: 50 % straight, 67 % triplet, 75 % dotted, up to 80 %
   Auto / 8ths / 16ths   which subdivision swings in a straight grid
-  Human                 0 % exact; up to 100 % each hit varies by up to ±3 dB and ±10 ms,
+  Human                 0 % exact; at 100 % up to ±3 dB and ±10 ms per hit, at 200 % twice;
                         the timing drifts slowly, hi-hat and ride accent the beats
 
 PATTERNS & CHAIN
@@ -968,7 +968,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     Label(top2[1, 11], "Master", halign = :right, color = C_TEXT2)
     mst_sl = Slider(top2[1, 12], range = 0:0.01:1.5, startvalue = song.master, width = 80)
     Label(top2[1, 13], "Human", halign = :right, color = C_TEXT2)
-    hum_sl = Slider(top2[1, 14], range = 0:5:100, startvalue = round(Int, 100song.human), width = 80)
+    hum_sl = Slider(top2[1, 14], range = 0:5:round(Int, 100HUMAN_MAX), startvalue = round(Int, 100song.human), width = 80)
     top3 = tbox[3, 1] = GridLayout(halign = :left)
     recbtn = Button(top3[1, 1], label = L("● Aufnahme"), width = 150, buttoncolor = session.rec[] ? C_MUTE : C_BTN)
     calbtn = Button(top3[1, 2], label = L("Einmessen"), width = 165, buttoncolor = session.cal[] ? C_MUTE : C_BTN)

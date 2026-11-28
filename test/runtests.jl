@@ -667,6 +667,10 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         sd(v) = sqrt(sum((v .- sum(v) / length(v)) .^ 2) / length(v))
         beat = [db[k] for k in ih if step(k) % 4 == 0]; e_a = [db[k] for k in ih if isodd(step(k))]
         @test corr1 > 0.3 && sd(both) < sqrt(2) * sd(x) && sum(beat) / length(beat) > sum(e_a) / length(e_a) + 1.5
+        h.human = 2.0                                                              # 200 %: twice the spread
+        h2 = bytrack(DrumMachine.song_hits(h; repeats = 8, countin = 0, click = false))
+        dt2 = [(a[1] - b[1]) / SR * 1000 for (a, b) in zip(h2, exact)]
+        @test all(abs.(dt2) .<= 20.05) && any(abs.(dt2) .> 10.5)
         # Feel: fixed offset per track, also without Human, never before the start
         f = preset("Rock: 16tel"); f.bpm = 120; sn = D.track_index("Snare")
         ref = bytrack(DrumMachine.song_hits(f; repeats = 1, countin = 0, click = false))
@@ -1234,6 +1238,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             @test DrumMachine.song_from_dict(d).swing == 0.5
             x = DrumMachine.song_from_dict(Dict{String,Any}("bpm" => 0, "countin" => -1, "steps_per_beat" => 0, "repeats" => 0))
             @test (x.bpm, x.countin, x.steps_per_beat, x.repeats) == (100.0, 0, 4, 1)        # nonsense clamped
+            y = DrumMachine.song_from_dict(Dict{String,Any}("human" => 5, "track" => Dict("Snare" => Dict("feel_ms" => -90))))
+            @test y.human == 2.0 && y.tracks[2].feel == -40
             x = DrumMachine.song_from_dict(Dict{String,Any}("bpm" => 1000, "countin" => 9))
             @test (x.bpm, x.countin) == (400.0, 4)
             save_song(f, s2); @test !isfile(f * ".tmp")                                         # written via temp file
