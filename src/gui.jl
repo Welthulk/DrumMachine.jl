@@ -5,20 +5,39 @@ using GLMakie
 const SONG_DIR = normpath(joinpath(@__DIR__, "..", "songs"))     # example songs shipped with the package
 
 """
-Folder for the user's songs and WAV exports: the package's `songs/` in a writable checkout (git
-clone, `Pkg.develop`), otherwise (package installed with Pkg) `~/.local/share/DrumMachine/songs`.
-`song_dir` in the settings file overrides it, `DRUMMACHINE_SONG_DIR` overrides both.
+Folder from environment variable `env`, else from settings key `key`, else `default()`; created if
+missing. A set folder that cannot be created (unplugged drive, no permission) falls back to the default.
 """
-function song_dir()
-    d = get(ENV, "DRUMMACHINE_SONG_DIR", "")
-    isempty(d) && (d = string(get(load_settings(), "song_dir", "")))
-    if isempty(d)
-        d = songs_writable(SONG_DIR) ? SONG_DIR : joinpath(data_dir(), "songs")
+function setting_dir(env::AbstractString, key::AbstractString, default)
+    d = get(ENV, env, "")
+    isempty(d) && (d = string(get(load_settings(), key, "")))
+    if !isempty(d)
+        d = abspath(expanduser(d))
+        try
+            mkpath(d)
+            return d
+        catch e
+            @warn "Folder not usable, using the default" key path = d exception = e
+        end
     end
-    d = abspath(expanduser(d))
+    d = default()
     mkpath(d)
     return d
 end
+
+"""
+Folder for the user's songs: the package's `songs/` in a writable checkout (git clone,
+`Pkg.develop`), otherwise (package installed with Pkg) `~/.local/share/DrumMachine/songs`.
+`song_dir` in the settings file overrides it, `DRUMMACHINE_SONG_DIR` overrides both.
+"""
+song_dir() = setting_dir("DRUMMACHINE_SONG_DIR", "song_dir",
+                         () -> songs_writable(SONG_DIR) ? SONG_DIR : joinpath(data_dir(), "songs"))
+
+"""
+Folder for WAV and MIDI exports: `export_dir` in the settings file, `DRUMMACHINE_EXPORT_DIR`
+overrides it; without either the song folder ([`song_dir`](@ref)).
+"""
+export_dir() = setting_dir("DRUMMACHINE_EXPORT_DIR", "export_dir", song_dir)
 
 """
 True if the package's song folder `dir` may hold the user's songs: it is writable, not inside a
@@ -163,15 +182,18 @@ WAV-EDITOR, METRONOM, PLAYER & DOCS
                         abspielen, Auto mit Pausen und Countdown-Beeps oder Manuell per Klick,
                         eigener Master (Lautstärke, EQ, Hall), MIDI-Ausgang für MIDI-Dateien;
                         allein: ./start_drum.sh --player
+  STOPP                 beendet das Programm sofort (quit_confirm = true: erst nach zweitem Klick)
 
 DATEI
   Neu / Duplizieren     neuer Groove bzw. Kopie, das Original bleibt erhalten
-  Speichern             songs/<Name>.toml – vorhandene Dateien erst nach zweitem Klick
+  Speichern             <Name>.toml im Song-Ordner – vorhandene Dateien erst nach zweitem Klick
   Bearbeiten            an: „Speichern“ überschreibt die geladene Datei ohne Rückfrage
   Preset / Song laden   Groove-Bibliothek bzw. eigene Songs
   Datei öffnen …        Song (.toml) aus einem beliebigen Verzeichnis laden
   JSON-Import …         Kompositionen aus Browser-Drum-Machines (Drum-JSON) als Songs übernehmen,
                         mehrere Dateien auf einmal; Strg+V importiert aus der Zwischenablage
+  Song-Ordner …         Ordner für eigene Songs wählen
+  Export-Ordner …       Ordner für WAV und MIDI wählen (sonst der Song-Ordner)
 
 EXPORT
   Wiederholungen        wie oft die Kette hintereinander geschrieben wird
@@ -180,8 +202,8 @@ EXPORT
   L ⇄ R                 linken und rechten Kanal tauschen (Wiedergabe und WAV)
   Loop                  nahtlose Schleife ohne Einzähler, Datei „<Name> Loop.wav“;
                         am TD-27: SONG → [F2] SETUP → Loop Type = LOOP
-  WAV exportieren       songs/<Name>.wav, 44,1 kHz, 16 Bit
-  MIDI                  songs/<Name>.mid (DAW, MuseScore), Kanal 10, Noten wie TD-27, mit Kit
+  WAV exportieren       <Name>.wav im Export-Ordner, 44,1 kHz, 16 Bit
+  MIDI                  <Name>.mid (DAW, MuseScore), Kanal 10, Noten wie TD-27, mit Kit
 
 START (im Terminal, Optionen kombinierbar)
   ./start_drum.sh       Hauptfenster, mit Sysimage für schnellen Start
@@ -262,15 +284,18 @@ WAV EDITOR, METRONOME, PLAYER & DOCS
                         auto with pauses and countdown beeps or manual by click, own master
                         (volume, EQ, reverb), MIDI output for MIDI files;
                         on its own: ./start_drum.sh --player
+  QUIT                  exits the program at once (quit_confirm = true: only after a second click)
 
 FILE
   New / Duplicate       new groove or copy, the original stays untouched
-  Save                  songs/<name>.toml – existing files only after a second click
+  Save                  <name>.toml in the song folder, existing files only after a second click
   Edit                  on: “Save” overwrites the loaded file without asking
   Load preset / song    groove library or your own songs
   Open file …           load a song (.toml) from any folder
   JSON import …         take over compositions from browser drum machines (Drum-JSON) as songs,
                         several files at once; Ctrl+V imports from the clipboard
+  Song folder …         choose the folder for your songs
+  Export folder …       choose the folder for WAV and MIDI (otherwise the song folder)
 
 EXPORT
   Repeats               how many times the chain is written
@@ -279,8 +304,8 @@ EXPORT
   L ⇄ R                 swap left and right channel (playback and WAV)
   Loop                  seamless loop without count-in, file “<name> Loop.wav”;
                         on the TD-27: SONG → [F2] SETUP → Loop Type = LOOP
-  Export WAV            songs/<name>.wav, 44.1 kHz, 16 bit
-  MIDI                  songs/<name>.mid (DAW, MuseScore), channel 10, TD-27 notes, with kit
+  Export WAV            <name>.wav in the export folder, 44.1 kHz, 16 bit
+  MIDI                  <name>.mid (DAW, MuseScore), channel 10, TD-27 notes, with kit
 
 START (in the terminal, options can be combined)
   ./start_drum.sh       main window, with sysimage for a fast start
@@ -593,6 +618,27 @@ function pick_files(startdir::AbstractString; title::AbstractString, exts, kind:
     return filter(!isempty, strip.(split(String(take!(out)), r"\n|\\n")))
 end
 
+"""
+    pick_dir(startdir; title) -> String or nothing
+
+Folder dialog. Returns the chosen folder, `""` on cancel, `nothing` if no dialog program is installed.
+"""
+function pick_dir(startdir::AbstractString; title::AbstractString)
+    dir = isdir(startdir) ? startdir : homedir()
+    prog = dialog_prog()
+    cmd = if prog == "zenity"
+        Cmd(["zenity", "--file-selection", "--directory", "--title=$title", "--filename=$(dir)/"])
+    elseif prog == "kdialog"
+        Cmd(["kdialog", "--title", title, "--getexistingdirectory", dir])
+    else
+        return nothing
+    end
+    out = IOBuffer()
+    p = Base.run(pipeline(ignorestatus(cmd); stdout = out, stderr = devnull))
+    success(p) || return ""
+    return strip(String(take!(out)))
+end
+
 "Text in the clipboard (GLFW of the window, else wl-paste / xclip), \"\" if not available."
 function clipboard_text(screen)
     try
@@ -752,6 +798,28 @@ function close_children!(session, eng::Engine)
     end
     return
 end
+
+"""
+Ends the program (button *STOPP*): closes the WAV editor and the setup editor without asking about
+unsaved edits, drops a running recording and closes the recording and calibration windows, then
+the main window. `run` then closes player and metronome, saves the session (with the song from
+before a recording or calibration), stops audio and MIDI and returns, and the program ends.
+"""
+function quit_app!(session)
+    wave = session.wave_win[]
+    rw = session.rec_win[]
+    session.rec_win[] = nothing                  # its closed! callback would load the take and show the result
+    session.rec_take[] = nothing
+    for w in (wave === nothing ? nothing : wave[1], session.setup_win[], rw, session.cal_win[])
+        w !== nothing && isopen(w) && close(w)
+    end
+    s = session.screen[]
+    s === nothing || close(s)
+    return nothing
+end
+
+"True if *STOPP* asks for a second click (`quit_confirm = true` in the settings file, default off)."
+quit_confirm() = get(load_settings(), "quit_confirm", false) === true
 
 "Tempo typed into the BPM field: a number in the slider's range 30–400 (decimals are rounded)."
 parse_bpm(str) = round(Int, parse(Float64, replace(strip(str), ',' => '.')))
@@ -915,6 +983,11 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     langbtns = [Button(hdr_r[1, 9+k], label = uppercase(String(l)), width = 40, height = 34, fontsize = 13,
                        buttoncolor = LANG[] == l ? C_ACTIVE : C_BTN, labelcolor = LANG[] == l ? C_BG : C_TEXT)
                 for (k, l) in enumerate(LANGS)]
+    quitbtn = Button(hdr_r[1, 10+length(LANGS)], label = L("STOPP"), width = 120, height = 34, fontsize = 18,
+                     font = :bold, buttoncolor = C_MUTE, labelcolor = C_TEXT, buttoncolor_hover = Makie.to_color("#e0645a"),
+                     labelcolor_hover = C_TEXT, buttoncolor_active = C_TEXT, labelcolor_active = C_BG)
+    colgap!(hdr_r, 10)                            # room for STOPP next to the subtitle on the left
+    colgap!(hdr_r, 9 + length(LANGS), 16)
     for (b, l) in zip(langbtns, LANGS)
         on(b.clicks) do _
             LANG[] == l && return
@@ -1167,6 +1240,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                      width = 260)
     filebtn = Button(lbox[1, 4], label = L("Datei öffnen …"))
     impbtn = Button(lbox[1, 5], label = L("JSON-Import …"))
+    sdirbtn = Button(lbox[1, 6], label = L("Song-Ordner …"))
+    edirbtn = Button(lbox[1, 7], label = L("Export-Ordner …"))
     # re-read the song list when the menu opens (files may be added outside the program)
     on(load_menu.is_open) do open
         open || return
@@ -1194,6 +1269,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                     font = :bold)
     midibtn = Button(bot2[1, 16], label = "MIDI", font = :bold)
     explab = Label(bot2[1, 17], "", color = C_TEXT2)
+    colgap!(bot2, 14)                             # the length label stays inside the panel
     rowgap!(fbox, 10)
 
     Label(fig[6, 1], status, halign = :left, tellwidth = false, color = C_TEXT2, fontsize = 13)
@@ -1245,6 +1321,16 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             session.metro_win[] = show_metronome(eng)
             status[] = L("Metronom geöffnet.")
         end
+    end
+    quit_asked = Ref(0.0)                        # time of the first click when a confirmation is set
+    on(quitbtn.clicks) do _
+        if quit_confirm() && time() - quit_asked[] > 3
+            quit_asked[] = time()
+            status[] = L("Zum Beenden STOPP innerhalb von 3 s noch einmal klicken.")
+            return
+        end
+        status[] = L("Wird beendet …")
+        quit_app!(session)
     end
     on(ghbtn.clicks) do _
         status[] = open_url(REPO_URL) ? L("Browser geöffnet: {1}", REPO_URL) : L("Projektseite: {1}", REPO_URL)
@@ -2334,6 +2420,39 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
     end
 
+    # Song and export folder: chosen in a dialog, stored in the settings file
+    function choose_dir!(chosen!, key, env, current, what)
+        dialog_open[] && return
+        dialog_open[] = true
+        status[] = L("Datei-Dialog geöffnet …")
+        @async try
+            d = pick_dir(current; title = what)
+            if d === nothing
+                status[] = L("Kein Datei-Dialog gefunden – Ordner in settings.toml eintragen: {1} = \"…\"", key)
+            elseif d == ""
+                status[] = L("Ordnerwahl abgebrochen.")
+            else
+                save_setting!(key, d)
+                chosen!(d)
+                status[] = "$what: $d" * (isempty(get(ENV, env, "")) ? "" :
+                           "  ⚠ " * L("{1} ist gesetzt und hat Vorrang.", env))
+            end
+        catch e
+            status[] = L("Fehler: {1}", sprint(showerror, e))
+        finally
+            dialog_open[] = false
+        end
+    end
+    on(sdirbtn.clicks) do _
+        choose_dir!("song_dir", "DRUMMACHINE_SONG_DIR", song_dir(), L("Song-Ordner")) do d
+            last_dir[] = d
+            load_menu.options[] = vcat(["—"], list_songs())
+        end
+    end
+    on(edirbtn.clicks) do _
+        choose_dir!(_ -> nothing, "export_dir", "DRUMMACHINE_EXPORT_DIR", export_dir(), L("Export-Ordner"))
+    end
+
     # Export
     on(rep_tb.stored_string) do str
         str === nothing && return
@@ -2362,7 +2481,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         exporting[] && return
         commit_fields!()
         s = eng.song
-        path = joinpath(song_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".wav")
+        path = joinpath(export_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".wav")
         status[] = L("Exportiere …")
         exporting[] = true
         # the render blocks the GUI: start it after a short pause, so the message shows first
@@ -2385,7 +2504,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     on(midibtn.clicks) do _
         commit_fields!()
         s = eng.song
-        path = joinpath(song_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".mid")
+        path = joinpath(export_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".mid")
         try
             export_midi(path, s; kit = eng.seqout.kit)
             status[] = L("MIDI geschrieben: {1}  ({2} BPM, {3}× Kette, {4})", path, s.bpm, s.repeats,

@@ -139,7 +139,7 @@ Größen, der Gain pro Kit, der automatische Download (`auto_kits = true`) und K
 
 `~/.config/DrumMachine/settings.toml` speichert die in der Kopfzeile gewählte Sprache
 (`language = "en"` oder `"de"`), `auto_kits` (siehe [KITS.md](KITS.md)), den Gain pro Kit
-(`[kit_gain]`), `audio_latency` (siehe oben), die GC-Pause in Minuten (`gc_pause`), einen eigenen Ordner für Songs und Exporte (`song_dir`), die MIDI-Aufnahme
+(`[kit_gain]`), `audio_latency` (siehe oben), die GC-Pause in Minuten (`gc_pause`), eigene Ordner für Songs (`song_dir`) und für WAV- und MIDI-Exporte (`export_dir`, sonst der Song-Ordner; beide auch über *Song-Ordner …* und *Export-Ordner …* wählbar), `quit_confirm = true` (*STOPP* erst nach zweitem Klick), die MIDI-Aufnahme
 (`midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms`, siehe
 [docs/midi.md](docs/midi.md), englisch), beim Setup-Player das letzte Setup, den Modus, die
 Master-Einstellungen und den MIDI-Ausgang (`[player]`), das Metronom (`[metronome]`) und die letzte

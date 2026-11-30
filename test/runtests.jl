@@ -573,6 +573,20 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
                 D.save_setting!("song_dir", joinpath(dir, "mine"))          # own folder from the settings
                 @test D.song_dir() == joinpath(dir, "mine") && isdir(D.song_dir())
                 withenv(() -> @test(D.song_dir() == joinpath(dir, "own")), "DRUMMACHINE_SONG_DIR" => joinpath(dir, "own"))
+                # exports: song folder unless export_dir is set; the environment variable wins
+                withenv("DRUMMACHINE_EXPORT_DIR" => nothing) do
+                    @test D.export_dir() == D.song_dir()
+                    D.save_setting!("export_dir", joinpath(dir, "exp"))
+                    @test D.export_dir() == joinpath(dir, "exp") && isdir(D.export_dir())
+                    touch(joinpath(dir, "afile"))                            # folder cannot be created: song folder
+                    D.save_setting!("export_dir", joinpath(dir, "afile", "x"))
+                    @test (@test_logs (:warn,) D.export_dir()) == D.song_dir()
+                    D.save_setting!("export_dir", joinpath(dir, "exp"))
+                end
+                withenv(() -> @test(D.export_dir() == joinpath(dir, "envexp")), "DRUMMACHINE_EXPORT_DIR" => joinpath(dir, "envexp"))
+                @test !D.quit_confirm()                                     # STOPP quits without asking by default
+                D.save_setting!("quit_confirm", true)
+                @test D.quit_confirm()
             end
             withenv("DRUMMACHINE_SONG_DIR" => joinpath(dir, "own")) do   # e.g. installed read-only
                 @test D.song_dir() == joinpath(dir, "own") && isdir(D.song_dir())

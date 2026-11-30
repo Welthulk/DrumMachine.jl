@@ -150,6 +150,17 @@ add_translations!(Dict{String,String}(
     "Einzähler (Takte)" => "Count-in (bars)",
     "Klick" => "Click",
     "WAV exportieren" => "Export WAV",
+    "STOPP" => "QUIT",
+    "Zum Beenden STOPP innerhalb von 3 s noch einmal klicken." => "Click QUIT again within 3 s to exit.",
+    "Wird beendet …" => "Exiting …",
+    "Song-Ordner …" => "Song folder …",
+    "Export-Ordner …" => "Export folder …",
+    "Song-Ordner" => "Song folder",
+    "Export-Ordner" => "Export folder",
+    "Ordnerwahl abgebrochen." => "Folder choice cancelled.",
+    "Kein Datei-Dialog gefunden – Ordner in settings.toml eintragen: {1} = \"…\"" =>
+        "No file dialog found – enter the folder in settings.toml: {1} = \"…\"",
+    "{1} ist gesetzt und hat Vorrang." => "{1} is set and takes precedence.",
     "Exportiere …" => "Exporting …",
     "WAV geschrieben: {1}  ({2} min, {3}, {4} BPM, {5}× Kette, {6}, {7} s)" =>
         "WAV written: {1}  ({2} min, {3}, {4} BPM, {5}× chain, {6}, {7} s)",

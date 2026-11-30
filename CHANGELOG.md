@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3 (2026-11-30)
+
+- Added *Song-Ordner …* and *Export-Ordner …* to choose the folder for songs and for WAV and MIDI exports (`song_dir`, `export_dir`).
+- Added button *STOPP* that exits the program without asking. `quit_confirm = true` in `settings.toml` asks for a second click.
+
 ## 1.5.2 (2026-11-30)
 
 - Added presets *Funk: James-Brown-Stil* and *Funk: James-Brown-Stil (offene Hi-Hat)*, 58 presets.

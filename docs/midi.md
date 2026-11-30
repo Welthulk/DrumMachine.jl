@@ -241,8 +241,9 @@ playing the kit, so you hear it in the headphones of the module and can play alo
 
 ## MIDI file export
 
-The *MIDI* button next to *WAV exportieren* writes the song as `<name>.mid` into the song folder
-(`songs/`, or `~/.local/share/DrumMachine/songs` for an installed package): a Standard MIDI
+The *MIDI* button next to *WAV exportieren* writes the song as `<name>.mid` into the export folder
+(*Export-Ordner …*, `export_dir` in the settings file; otherwise the song folder `songs/`, or
+`~/.local/share/DrumMachine/songs` for an installed package): a Standard MIDI
 File (format 0, 960 ticks per quarter note, channel 10) for a DAW, for MuseScore (drum notation) or
 for another drum machine. It uses the same settings as the WAV export: chain, repeats, count-in,
 click and *Loop* (no count-in).

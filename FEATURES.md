@@ -84,7 +84,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 ## Files and import
 
 - Songs are plain TOML files, readable and editable by hand ([docs/song-format.md](docs/song-format.md)). Invalid values (tempo, grid, repeats, count-in) are corrected on load.
-- Songs and exports go to `~/.local/share/DrumMachine/songs` for a package installed with Pkg, to `songs/` for a git checkout or `Pkg.develop`. `song_dir` in the settings file (or `DRUMMACHINE_SONG_DIR`) sets another folder; the example songs are listed as well. A read-only song (e.g. an example song of an installed package) does not turn on edit mode; *Speichern* then writes a new file.
+- Songs and exports go to `~/.local/share/DrumMachine/songs` for a package installed with Pkg, to `songs/` for a git checkout or `Pkg.develop`. *Song-Ordner …* (or `song_dir` in the settings file, `DRUMMACHINE_SONG_DIR`) sets another folder; the example songs are listed as well. *Export-Ordner …* (or `export_dir`, `DRUMMACHINE_EXPORT_DIR`) sets an own folder for WAV and MIDI exports. A read-only song (e.g. an example song of an installed package) does not turn on edit mode; *Speichern* then writes a new file.
 - Edit mode: *Speichern* overwrites the loaded song without asking; an error shows in the status line.
 - Drum-JSON import from browser drum machines (OneMotion), several files at once or from the clipboard.
 - The last session is restored at start.
@@ -97,5 +97,6 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - *Info* window with version, author, date of the last change, the kit licenses and the path of the log.
 - Log file `~/.local/state/DrumMachine/drummachine.log` for bug reports: warnings and errors with backtrace, start (version, Julia, system, threads), audio (buffer, reported latency, realtime priority), kits, MIDI devices, recording, calibration, exports, songs. At 1 MB it becomes `drummachine.log.1`, so at most about 2 MB are kept. Scripts using the package write no log.
 - Closing the main window also closes the player and the metronome and saves their settings.
+- *STOPP* in the header exits the program at once, without asking about unsaved edits in the setup and WAV editor; a running recording is dropped. `quit_confirm = true` in the settings file asks for a second click within 3 s.
 - Optional sysimage for a fast start (`start_drum.sh --build`). The script offers a rebuild after package updates or a Julia update.
 - Developed and tested on Linux. Runs on Windows, MIDI is untested there; macOS is untested. See [PLATFORMS.md](PLATFORMS.md).
