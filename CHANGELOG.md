@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 (2026-11-30)
+
+- Added presets *Funk: James-Brown-Stil* and *Funk: James-Brown-Stil (offene Hi-Hat)*, 58 presets.
+
 ## 1.5.1 (2026-11-28)
 
 - Changed *Human*: up to 200 % (each hit up to ±20 ms and ±6 dB off).

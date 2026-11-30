@@ -251,6 +251,35 @@ const PRESETS = Pair{String,Function}[
         Song(name = "Funk: Amen-Break (Winstons-Stil)", bpm = 136, patterns = [a, b, c], chain = [1, 1, 2, 3])
     end,
 
+    "Funk: James-Brown-Stil" => function ()
+        # James Brown style: 8th hi-hat with quarter-note accents, ghost notes around the
+        # backbeat. The variations move the snare accent to the "and" of 2 or 4.
+        #             1 e + a 2 e + a 3 e + a 4 e + a
+        a = P(HiHat  = "X.x.X.x.X.x.X.x.",
+              Snare  = ".o..X..o.o..X..o",
+              Kick   = "X.x...x...X.....")
+        # variation: snare accent moved from the 2 to the 2+
+        b = P(HiHat  = "X.x.X.x.X.x.X.x.",
+              Snare  = ".o..o.X..o..X..o",
+              Kick   = "X.x.......X.....")
+        # variation: snare accent on the 4+ instead of the 4, open hi-hat on the 2+
+        c = P(HiHat  = "X.x.X...X.x.X.x.",
+              HHOpen = "......x.........",
+              Snare  = ".o..X..o.o..o.X.",
+              Kick   = "X.x...x...X.....")
+        Song(name = "Funk: James-Brown-Stil", bpm = 104, patterns = [a, b, c], chain = [1, 1, 1, 2, 1, 1, 1, 3])
+    end,
+
+    "Funk: James-Brown-Stil (offene Hi-Hat)" => function ()
+        # James Brown style with the hi-hat open on the 1+ and 3+, the kick doubles with it.
+        #             1 e + a 2 e + a 3 e + a 4 e + a
+        g = P(HiHat  = "X...X.x.X...X.x.",
+              HHOpen = "..x.......x.....",
+              Snare  = ".o..X..o.o..X..o",
+              Kick   = "X.x.....X.x.....")
+        Song(name = "Funk: James-Brown-Stil (offene Hi-Hat)", bpm = 106, patterns = [g])
+    end,
+
     # ------------------------------------------------------------------ Blues
     "Blues: Shuffle (12 Takte)" => function ()
         g = P(HiHat = "x.xx.xx.xx.x",

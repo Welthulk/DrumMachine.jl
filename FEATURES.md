@@ -14,7 +14,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Up to 24 patterns per song, played in a chain (`1x3 2` = 1 1 1 2).
 - Own tempo per pattern, so the tempo can change within a song.
 - *+ Fill* creates a fill pattern from the current groove, 7 styles. In odd meters kick and accents fall on the beats of the bar.
-- 56 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
+- 58 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
 - Example songs with form, fills and track effects in `songs/`.
 
 ## Sound

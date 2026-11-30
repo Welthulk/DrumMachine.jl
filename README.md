@@ -73,7 +73,7 @@ update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start witho
 `./start_drum.sh --no-image`; only the setup player (for the stage, always with `--prio`):
 `./start_drum.sh --player`; all options: `./start_drum.sh --help`.
 
-56 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
+58 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
 bass, jungle, march, odd meters, one for *Einmessen*) are available under *Preset laden*. Worked-out example songs with
 form, fills and track effects are in `songs/` (*Eigenen Song laden*).
 
