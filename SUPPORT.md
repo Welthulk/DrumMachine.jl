@@ -1,7 +1,8 @@
 # Supporting DrumMachine.jl
 
-DrumMachine.jl is a hobby project. I do not take money for it. If you want to help, these are
-the things that move it forward.
+DrumMachine.jl is a hobby project and free to use. If it is useful to you and you want to buy me
+a coffee, you can do that through [GitHub Sponsors](https://github.com/sponsors/Welthulk). Just as
+welcome are the things that move it forward.
 
 ## Testing
 
