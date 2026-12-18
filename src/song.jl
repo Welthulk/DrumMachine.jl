@@ -14,11 +14,11 @@ const ORN_DOUBLE, ORN_BUZZ, ORN_FLAM, ORN_DRAG = 0x01, 0x02, 0x03, 0x04
 """
     Pattern(steps = 16)
 
-One bar: a grid of 11 tracks × up to 32 steps. `grid[t, s]` is the level of the hit on track `t`
+One bar: a grid of 12 tracks × up to 32 steps. `grid[t, s]` is the level of the hit on track `t`
 at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its ornament
 (0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
-(see [`cond_string`](@ref): 0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th
-of every `m` passes of the pattern). `bpm > 0` gives the pattern its own tempo, 0 uses the song
+(0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th of every `m` passes of the
+pattern, see the page *Song format*). `bpm > 0` gives the pattern its own tempo, 0 uses the song
 tempo. Usually built with [`pattern_from_rows`](@ref).
 """
 mutable struct Pattern

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 (2026-12-18)
+
+- Fixed the online documentation, which was not built for 1.6.0.
+
 ## 1.6.0 (2026-12-18)
 
 - Added conditions per note (*Bedingung*): a note plays with a probability from 10 to 90 % or only in pass n of m, e.g. every 4th time. Saved in the song as `cond`.
