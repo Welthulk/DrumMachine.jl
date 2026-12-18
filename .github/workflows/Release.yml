@@ -31,14 +31,15 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
             echo "$tag exists, nothing to do."; exit 0
           fi
-          url=https://raw.githubusercontent.com/JuliaRegistries/General/master/D/DrumMachine/Versions.toml
-          tree=$(curl -fsSL "$url" | awk -v v="[\"$v\"]" '$0 == v {f = 1; next} f && /git-tree-sha1/ {gsub(/"/, "", $3); print $3; exit}')
+          # Versions.toml through the API (raw.githubusercontent.com lags minutes behind a merge); awk
+          # reads all its input, with pipefail an early exit would stop the writer (SIGPIPE)
+          tree=$(gh api repos/JuliaRegistries/General/contents/D/DrumMachine/Versions.toml --jq .content | base64 -d | awk -v v="[\"$v\"]" '$0 == v {f = 1; next} f && !done && /git-tree-sha1/ {gsub(/"/, "", $3); print $3; done = 1}')
           if [ -z "$tree" ]; then
             echo "$v is not registered yet."; exit 0
           fi
-          commit=$(git log --format='%H %T' origin/main | awk -v t="$tree" '$2 == t {print $1; exit}')
+          commit=$(git log --format='%H %T' origin/main | awk -v t="$tree" '!done && $2 == t {print $1; done = 1}')
           [ -n "$commit" ] || { echo "No commit on main has the registered tree $tree." >&2; exit 1; }
-          awk -v h="## $v " 'index($0, h) == 1 {f = 1; next} f && /^## / {exit} f' CHANGELOG.md | sed '/./,$!d' > notes.md
+          awk -v h="## $v " 'index($0, h) == 1 {f = 1; next} f && /^## / {f = 0} f' CHANGELOG.md | sed '/./,$!d' > notes.md
           [ -s notes.md ] || { echo "No section for $v in CHANGELOG.md." >&2; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
