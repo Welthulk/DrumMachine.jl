@@ -1,0 +1,55 @@
+# Tag and GitHub release for the newest registered version, instead of TagBot (TagBot retries every
+# registered version and fails on v1.0.0, whose tag name is locked by a deleted immutable release).
+# Once the version in Project.toml is registered in General, this creates the annotated tag
+# vX.Y.Z ("Version X.Y.Z") on the registered commit and a release with that version's lines from
+# CHANGELOG.md. The tag is pushed with the deploy key (secret DOCUMENTER_KEY, base64), so it starts
+# the Docs workflow. Nothing to do: the run ends quietly. Runs every hour and by hand.
+name: Release
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and release the registered version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_KEY: ${{ secrets.DOCUMENTER_KEY }}
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Project.toml)
+          tag="v$v"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag exists, nothing to do."; exit 0
+          fi
+          url=https://raw.githubusercontent.com/JuliaRegistries/General/master/D/DrumMachine/Versions.toml
+          tree=$(curl -fsSL "$url" | awk -v v="[\"$v\"]" '$0 == v {f = 1; next} f && /git-tree-sha1/ {gsub(/"/, "", $3); print $3; exit}')
+          if [ -z "$tree" ]; then
+            echo "$v is not registered yet."; exit 0
+          fi
+          commit=$(git log --format='%H %T' origin/main | awk -v t="$tree" '$2 == t {print $1; exit}')
+          [ -n "$commit" ] || { echo "No commit on main has the registered tree $tree." >&2; exit 1; }
+          awk -v h="## $v " 'index($0, h) == 1 {f = 1; next} f && /^## / {exit} f' CHANGELOG.md | sed '/./,$!d' > notes.md
+          [ -s notes.md ] || { echo "No section for $v in CHANGELOG.md." >&2; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Version $v" "$commit"
+          if [ -n "$DEPLOY_KEY" ]; then                 # deploy key: the tag push starts the Docs workflow
+            mkdir -p ~/.ssh && printf '%s' "$DEPLOY_KEY" | base64 -d > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+            ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2> /dev/null
+            GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes" \
+              git push "git@github.com:${GITHUB_REPOSITORY}.git" "refs/tags/$tag"
+          else
+            git push origin "refs/tags/$tag"
+          fi
+          gh release create "$tag" --title "$tag" --notes-file notes.md --verify-tag
+          echo "Released $tag at $commit."
