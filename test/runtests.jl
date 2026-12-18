@@ -55,6 +55,50 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test row_string(make_fill(preset("Taktart: 7/8 (2+2+3)").patterns[1], 4, 1), 2) == "..X...X.XxxxXX"   # odd meter: fill starts on a beat
     end
 
+    @testset "Bedingungen & Pattern-Werkzeuge" begin
+        D = DrumMachine
+        @test D.cond_string.([0x00, 0x32, D.cond_nm(3, 4)]) == ["", "50%", "3:4"]
+        @test D.parse_cond.(["50%", "3:4", "", "100%", "0%", "5:4", "x"]) == [0x32, D.cond_nm(3, 4), 0x00, 0x00, nothing, nothing, nothing]
+        # snare 2:2 on step 3, kick 50 % on step 5; the same hits in WAV and MIDI (same engine), the
+        # same in every export, others in the next pass
+        p = pattern_from_rows(Dict("Kick" => "x...x...", "Snare" => "..x...x."))
+        p.cond[2, 3] = D.cond_nm(2, 2); p.cond[1, 5] = 0x32
+        p.orn[2, 3] = D.ORN_FLAM                                         # grace notes only when the hit plays
+        s = Song(patterns = [p], bpm = 120, countin = 0)
+        hits, bars, _ = D.song_hits(s; repeats = 16, countin = 0)
+        @test length(bars) == 16
+        bar(h) = findlast(b -> b[1] <= h[1] + 0.05SR, bars)
+        sn3 = [bar(h) for h in hits if h[2] == 2 && h[3] == 2 && (h[1] - bars[bar(h)][1]) < 0.3SR]
+        @test sn3 == 2:2:16                                              # every 2nd pass, beginning with the 2nd
+        @test count(h -> h[2] == 2 && h[3] == 1, hits) == 8              # flam grace note only with its hit
+        nk = count(h -> h[2] == 1, hits) - 16
+        @test 3 <= nk <= 13                                              # 50 %: some, not all
+        @test D.song_hits(s; repeats = 16, countin = 0)[1] == hits       # export reproducible
+        s.human = 1.0                                                    # human schedules hits on its own path
+        @test count(h -> h[2] == 2, D.song_hits(s; repeats = 16, countin = 0)[1]) == 16 + 8 + 8
+        # song file and clipboard text keep the conditions
+        q = D.song_from_dict(D.song_to_dict(s)).patterns[1]
+        @test q.cond[2, 3] == D.cond_nm(2, 2) && q.cond[1, 5] == 0x32
+        @test D.song_to_dict(s)["pattern"][1]["cond"] == Dict("Snare" => "3=2:2", "Kick" => "5=50%")
+        r = D.pattern_from_text(D.pattern_text(p))
+        @test r.grid == p.grid && r.orn == p.orn && r.cond == p.cond
+        @test D.pattern_from_text("{\"bpm\": 100}") === nothing
+        # shift, double, variations
+        sh = D.shift_pattern(p, 1)
+        @test row_string(sh, 2) == "...x...x" && sh.cond[2, 4] == D.cond_nm(2, 2)
+        @test row_string(D.shift_pattern(p, -1), 1) == "...x...x"
+        dp = D.double_pattern(p)
+        @test dp.steps == 16 && row_string(dp, 2) == "..x...x...x...x." && dp.cond[2, 11] == D.cond_nm(2, 2)
+        @test D.double_pattern(Pattern(20)) === nothing
+        g = preset("Rock: 8tel").patterns[1]
+        g.grid[D.track_index("Crash"), 1] = 0x00                         # else "Crash auf 1" changes nothing
+        for k in eachindex(D.VARIATIONS)
+            v = D.make_variation(g, 4, k)
+            @test v.grid != g.grid && v.steps == g.steps
+        end
+        @test all(D.make_variation(g, 4, 1).cond[2, s] in (0x00, 0x32) for s in 1:16)
+    end
+
     @testset "Spur-Effekte" begin
         D = DrumMachine
         q = D.design!(D.Biquad(), :low, 120, 6)                 # +6 dB lows -> 50 Hz sine ~ twice as loud
@@ -335,6 +379,9 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             save_song(joinpath(dir, "s.toml"), s)
             @test load_song(joinpath(dir, "s.toml")).loop
         end
+        s.human = 0.5                                              # loop with Human: at least 8 bars,
+        @test D.loop_repeats(s, 1) == 8 && D.loop_repeats(s, 12) == 12   # so its deviations don't repeat every bar
+        @test D.song_seconds(s; repeats = 1) ≈ 8n / SR rtol = 1e-3
     end
 
     @testset "WAV-Editor" begin

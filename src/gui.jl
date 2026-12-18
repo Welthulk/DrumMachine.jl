@@ -129,6 +129,8 @@ EINGABE
                         nochmal = entfernen. 2 Doppelschlag (zwei 32tel), z Buzz-Roll,
                         f Flam, r Drag (zwei Vorschläge). 5-Stroke-Roll im 16tel-Raster:
                         2 auf „3+“ und „a“, Akzent auf „4“
+  Bedingung             Auswahl daneben: Linksklick = Schlag spielt nur mit x % Wahrscheinlichkeit
+                        oder im n. von m Durchläufen (4:4 = jedes 4. Mal), nochmal = immer
   Verzierungen (rechts) Abstände von Flam, Drag und Buzz in ms und Lautstärke der Vorschläge,
                         gelten für den ganzen Song und werden mit ihm gespeichert
   Spurname              Vorhören      M / S   Stumm / Solo (gilt auch für den Export)
@@ -167,7 +169,9 @@ RASTER & SWING
                         das Timing wandert langsam, HiHat und Ride betonen die Zählzeiten
 
 PATTERNS & KETTE
-  1 … 24                Pattern bearbeiten   + Kopie / + Leer / Löschen / Leeren
+  1 … 24                Pattern bearbeiten   + Kopie / + Leer / Löschen
+  Bearbeiten …          Strg+Z / Strg+Y rückgängig / wiederholen, Strg+C / Strg+V Pattern kopieren /
+                        einfügen (auch in andere Songs), verdoppeln, verschieben; „Neu: …“ = Variation
   + Fill                neues Pattern: Groove mit Fill am Ende, nochmal klicken = anderer Fill
   Steps                 Länge des Patterns (z. B. 12 für 3/4, 20 für 5/4)
   Tempo                 eigenes Tempo nur für das gewählte Pattern (30–400), „Song“ oder
@@ -229,6 +233,8 @@ INPUT
                         remove. 2 double stroke (two 32nds), z buzz roll, f flam,
                         r drag (two grace notes). 5-stroke roll in the 16th grid:
                         2 on “3+” and “a”, accent on “4”
+  Condition             choice next to it: left click = the note plays only with x % probability
+                        or in pass n of m (4:4 = every 4th time), again = always
   Ornaments (right)     distances of flam, drag and buzz in ms and volume of the grace notes,
                         apply to the whole song and are saved with it
   Track name            preview      M / S   mute / solo (also applies to the export)
@@ -267,9 +273,9 @@ GRID & SWING
                         the timing drifts slowly, hi-hat and ride accent the beats
 
 PATTERNS & CHAIN
-  1 … 24                edit pattern
-  + Copy / + Empty      new pattern as copy / empty
-  Delete / Clear        delete pattern / clear all notes
+  1 … 24                edit pattern   + Copy / + Empty / Delete: new copy, new empty, delete
+  Edit …                Ctrl+Z / Ctrl+Y undo / redo, Ctrl+C / Ctrl+V copy / paste the pattern
+                        (also into another song), double, shift, clear; “New: …” = variation
   + Fill                new pattern: groove with a fill at the end, click again = other fill
   Steps                 pattern length (e.g. 12 for 3/4, 20 for 5/4)
   Tempo                 own tempo for the selected pattern only (30–400), “Song” or
@@ -280,10 +286,9 @@ WAV EDITOR, METRONOME, PLAYER & DOCS
   WAV Editor            cut exported WAVs, fades, effects, count-in (own window)
   Docs                  documentation: song file format, WAV editor, metronome, player, MIDI
   Metronome             click with time signature, subdivision, accents, sound, gap and tempo trainer
-  Player, Setup editor  setup player for the stage: plays songs, WAVs and MIDI files in order,
-                        auto with pauses and countdown beeps or manual by click, own master
-                        (volume, EQ, reverb), MIDI output for MIDI files;
-                        on its own: ./start_drum.sh --player
+  Player, Setup editor  setup player for the stage: songs, WAVs and MIDI files in order, auto
+                        with pauses and countdown beeps or manual by click, own master (volume,
+                        EQ, reverb), MIDI output for MIDI files; alone: ./start_drum.sh --player
   QUIT                  exits the program at once (quit_confirm = true: only after a second click)
 
 FILE
@@ -536,6 +541,18 @@ db_to_vol(d) = d <= first(VOL_DB) ? 0f0 : Float32(10^(d / 20))
 vol_label(d) = d <= first(VOL_DB) ? "−∞ dB" : (d > 0 ? "+" : "") * string(round(d, digits = 1)) * " dB"
 
 const ORN_MARKS = ("2", "z", "f", "r")           # cell label per ornament (= ORN_CHARS[2:end])
+# conditions offered in the menu *Bedingung* (codes, see `cond_string`); 0 = plain notes
+const COND_OPTS = UInt8[0, 90, 75, 50, 25, 10, cond_nm(1, 2), cond_nm(2, 2), cond_nm(1, 3), cond_nm(2, 3), cond_nm(3, 3),
+                        cond_nm(1, 4), cond_nm(2, 4), cond_nm(3, 4), cond_nm(4, 4), cond_nm(1, 8), cond_nm(8, 8)]
+"Cell label of a condition: `50` (probability in %) or `4:4`."
+cond_mark(c) = c == 0 ? "" : c < COND_NM ? string(Int(c)) : cond_string(c)
+const UNDO_MAX = 100                             # undo steps of the pattern editor
+const PATTERN_CLIP = Ref("")                     # last copied pattern: Ctrl+V without a system clipboard
+# entries of the menu *Bearbeiten …*: (label, action)
+const EDIT_ACTIONS = [("Rückgängig (Strg+Z)", :undo), ("Wiederholen (Strg+Y)", :redo),   # i18n-ok: shown via Ls()
+                      ("Pattern kopieren (Strg+C)", :copy), ("Pattern einfügen (Strg+V)", :paste),   # i18n-ok: shown via Ls()
+                      ("Verdoppeln (2 Takte)", :double), ("◀ 1 Schritt früher", :left),   # i18n-ok: shown via Ls()
+                      ("▶ 1 Schritt später", :right), ("Leeren", :clear)]   # i18n-ok: shown via Ls()
 const STEP_OPTS = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 28, 30, 32]
 const MAXPATTERNS = 24
 
@@ -653,6 +670,25 @@ function clipboard_text(screen)
         end
     end
     return ""
+end
+
+"Puts `txt` into the clipboard (GLFW of the window, else wl-copy / xclip); false if not possible."
+function set_clipboard_text(screen, txt::AbstractString)
+    try
+        screen === nothing || (GLMakie.GLFW.SetClipboardString(screen.glscreen, txt); return true)
+    catch
+    end
+    for cmd in (`wl-copy`, `xclip -selection clipboard`)
+        Sys.which(cmd.exec[1]) === nothing && continue
+        try
+            open(pipeline(cmd; stderr = devnull), "w") do io
+                write(io, txt)
+            end
+            return true
+        catch
+        end
+    end
+    return false
 end
 
 "File dialog for loading a song (.toml)."
@@ -1073,12 +1109,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     pbox = fig[3, 1] = GridLayout(tellwidth = false, halign = :left, alignmode = Outside(14))
     pbar = pbox[1, 1] = GridLayout(halign = :left)
     Label(pbar[1, 1], "PATTERN", font = :bold, color = C_TEXT2, width = 70, halign = :left)
-    patbtns = [Button(pbar[1, 1+i], label = string(i), width = 30) for i in 1:MAXPATTERNS]
+    patbtns = [Button(pbar[1, 1+i], label = string(i), width = 27) for i in 1:MAXPATTERNS]
     addcopy = Button(pbar[1, MAXPATTERNS+2], label = L("+ Kopie"))
     addempty = Button(pbar[1, MAXPATTERNS+3], label = L("+ Leer"))
     fillbtn = Button(pbar[1, MAXPATTERNS+4], label = "+ Fill")
     delbtn = Button(pbar[1, MAXPATTERNS+5], label = L("Löschen"))
-    clrbtn = Button(pbar[1, MAXPATTERNS+6], label = L("Leeren"))
+    edit_opts = vcat(Ls(first.(EDIT_ACTIONS)), [L("Neu: {1}", L(v[1])) for v in VARIATIONS])
+    edit_menu = Menu(pbar[1, MAXPATTERNS+6], options = edit_opts, default = nothing, prompt = L("Bearbeiten …"), width = 150)
     colgap!(pbar, 4)
     colgap!(pbar, MAXPATTERNS + 1, 16)       # gap between pattern numbers and actions
     pbar2 = pbox[2, 1] = GridLayout(halign = :left)
@@ -1088,14 +1125,26 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     ptempo_tb = Textbox(pbar2[1, 4], stored_string = L("Song"), width = 64, reset_on_defocus = false,
                         validator = s -> parse_pattern_bpm(s) !== nothing)
     Label(pbar2[1, 5], L("Kette"), halign = :right, color = C_TEXT2)
-    chain_tb = Textbox(pbar2[1, 6], stored_string = chain_string(song.chain), width = 260,
+    chain_tb = Textbox(pbar2[1, 6], stored_string = chain_string(song.chain), width = 200,
                        placeholder = L("z. B. 1x3 2"), reset_on_defocus = false)
-    Label(pbar2[1, 7], L("für Song-Modus und Export"), color = C_DIM, fontsize = 12)
+    Label(pbar2[1, 7], L("Song-Modus, Export"), color = C_DIM, fontsize = 12)
     Label(pbar2[1, 8], L("   Verzierung"), halign = :right, color = C_TEXT2)
     orn_opts = [i == 1 ? L("keine (Klick = Schlag)") : "$(ORN_CHARS[i])  $(L(ORN_NAMES[i]))" for i in eachindex(ORN_NAMES)]
-    orn_menu = Menu(pbar2[1, 9], options = orn_opts, width = 190)
+    orn_menu = Menu(pbar2[1, 9], options = orn_opts, width = 175)
     orn_mode = Ref(0x00)                       # ornament set by a left click (0 = plain notes)
     on(sel -> (orn_mode[] = UInt8(something(findfirst(==(sel), orn_opts), 1) - 1)), orn_menu.selection)
+    Label(pbar2[1, 10], L("Bedingung"), halign = :right, color = C_TEXT2)
+    cond_opts = [c == 0 ? L("immer") : c < COND_NM ? "$(Int(c)) %" : L("{1} (Durchlauf {2} von {3})", cond_string(c),
+                 (c - COND_NM) % 10, (c - COND_NM) ÷ 10) for c in COND_OPTS]
+    cond_menu = Menu(pbar2[1, 11], options = cond_opts, width = 165)
+    cond_mode = Ref(0x00)                      # condition set by a left click (0 = plain notes)
+    on(cond_menu.selection) do sel
+        cond_mode[] = COND_OPTS[something(findfirst(==(sel), cond_opts), 1)]
+        c = cond_mode[]
+        c == 0 || (status[] = c < COND_NM ? L("Linksklick: Schlag spielt mit {1} % Wahrscheinlichkeit, nochmal = immer.", Int(c)) :
+                   L("Linksklick: Schlag spielt nur im {1}. von je {2} Durchläufen des Patterns, nochmal = immer.",
+                     (c - COND_NM) % 10, (c - COND_NM) ÷ 10))
+    end
     rowgap!(pbox, 10)
 
     # ---------------------------------------------------------------- Grid
@@ -1110,7 +1159,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     cellrects = [Rect2f(s - 1 + 0.06, 0.1, 0.88, 0.8) for s in 1:MAXSTEPS]
     rowcolors = [Observable(fill(C_OFF_A, MAXSTEPS)) for _ in 1:NTRACKS]
     ornmarks = [Observable(fill("", MAXSTEPS)) for _ in 1:NTRACKS]   # ornament letter per cell
-    ornpos = [Point2f(s - 0.5, 0.5) for s in 1:MAXSTEPS]
+    ornpos = [Observable([Point2f(s - 0.5, 0.5) for s in 1:MAXSTEPS]) for _ in 1:NTRACKS]   # higher if there is a condition
+    condmarks = [Observable(fill("", MAXSTEPS)) for _ in 1:NTRACKS]  # condition per cell (50, 4:4)
+    condpos = [Point2f(s - 0.5, 0.27) for s in 1:MAXSTEPS]
     axes = Axis[]
     mutebtns = Button[]; solobtns = Button[]; volsls = Slider[]; namebtns = Button[]; swapbtns = Button[]
     fx_track = Ref(1)                          # track whose effects are shown on the right
@@ -1138,7 +1189,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             try deregister_interaction!(ax, k) catch end
         end
         poly!(ax, cellrects; color = rowcolors[t], strokewidth = 0)
-        text!(ax, ornpos; text = ornmarks[t], align = (:center, :center), fontsize = 15, font = :bold,
+        text!(ax, ornpos[t]; text = ornmarks[t], align = (:center, :center), fontsize = 15, font = :bold,
+              color = C_BG)
+        text!(ax, condpos; text = condmarks[t], align = (:center, :center), fontsize = 9, font = :bold,
               color = C_BG)
         push!(axes, ax)
         register_interaction!(ax, :cellclick) do ev::MouseEvent, _
@@ -1147,13 +1200,16 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             s = floor(Int, ev.data[1]) + 1
             1 <= s <= p.steps || return
             v = p.grid[t, s]
-            m = orn_mode[]
-            if ev.type == MouseEventTypes.leftclick && m > 0     # ornament: set, again = remove
+            m = orn_mode[]; c = cond_mode[]
+            remember!()
+            if ev.type == MouseEventTypes.leftclick && (m > 0 || c > 0)   # ornament/condition: set, again = remove
                 nv = v == 0 ? 0x02 : v
-                p.orn[t, s] = ornament(p, t, s) == m ? 0x00 : m
+                m > 0 && (p.orn[t, s] = ornament(p, t, s) == m ? 0x00 : m)
+                c > 0 && (p.cond[t, s] = condition(p, t, s) == c ? 0x00 : c)
             elseif ev.type == MouseEventTypes.leftclick
                 nv = v == 0 ? 0x02 : 0x00
                 p.orn[t, s] = 0x00
+                p.cond[t, s] = 0x00
             else
                 nv = v == 0 ? 0x01 : v == 3 ? 0x01 : v + 0x01
             end
@@ -1362,6 +1418,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             marks[s] = mk; mchanged = true
         end
         mchanged && notify(ornmarks[t])
+        cmarks = condmarks[t][]; pos = ornpos[t][]
+        cchanged = false
+        for s in 1:MAXSTEPS
+            mk = s <= p.steps ? cond_mark(condition(p, t, s)) : ""
+            cmarks[s] == mk && continue
+            cmarks[s] = mk; cchanged = true
+            pos[s] = Point2f(s - 0.5, isempty(mk) ? 0.5 : 0.62)
+        end
+        cchanged && (notify(condmarks[t]); notify(ornpos[t]))
     end
 
     # Grid geometry (step count, raster) of the last refresh: a pattern change in song mode
@@ -1493,6 +1558,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         k = findfirst(==(s.kit), kitnames)
         kit = k === nothing ? eng.kit : get_kit(kits[k])   # load outside the audio lock
         kg = kit_gain(kit.name)
+        clear_history!()
         lock(eng.lock) do
             eng.song = s
             eng.edit_pat = 1
@@ -2103,11 +2169,112 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             refresh_grid!(); refresh_patbtns!()
         end
     end
+    # Undo/redo of the pattern editor: snapshots of patterns, chain and edit pattern, taken before
+    # each change. Loading a song or preset starts a new history.
+    undo_stack = Tuple{Vector{Pattern},Vector{Int},Int}[]
+    redo_stack = Tuple{Vector{Pattern},Vector{Int},Int}[]
+    snapshot() = (copy.(eng.song.patterns), copy(eng.song.chain), eng.edit_pat)
+    clear_history!() = (empty!(undo_stack); empty!(redo_stack); nothing)
+    function remember!()
+        push!(undo_stack, snapshot())
+        length(undo_stack) > UNDO_MAX && popfirst!(undo_stack)
+        empty!(redo_stack)
+        return
+    end
+    function restore!(st)
+        pats, chain, k = st
+        s = eng.song
+        lock(eng.lock) do
+            s.patterns = copy.(pats); s.chain = copy(chain)
+            n = length(s.patterns)
+            eng.edit_pat = clamp(k, 1, n)
+            eng.seq = [p > n ? -1 : p for p in eng.seq]          # a pattern that is gone: the edit pattern
+            eng.pat > n && (eng.pat = eng.edit_pat)
+        end
+        chain_tb.stored_string[] = chain_string(s.chain); chain_tb.displayed_string[] = chain_string(s.chain)
+        refresh_grid!(); refresh_patbtns!(); refresh_export_info!()
+    end
+    function undo!()
+        isempty(undo_stack) && (status[] = L("Nichts rückgängig zu machen."); return)
+        push!(redo_stack, snapshot())
+        restore!(pop!(undo_stack))
+        status[] = L("Rückgängig ({1} weitere Schritte).", length(undo_stack))
+    end
+    function redo!()
+        isempty(redo_stack) && (status[] = L("Nichts zu wiederholen."); return)
+        push!(undo_stack, snapshot())
+        restore!(pop!(redo_stack))
+        status[] = L("Wiederholt ({1} weitere Schritte).", length(redo_stack))
+    end
+    # replaces the content of the shown pattern by `q` (same object, so the engine keeps it)
+    function set_pattern!(q::Pattern)
+        cur = cur_pattern()
+        lock(eng.lock) do
+            cur.steps = q.steps; cur.bpm = q.bpm
+            copyto!(cur.grid, q.grid); copyto!(cur.orn, q.orn); copyto!(cur.cond, q.cond)
+        end
+        refresh_grid!(); refresh_export_info!()
+    end
+    function copy_pattern!()
+        txt = pattern_text(cur_pattern())
+        PATTERN_CLIP[] = txt
+        set_clipboard_text(session.screen[], txt)       # without one, Ctrl+V still works in the program
+        status[] = L("Pattern {1} kopiert – mit Strg+V in ein anderes Pattern oder einen anderen Song einfügen.", eng.edit_pat)
+    end
+    # Ctrl+V: a pattern goes into the shown pattern, a drum JSON becomes a new song
+    function paste!()
+        txt = clipboard_text(session.screen[])
+        q = pattern_from_text(txt)
+        q === nothing && is_drum_json(txt) && return paste_import!()
+        q === nothing && (q = pattern_from_text(PATTERN_CLIP[]))   # no pattern in the system clipboard
+        q === nothing && return paste_import!()
+        remember!(); set_pattern!(q)
+        status[] = L("Pattern eingefügt in Pattern {1} – Strg+Z macht es rückgängig.", eng.edit_pat)
+    end
+    function edit_action!(a::Symbol)
+        p = cur_pattern()
+        if a == :undo
+            undo!()
+        elseif a == :redo
+            redo!()
+        elseif a == :copy
+            copy_pattern!()
+        elseif a == :paste
+            paste!()
+        elseif a == :double
+            q = double_pattern(p)
+            q === nothing && (status[] = L("Verdoppeln geht bis 16 Steps (höchstens {1} Steps pro Pattern).", MAXSTEPS); return)
+            remember!(); set_pattern!(q)
+            status[] = L("Pattern {1}: {2} Steps, die zweite Hälfte ist eine Kopie zum Abwandeln.", eng.edit_pat, q.steps)
+        elseif a in (:left, :right)
+            remember!(); set_pattern!(shift_pattern(p, a == :left ? -1 : 1))
+        elseif a == :clear
+            remember!()
+            fill!(p.grid, 0x00); fill!(p.orn, 0x00); fill!(p.cond, 0x00); refresh_grid!()
+        end
+    end
+    on(edit_menu.selection) do sel
+        sel === nothing && return
+        k = findfirst(==(sel), edit_menu.options[])
+        edit_menu.i_selected[] = 0                     # the same entry can be chosen again
+        k === nothing && return
+        if k <= length(EDIT_ACTIONS)
+            edit_action!(EDIT_ACTIONS[k][2])
+        else
+            v = k - length(EDIT_ACTIONS)
+            from = eng.edit_pat
+            add_pattern!(make_variation(cur_pattern(), eng.song.steps_per_beat, v))
+            length(eng.song.patterns) > from &&
+                (status[] = L("Variation „{1}“ in Pattern {2}. Kette z. B. \"{3} {2}\".", L(VARIATIONS[v][1]), eng.edit_pat, from))
+        end
+    end
+
     function add_pattern!(p::Pattern)
         if length(eng.song.patterns) >= MAXPATTERNS
             status[] = L("Maximal {1} Patterns.", MAXPATTERNS)
             return
         end
+        remember!()
         lock(eng.lock) do
             push!(eng.song.patterns, p)
         end
@@ -2129,6 +2296,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         if fill_pat[] === cur && fill_src[] !== nothing && cur.grid == make_fill(fill_src[], s.steps_per_beat, fill_style[]).grid
             fill_style[] += 1
             q = make_fill(fill_src[], s.steps_per_beat, fill_style[])
+            remember!()
             lock(eng.lock) do
                 cur.steps = q.steps
                 copyto!(cur.grid, q.grid); copyto!(cur.orn, q.orn)
@@ -2150,6 +2318,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         s = eng.song
         length(s.patterns) <= 1 && return
         k = eng.edit_pat
+        remember!()
         lock(eng.lock) do
             deleteat!(s.patterns, k)
             s.chain = [i > k ? i - 1 : i for i in s.chain if i != k]
@@ -2163,14 +2332,12 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         chain_tb.stored_string[] = chain_string(s.chain); chain_tb.displayed_string[] = chain_string(s.chain)
         refresh_grid!(); refresh_patbtns!(); refresh_export_info!()
     end
-    on(clrbtn.clicks) do _
-        fill!(cur_pattern().grid, 0x00); fill!(cur_pattern().orn, 0x00); refresh_grid!()
-    end
     on(steps_menu.selection) do sel
         sel === nothing && return
         n = parse(Int, sel)
         p = cur_pattern()
         p.steps == n && return
+        remember!()
         p.steps = n
         refresh_grid!(); refresh_export_info!()
     end
@@ -2186,6 +2353,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         k, p = something(ptempo_target[], (eng.edit_pat, cur_pattern()))
         ptempo_target[] = nothing
         if p.bpm != v
+            remember!()
             p.bpm = v
             refresh_export_info!()
             status[] = v > 0 ? L("Pattern {1}: eigenes Tempo {2} BPM (Song: {3} BPM).", k, pattern_bpm_string(p), round(Int, eng.song.bpm)) :
@@ -2204,6 +2372,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             status[] = L("Kette ungültig – Beispiel: \"1 1 1 2\" oder \"1x3 2\".")
             return
         end
+        c == eng.song.chain || remember!()
         eng.song.chain = c
         status[] = L("Kette: {1}", chain_string(c))
         refresh_export_info!()
@@ -2408,7 +2577,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function paste_import!()
         txt = clipboard_text(session.screen[])
         if !is_drum_json(txt)
-            status[] = L("Zwischenablage enthält keine Drum-JSON-Komposition.")
+            status[] = L("Zwischenablage enthält weder ein Pattern noch eine Drum-JSON-Komposition.")
             return
         end
         try
@@ -2477,6 +2646,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         status[] = v ? L("Mono: Wiedergabe und Export einkanalig.") : L("Stereo: Wiedergabe und Export zweikanalig.")
     end
     exporting = Ref(false)                       # a WAV export is running (clicks meanwhile are ignored)
+    export_repeats(s) = s.loop ? loop_repeats(s, s.repeats) : s.repeats   # a varying loop gets at least 8 bars
     on(expbtn.clicks) do _
         exporting[] && return
         commit_fields!()
@@ -2491,7 +2661,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             last_export[] = path
             warn = td27_name_warning(path)
             status[] = L("WAV geschrieben: {1}  ({2} min, {3}, {4} BPM, {5}× Kette, {6}, {7} s)", path,
-                         fmt_time(song_seconds(s)), s.mono ? "mono" : "stereo", s.bpm, s.repeats,
+                         fmt_time(song_seconds(s)), s.mono ? "mono" : "stereo", s.bpm, export_repeats(s),
                          s.loop ? L("nahtloser Loop") : L("Einzähler {1} Takt(e)", s.countin), round(t, digits = 1)) *
                        (warn == "" ? "" : "  ⚠ TD-27: $warn")
         catch e
@@ -2507,7 +2677,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         path = joinpath(export_dir(), safe_song_name(s.name) * (s.loop ? " Loop" : "") * ".mid")
         try
             export_midi(path, s; kit = eng.seqout.kit)
-            status[] = L("MIDI geschrieben: {1}  ({2} BPM, {3}× Kette, {4})", path, s.bpm, s.repeats,
+            status[] = L("MIDI geschrieben: {1}  ({2} BPM, {3}× Kette, {4})", path, s.bpm, export_repeats(s),
                          s.loop ? L("ohne Einzähler") : L("Einzähler {1} Takt(e)", s.countin)) *
                        (eng.seqout.kit > 0 ? ", " * L("Kit {1}", eng.seqout.kit) : "") *
                        (midi_bars_ok(s) ? "" : "  ⚠ " * L("Ein Takt hat keine genaue Taktart, die Taktstriche sind ab dort verschoben"))
@@ -2520,11 +2690,20 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     on(events(fig).keyboardbutton) do ev
         ev.action == Keyboard.press || return
         any(tb -> tb.focused[], (chain_tb, name_tb, rep_tb, bpm_tb, ptempo_tb, kit_tb)) && return
+        ks = events(fig).keyboardstate
+        ctrl = Keyboard.left_control in ks || Keyboard.right_control in ks
+        shift = Keyboard.left_shift in ks || Keyboard.right_shift in ks
+        ch = ctrl ? layout_char(ev.key) : '\0'        # letter on the user's keyboard layout (QWERTZ!)
         if ev.key == Keyboard.space
             toggle_play()
-        elseif ev.key == Keyboard.v && (Keyboard.left_control in events(fig).keyboardstate ||
-                                        Keyboard.right_control in events(fig).keyboardstate)
-            paste_import!()
+        elseif ch == 'v'
+            paste!()
+        elseif ch == 'c'
+            copy_pattern!()
+        elseif ch == 'y' || (shift && ch == 'z')
+            redo!()
+        elseif ch == 'z'
+            undo!()
         end
     end
 

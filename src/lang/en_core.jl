@@ -2,6 +2,8 @@
 # Messages of the core files (errors and warnings that can reach the status line or terminal).
 add_translations!(Dict{String,String}(
     # song.jl
+    "Ungültige Bedingung {1}:{2} (erlaubt: 1:2 bis 9:9)" => "Invalid condition {1}:{2} (allowed: 1:2 to 9:9)",
+    "Ungültige Bedingung {1} bei {2} ignoriert" => "Invalid condition {1} on {2} ignored",
     "Unbekannter Effekt {1} (erlaubt: {2})" => "Unknown effect {1} (allowed: {2})",
     "swing_on muss 0 (Auto), 8 oder 16 sein" => "swing_on must be 0 (auto), 8 or 16",
     "Unbekanntes Rasterzeichen '{1}' (erlaubt: . o x X)" => "Unknown grid character '{1}' (allowed: . o x X)",

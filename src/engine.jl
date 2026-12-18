@@ -112,6 +112,9 @@ mutable struct Engine
     clock::HitClock                  # timing log for MIDI recording (see src/midi.jl)
     hits::Union{Nothing,Vector{Tuple{Int,Int,Int,Float32}}}   # dry run: (sample, track, level, gain), no audio
     rt::Threads.Atomic{Int}          # realtime priority the audio thread runs with, 0 = normal
+    passes::Vector{Int}              # how often each pattern has started since `start_seq!`
+    pass::Int                        # pass of the playing pattern (for conditions `n:m`)
+    condseed::UInt                   # seed of the probability conditions, new at each start
 end
 
 function Engine(song::Song, kit::Kit)
@@ -125,7 +128,7 @@ function Engine(song::Song, kit::Kit)
                  Channel{Tuple{Int,Int}}(64), ReentrantLock(), false, nothing, Preview(), Metronome(),
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], 64), false,
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], NTRACKS), HumanState(), Player(), SeqOut(), HitClock(), nothing,
-                 Threads.Atomic{Int}(0))
+                 Threads.Atomic{Int}(0), zeros(Int, 32), 0, UInt(0))
     apply_fx!(eng)
     return eng
 end
@@ -337,6 +340,28 @@ end
 
 resolve_pat(eng::Engine, p::Int) = seq_pattern(p, eng.edit_pat, length(eng.song.patterns))
 
+"Bar of pattern `eng.pat` begins: counts its pass (the count-in does not count)."
+function begin_bar!(eng::Engine)
+    k = eng.pat
+    k > 0 || return
+    length(eng.passes) < k && append!(eng.passes, zeros(Int, k - length(eng.passes)))
+    eng.pass = (eng.passes[k] += 1)
+    return
+end
+
+"""
+Whether the hit on track `t`, step `s` (1-based) of the playing pattern `p` plays in this pass:
+its condition (see [`cond_plays`](@ref)). The random number of a probability depends only on
+pattern, pass, track and step, so step, grace notes and *Human* agree on it; a new seed at each
+start gives new choices live, a new engine (export) always the same.
+"""
+@inline function hit_plays(eng::Engine, p::Pattern, t::Int, s::Int)
+    c = p.cond[t, s]
+    c == 0 && return true
+    u = (hash((eng.pat, eng.pass, t, s), eng.condseed) >>> 11) * 2.0^-53
+    return cond_plays(c, eng.pass, u)
+end
+
 function do_step!(eng::Engine)
     song = eng.song
     s = eng.step
@@ -364,7 +389,7 @@ function do_step!(eng::Engine)
         if s < steps
             for t in 1:NTRACKS
                 lv = p.grid[t, s+1]
-                lv > 0 || continue
+                lv > 0 && hit_plays(eng, p, t, s + 1) || continue
                 eng.humsched || trigger!(eng, t, Int(lv))     # else scheduled by `schedule_human!`
                 o = p.orn[t, s+1]
                 o in (ORN_DOUBLE, ORN_BUZZ) && add_roll!(eng, t, Int(lv), o, step_samples(song, s, p))
@@ -392,6 +417,7 @@ function do_step!(eng::Engine)
             eng.seqpos = eng.loop_from
         end
         eng.pat = resolve_pat(eng, eng.seq[eng.seqpos])
+        begin_bar!(eng)
     end
     schedule_graces!(eng)
     schedule_human!(eng)
@@ -432,7 +458,7 @@ function schedule_graces!(eng::Engine)
     s <= p.steps || return
     for t in 1:NTRACKS
         o = ornament(p, t, s)
-        o in (ORN_FLAM, ORN_DRAG) || continue
+        o in (ORN_FLAM, ORN_DRAG) && hit_plays(eng, p, t, s) || continue
         T = eng.next_step_at + feel_samples(eng, t)     # the main stroke, moved by the track's feel
         room = max(T - eng.samplepos, 0.0)              # samples until it
         gaps = grace_gaps(eng.song.orn, o)
@@ -520,7 +546,7 @@ function schedule_human!(eng::Engine; early::Bool = true)
     spb = eng.song.steps_per_beat
     for t in 1:NTRACKS
         lv = p.grid[t, s]
-        lv > 0 || continue
+        lv > 0 && hit_plays(eng, p, t, s) || continue
         dt = 0.0; db = 0.0
         if h > 0
             x = HUMAN_W[1] * st.c + HUMAN_W[2] * st.tr[t] + HUMAN_W[3] * randn(rng)
@@ -551,6 +577,9 @@ function start_seq!(eng::Engine, seq::Vector{Int}, loop_from::Int)
     eng.loop_from = loop_from
     eng.seqpos = 1
     eng.pat = resolve_pat(eng, seq[1])
+    fill!(eng.passes, 0)
+    eng.condseed = hash(eng.samplepos, eng.condseed)   # live: new each start; export (new engine): fixed
+    begin_bar!(eng)
     eng.step = 0
     eng.next_step_at = eng.samplepos + LEAD_IN       # lead-in: room for grace notes of the first step
     eng.finished = false
@@ -940,6 +969,24 @@ than the lead-in): step 1, or with a flam or drag on step 1 the start of the pic
 """
 offline_start(eng::Engine) = round(Int, eng.next_step_at) - export_pickup(eng)[1]
 
+const LOOP_MIN_BARS = 8                  # a loop with Human or conditions has at least this many bars
+
+"Song varies from pass to pass: *Human* is on or a note has a condition."
+varies(song::Song) = song.human > 0 || any(p -> any(t -> has_cond(p, t), 1:NTRACKS), song.patterns)
+
+"""
+    loop_repeats(song, repeats) -> Int
+
+Repeats of the chain in a loop export. A module or player plays the loop over and over, so with
+*Human* or conditions a short loop would bring back the same deviations every few bars: then the
+loop has at least `LOOP_MIN_BARS` bars (whole chains), otherwise `repeats` as given.
+"""
+function loop_repeats(song::Song, repeats::Int)
+    repeats = max(repeats, 1)
+    varies(song) || return repeats
+    return max(repeats, cld(LOOP_MIN_BARS, length(song.chain)))
+end
+
 """
     render_song(song, kit; repeats, countin, click, loop, tail) -> Matrix{Float32}
 
@@ -960,7 +1007,7 @@ Echo effect it is at least as long as the repeats need (one 8th per repeat).
 function render_song(song::Song, kit::Kit; repeats::Int = song.repeats, countin::Int = song.countin,
                      click::Bool = song.click, loop::Bool = song.loop,
                      tail::Real = max(loop ? 4.0 : 2.0, song.fx == "Echo" ? fx_tail("Echo", song.bpm, SR) / SR : 0.0))
-    loop && (countin = 0)
+    loop && (countin = 0; repeats = loop_repeats(song, repeats))
     s = copy(song)
     s.click = click
     eng = Engine(s, kit)
@@ -1054,6 +1101,7 @@ end
 
 "Export length in seconds (without decay; with loop, without count-in)."
 function song_seconds(song::Song; repeats::Int = song.repeats, countin::Int = song.loop ? 0 : song.countin)
+    song.loop && (repeats = loop_repeats(song, repeats))
     bar(p) = sum(step_samples(song, s, p) for s in 0:p.steps-1) / SR
     first = song.patterns[song.chain[1]]
     return countin * bar(first) + max(repeats, 1) * sum(bar(song.patterns[i]) for i in song.chain)

@@ -77,6 +77,16 @@ update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start witho
 bass, jungle, march, odd meters, one for *Einmessen*) are available under *Preset laden*. Worked-out example songs with
 form, fills and track effects are in `songs/` (*Eigenen Song laden*).
 
+### Editing patterns
+
+- **Condition** (next to *Verzierung*): a left click makes a note play only with a probability
+  (e.g. 50 %) or only in pass n of m (`4:4` = every 4th time). The cell shows `50` or `4:4`.
+  Loops then sound less static, also together with *Human*.
+- **Bearbeiten …** (pattern row): undo and redo (Ctrl+Z, Ctrl+Y), copy a pattern and paste it into
+  another pattern or song (Ctrl+C, Ctrl+V), double it to two bars, shift it by one step, clear it.
+  *Neu: …* adds a variation as a new pattern: ghost notes, extra bass drum, open hi-hat at the end,
+  crash on 1, half the hi-hat.
+
 ### Against crackles and dropouts
 
 - **GC pause** (transport row): holds Julia's garbage collection (GC) during playback for

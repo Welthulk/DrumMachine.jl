@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 (2026-12-18)
+
+- Added conditions per note (*Bedingung*): a note plays with a probability from 10 to 90 % or only in pass n of m, e.g. every 4th time. Saved in the song as `cond`.
+- Added undo and redo in the pattern editor (Ctrl+Z, Ctrl+Y).
+- Added menu *Bearbeiten …*: copy and paste a pattern (Ctrl+C, Ctrl+V, also into another song), double it to two bars, shift it by one step, clear it.
+- Added 5 variations that make a new pattern from the current one: ghost notes, bass drum, open hi-hat at the end, crash on 1, half the hi-hat.
+- Changed the loop export: with *Human* or conditions the loop has at least 8 bars, so the same deviations do not come back every bar.
+
 ## 1.5.3 (2026-11-30)
 
 - Added *Song-Ordner …* and *Export-Ordner …* to choose the folder for songs and for WAV and MIDI exports (`song_dir`, `export_dir`).

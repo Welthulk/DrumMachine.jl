@@ -16,19 +16,70 @@ const ORN_DOUBLE, ORN_BUZZ, ORN_FLAM, ORN_DRAG = 0x01, 0x02, 0x03, 0x04
 
 One bar: a grid of 11 tracks × up to 32 steps. `grid[t, s]` is the level of the hit on track `t`
 at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its ornament
-(0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag). `bpm > 0` gives the pattern its
-own tempo, 0 uses the song tempo. Usually built with [`pattern_from_rows`](@ref).
+(0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
+(see [`cond_string`](@ref): 0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th
+of every `m` passes of the pattern). `bpm > 0` gives the pattern its own tempo, 0 uses the song
+tempo. Usually built with [`pattern_from_rows`](@ref).
 """
 mutable struct Pattern
     steps::Int
     grid::Matrix{UInt8}          # NTRACKS × MAXSTEPS
     orn::Matrix{UInt8}           # NTRACKS × MAXSTEPS, ornament (only counts where grid > 0)
     bpm::Float64                 # own tempo of this pattern, 0 = song tempo
+    cond::Matrix{UInt8}          # NTRACKS × MAXSTEPS, condition (only counts where grid > 0)
 end
+Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real) =
+    Pattern(steps, grid, orn, Float64(bpm), zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}) = Pattern(steps, grid, orn, 0.0)
 Pattern(steps::Int, grid::Matrix{UInt8}) = Pattern(steps, grid, zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int = 16) = Pattern(steps, zeros(UInt8, NTRACKS, MAXSTEPS))
-Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm)
+Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond))
+
+# Condition of a hit (`Pattern.cond`): 0 = always, 1…99 = probability in %,
+# COND_NM + 10m + n = on the n-th of every m passes (2 ≤ m ≤ 9, 1 ≤ n ≤ m)
+const COND_NM = 100
+
+"Condition code for `n:m` (play on the `n`th of every `m` passes)."
+cond_nm(n::Integer, m::Integer) = (2 <= m <= 9 && 1 <= n <= m) ? UInt8(COND_NM + 10m + n) :
+    error(L("Ungültige Bedingung {1}:{2} (erlaubt: 1:2 bis 9:9)", n, m))
+
+"""
+    cond_string(c) -> String
+
+Text of a condition code: `""` (always), `"50%"` (probability) or `"1:4"` (first of every 4
+passes). The inverse of [`parse_cond`](@ref).
+"""
+function cond_string(c::Integer)
+    c == 0 && return ""
+    c < COND_NM && return "$(c)%"
+    m, n = divrem(c - COND_NM, 10)
+    return "$n:$m"
+end
+
+"Condition code from text like `50%` or `3:4`, `nothing` if invalid. `\"\"` = always."
+function parse_cond(str::AbstractString)
+    t = replace(strip(str), " " => "")
+    isempty(t) && return 0x00
+    m = match(r"^(\d{1,3})%$", t)
+    m !== nothing && return (v = parse(Int, m[1]); 1 <= v <= 100 ? UInt8(v % 100) : nothing)
+    m = match(r"^(\d):(\d)$", t)
+    m === nothing && return nothing
+    n, k = parse(Int, m[1]), parse(Int, m[2])
+    return 2 <= k <= 9 && 1 <= n <= k ? cond_nm(n, k) : nothing
+end
+
+"""
+    cond_plays(c, pass, u) -> Bool
+
+Whether a hit with condition `c` plays in pass `pass` (1 = first time the pattern is played)
+with the random number `u` in [0, 1).
+"""
+function cond_plays(c::UInt8, pass::Int, u::Float64)
+    c == 0 && return true
+    c < COND_NM && return u < c / 100
+    m, n = divrem(Int(c) - COND_NM, 10)
+    return mod1(pass, m) == n
+end
 
 const BPM_RANGE = (30.0, 400.0)
 
@@ -198,6 +249,32 @@ row_string(p::Pattern, t::Int) = String([LEVEL_CHARS[p.grid[t, s]+1] for s in 1:
 "Ornament of the hit at track `t`, step `s` (0 if there is no hit)."
 ornament(p::Pattern, t::Int, s::Int) = p.grid[t, s] > 0 ? p.orn[t, s] : 0x00
 
+"Condition of the hit at track `t`, step `s` (0 = always, also if there is no hit)."
+condition(p::Pattern, t::Int, s::Int) = p.grid[t, s] > 0 ? p.cond[t, s] : 0x00
+has_cond(p::Pattern, t::Int) = any(s -> condition(p, t, s) > 0, 1:p.steps)
+
+"Conditions of track `t` as text: `\"8=50% 16=4:4\"` (step=condition, only steps that have one)."
+cond_row(p::Pattern, t::Int) = join(("$s=$(cond_string(condition(p, t, s)))" for s in 1:p.steps if condition(p, t, s) > 0), " ")
+
+"Sets the conditions from `Dict(track_id => \"8=50% 16=4:4\")` (TOML key `cond` of a pattern)."
+function set_conds!(p::Pattern, conds::AbstractDict)
+    for (id, str) in conds
+        t = track_index(String(id))
+        t === nothing && continue
+        for tok in split(String(str))
+            m = match(r"^(\d+)=(.+)$", tok)
+            c = m === nothing ? nothing : parse_cond(m[2])
+            s = m === nothing ? 0 : parse(Int, m[1])
+            if c === nothing || !(1 <= s <= MAXSTEPS)
+                @warn L("Ungültige Bedingung {1} bei {2} ignoriert", tok, id)
+                continue
+            end
+            p.cond[t, s] = c
+        end
+    end
+    return p
+end
+
 orn_string(p::Pattern, t::Int) = String([ORN_CHARS[ornament(p, t, s)+1] for s in 1:p.steps])
 has_orn(p::Pattern, t::Int) = any(s -> ornament(p, t, s) > 0, 1:p.steps)
 
@@ -246,6 +323,7 @@ function Base.show(io::IO, ::MIME"text/plain", p::Pattern)
         any(!iszero, @view p.grid[t, 1:p.steps]) || continue
         println(io, "  ", rpad(TRACKS[t][2], w), "  ", row_string(p, t))
         has_orn(p, t) && println(io, "  ", rpad("", w), "  ", orn_string(p, t))
+        has_cond(p, t) && println(io, "  ", rpad("", w), "  ", cond_row(p, t))
     end
 end
 
@@ -282,13 +360,15 @@ function orn_tuning_from_dict(d::AbstractDict)
     return o
 end
 
-"Pattern as TOML table; ornaments (`orn`) only if there are any."
+"Pattern as TOML table; ornaments (`orn`) and conditions (`cond`) only if there are any."
 function pattern_to_dict(p::Pattern)
     d = Dict{String,Any}("steps" => p.steps,
                          "rows" => Dict(TRACK_IDS[t] => row_string(p, t)
                                         for t in 1:NTRACKS if any(!iszero, @view p.grid[t, 1:p.steps])))
     orns = Dict(TRACK_IDS[t] => orn_string(p, t) for t in 1:NTRACKS if has_orn(p, t))
     isempty(orns) || (d["orn"] = orns)
+    conds = Dict(TRACK_IDS[t] => cond_row(p, t) for t in 1:NTRACKS if has_cond(p, t))
+    isempty(conds) || (d["cond"] = conds)
     p.bpm > 0 && (d["bpm"] = p.bpm)
     return d
 end
@@ -341,6 +421,7 @@ _int(v, def) = v isa Real && isfinite(v) && isinteger(v) ? Int(clamp(v, typemin(
 function song_from_dict(d::AbstractDict)
     function pat(p)
         q = set_orns!(pattern_from_rows(get(p, "rows", Dict()); steps = get(p, "steps", 16)), get(p, "orn", Dict()))
+        set_conds!(q, get(p, "cond", Dict()))
         b = get(p, "bpm", 0)
         b isa Real && b > 0 && (q.bpm = clamp(Float64(b), BPM_RANGE...))
         return q

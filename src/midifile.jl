@@ -28,7 +28,7 @@ pickup before step 1 (see [`export_pickup`](@ref)), so `bars[1][1]` is its lengt
 """
 function song_hits(song::Song; repeats::Int = song.repeats, countin::Int = song.countin,
                    click::Bool = song.click, loop::Bool = false)
-    loop && (countin = 0)
+    loop && (countin = 0; repeats = loop_repeats(song, repeats))
     s = copy(song)
     s.click = click
     eng = Engine(s, dry_kit())

@@ -78,6 +78,16 @@ Julia-Update (z. B. per juliaup) von selbst nach einem Neubau. Direkt bauen:
 Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*. Ausgearbeitete Beispiel-Songs
 mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
 
+### Patterns bearbeiten
+
+- **Bedingung** (neben *Verzierung*): Ein Linksklick lässt eine Note nur mit einer
+  Wahrscheinlichkeit spielen (z. B. 50 %) oder nur im n. von m Durchläufen (`4:4` = jedes 4. Mal).
+  Die Zelle zeigt `50` oder `4:4`. So klingen Loops weniger statisch, auch zusammen mit *Human*.
+- **Bearbeiten …** (Pattern-Zeile): Rückgängig und Wiederholen (Strg+Z, Strg+Y), Pattern kopieren und
+  in ein anderes Pattern oder einen anderen Song einfügen (Strg+C, Strg+V), auf zwei Takte
+  verdoppeln, um einen Schritt verschieben, leeren. *Neu: …* legt eine Variation als neues Pattern
+  an: Ghost Notes, zusätzliche Bassdrum, offene Hi-Hat am Ende, Crash auf 1, Hi-Hat halbiert.
+
 ### Gegen Knackser und Aussetzer
 
 - **GC-Pause** (Transportzeile): hält die Speicherbereinigung von Julia (Garbage Collection, GC)

@@ -11,7 +11,12 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - *Human* per song (0 to 200 %): at 100 % level (up to ±3 dB, more for ghost notes, less for accents) and timing (up to ±10 ms, also early) per hit, at 200 % twice that. The timing drifts slowly instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder than the notes between them, and the kit picks the recording that was played about as loud as the hit.
 - Ornaments per note: double stroke, buzz roll, flam, drag. Timing per song in ms, volume of the grace notes adjustable.
 - Swing from straight to dotted (50 to 80 %), on 8ths or 16ths or automatic. The bar length stays the same: an incomplete swing pair or triplet group at the end of an odd bar is played straight.
+- Conditions per note: plays with a probability (10 to 90 %) or only in pass n of m (`4:4` = every 4th time, `1:2`, `3:3` …). WAV and MIDI export make the same choices, live playback chooses anew at each start.
 - Up to 24 patterns per song, played in a chain (`1x3 2` = 1 1 1 2).
+- Undo and redo in the pattern editor (Ctrl+Z, Ctrl+Y, 100 steps): notes, ornaments, conditions, steps, pattern tempo, chain, new and deleted patterns.
+- Copy and paste a pattern (Ctrl+C, Ctrl+V), also between songs; the clipboard holds the pattern as text in the song format.
+- Double a pattern (16 to 32 steps, the second bar a copy to vary), shift it by one step.
+- 5 variations as a new pattern: ghost notes on the snare (each with 50 %), extra bass drum, open hi-hat at the end of the bar, crash on 1, half the hi-hat.
 - Own tempo per pattern, so the tempo can change within a song.
 - *+ Fill* creates a fill pattern from the current groove, 7 styles. In odd meters kick and accents fall on the beats of the bar.
 - 58 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
@@ -59,7 +64,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - WAV like an audio CD (44.1 kHz, 16 bit), stereo or mono, left/right swapped if needed.
 - Repeats, count-in bars and click as part of the export.
 - WAV and MIDI files without count-in start with a pickup bar when step 1 has a flam or drag (a 16th, longer for a long flam or drag at a fast tempo), so the grace notes come before the beat.
-- Loop export for drum modules: no count-in, exactly whole bars, decay folded onto the start, flam and drag grace notes before step 1 at the end (Roland TD-27: Loop Type = LOOP).
+- Loop export for drum modules: no count-in, exactly whole bars, at least 8 bars with *Human* or conditions, decay folded onto the start, flam and drag grace notes before step 1 at the end (Roland TD-27: Loop Type = LOOP).
 - ASCII file names for drum modules.
 - MIDI file (`.mid`, format 0, channel 10, TD-27 and General MIDI notes) for a DAW or MuseScore, with swing, pattern tempo, time signatures, ornaments, count-in and click (notes 33 and 34). Same settings as the WAV export. Triplet bars that fill whole 8ths get a signature in 8ths (9 steps at 6 per beat give 3/8). Controller 4 before each hi-hat note (127 closed and pedal, 0 open) for Roland modules. The status line warns when a bar has no exact time signature.
 

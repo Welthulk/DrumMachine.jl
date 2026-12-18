@@ -69,6 +69,7 @@ steps = 16
 | `steps` | integer | `16` | Length of the pattern in steps, 1–32. Patterns of one song may differ (e.g. `8` steps for a 2/4 bar in a 4/4 song) |
 | `rows` | table | empty | One string per track, one character per step |
 | `orn` | table | empty | Ornaments: one string per track, one character per step (see below) |
+| `cond` | table | empty | Conditions: when a note plays (probability or pass), one string per track (see below) |
 | `bpm` | number | – | Own tempo of this pattern (30–400). Without it the pattern plays at the song tempo `bpm`. Written only when set; the count-in uses the tempo of the first pattern of the chain |
 
 Characters in a row:
@@ -109,6 +110,38 @@ steps = 16
 
 Tracks without ornaments are left out of `orn` when saving; songs without ornaments have no `orn`
 table at all.
+
+### Conditions
+
+The optional `cond` table says when a note plays. Each string lists `step=condition`, separated
+by spaces; steps without a condition always play, and a condition only counts where the row has
+a note.
+
+| Condition | The note plays |
+|---|---|
+| `50%` (1–99 %) | with this probability, decided anew in each pass |
+| `n:m` (`m` 2–9) | only in pass `n` of every `m` passes of the pattern, e.g. `4:4` every 4th time, `1:2` in the 1st, 3rd, 5th … |
+
+Passes count how often the pattern has been played since *Play* (or since the start of the
+export), the count-in does not count. In song mode a pattern counts on across the chain: with
+`chain = [1, 1, 1, 2]` pattern 1 has passes 1–3, after the repeat 4–6. The WAV and the MIDI export
+of a song make the same choices, and so does every new export; live playback chooses anew at each
+start.
+
+```toml
+[[pattern]]
+steps = 16
+    [pattern.rows]
+    Snare = "....X..o.o..X..o"
+    Kick  = "X.......X.X...x."
+    [pattern.cond]
+    Snare = "8=50% 10=50% 16=75%"
+    Kick  = "15=4:4"
+```
+
+Tracks without conditions are left out of `cond` when saving.
+
+### Ornament timing
 
 The timing of the ornaments is set per song in the optional top-level table `[ornaments]`
 (in the program: *Verzierungen* on the right). Only values that differ from the defaults are saved.
