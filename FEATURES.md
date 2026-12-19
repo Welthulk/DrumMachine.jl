@@ -27,7 +27,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - 12 tracks: kick, snare, side stick, hi-hat closed, open and pedal, tom 1, tom 2, floor tom, ride, ride bell, crash. Kits recorded with two toms get tom 2 from tom 1, 3 semitones lower.
 - Kits from sample libraries (AVL, DrumGizmo, Virtuosity), several velocity layers and round robins, plus 808 and 909 synth kits. BlackPearl is included, the others are downloaded when chosen in the kit menu or with `auto_kits = true` (see [KITS.md](KITS.md)). A failed download stays in the menu for another try; a lock file keeps two DrumMachine processes from building the same kit.
 - Gain per kit.
-- Per track: volume in dB (off, −30 to +12 dB), mute, solo, left/right swap, *Feel* (every hit up to 40 ms earlier or later, e.g. a laid-back snare), 3-band EQ, chorus or flanger. Pan and pitch in the song file.
+- Per track: volume in dB (off, −30 to +12 dB), mute, solo, left/right swap, pitch (−12 to +12 semitones, slider next to the volume), *Feel* (every hit up to 40 ms earlier or later, e.g. a laid-back snare), 3-band EQ, chorus or flanger. Pan in the song file.
 - Master effects: room, hall, echo (one 8th note at the song tempo), drive, lo-fi. Master volume with soft limiter.
 - Hi-hat choke: closed, open and pedal hi-hat cut each other off.
 
@@ -102,6 +102,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Built-in help (`?`) and documentation viewer (*Docs*): one button per document, sections longer than 40 lines split into pages, ◀ ▶ and the arrow keys turn pages.
 - *Info* window with version, author, date of the last change, the kit licenses and the path of the log.
 - Log file `~/.local/state/DrumMachine/drummachine.log` for bug reports: warnings and errors with backtrace, start (version, Julia, system, threads), audio (buffer, reported latency, realtime priority), kits, MIDI devices, recording, calibration, exports, songs. At 1 MB it becomes `drummachine.log.1`, so at most about 2 MB are kept. Scripts using the package write no log.
+- No ALSA device messages in the terminal on Linux (also not after an update, when the package is compiled again; with the sysimage `start_drum.sh` filters them). `DRUMMACHINE_ALSA_DEBUG=1` shows them, e.g. to find out why a sound card does not open.
 - Closing the main window also closes the player and the metronome and saves their settings.
 - *STOPP* in the header exits the program at once, without asking about unsaved edits in the setup and WAV editor; a running recording is dropped. `quit_confirm = true` in the settings file asks for a second click within 3 s.
 - Optional sysimage for a fast start (`start_drum.sh --build`). The script offers a rebuild after package updates or a Julia update.

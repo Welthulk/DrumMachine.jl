@@ -112,7 +112,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         s2 = copy(s); s2.tracks[2].eq_midf = 2000                # only frequency changed: no effect
         @test render_song(s2, bp; repeats = 1) == y0             # exact equality: the export is reproducible
         D.set_mod!(s2.tracks[4], "Flanger"); s2.tracks[4].mod_mix = 1
-        s2.tracks[1].eq_low = 4.5; D.set_mod!(s2.tracks[2], "Chorus")
+        s2.tracks[1].eq_low = 4.5; s2.tracks[1].pitch = 3; D.set_mod!(s2.tracks[2], "Chorus")
         y1 = render_song(s2, bp; repeats = 1)
         @test y1 != y0 && maximum(abs, y1) < 0.98
         mktempdir() do dir
@@ -124,6 +124,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             t = load_song(path).tracks
             @test t[4].mod == 3 && t[4].mod_mix == 1 && t[4].mod_fb ≈ 0.75
             @test t[2].mod == 2 && t[1].eq_low == 4.5 && t[3].mod == 1
+            @test t[1].pitch == 3 && D.pitch_label.((0, 3, -5)) == ("±0", "+3", "−5")   # track pitch slider
             @test render_song(load_song(path), bp; repeats = 1) ≈ y1
         end
     end
@@ -478,6 +479,14 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         for _ in 1:4; D.render!(eng, buf); end
         @test eng.preview.on && 999 <= eng.preview.shown[] <= 1001
         @test D.layout_char(D.GLMakie.Keyboard.z) in ('z', 'y')             # QWERTZ-aware shortcut letter
+        lay = map((false, true)) do hold                                    # held layout: same result, computed once
+            f = D.GLMakie.Figure(size = (400, 200)); hold && D.hold_layout!(f)
+            g = f[1, 1] = D.GLMakie.GridLayout()
+            ls = [D.GLMakie.Label(g[1, k], "x"^k) for k in 1:3]
+            hold && D.release_layout!(f)
+            [l.layoutobservables.computedbbox[] for l in ls]
+        end
+        @test lay[1] == lay[2] && lay[1][1] != lay[1][2]
         docs = D.load_docs()                                                        # docs viewer finds docs/
         @test !isempty(docs) && all(p -> !isempty(p[2]), docs[1][3])
         @test all(length(split(p[2], '\n')) <= D.DOC_LINES for d in docs for p in d[3])  # pages fit the window

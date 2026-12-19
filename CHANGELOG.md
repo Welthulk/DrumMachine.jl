@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 (2026-12-19)
+
+- Added a pitch slider next to each track's volume: tunes the instrument from −12 to +12 semitones, saved with the song and used in the WAV export.
+- Changed the start: the main window is built in about 0.5 s instead of 1.4 s, the other windows open faster as well.
+- Fixed many ALSA error messages in the terminal after an update. `DRUMMACHINE_ALSA_DEBUG=1` shows them again.
+
 ## 1.6.2 (2026-12-19)
 
 - Added import of musicca.com drum machine links: copy the link, press Ctrl+V, and the groove becomes a new song.

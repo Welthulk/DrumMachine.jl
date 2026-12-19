@@ -22,7 +22,7 @@ per track (velocity, colored by the programmed level, grey during the warm-up) w
 thresholds, hits measured so far and the typical timing. `tick!()` reads `take` again.
 """
 function cal_live_figure(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; title::AbstractString = "")
-    fig = Figure(size = (1000, 640), backgroundcolor = C_BG, fontsize = 16, figure_padding = 20)
+    fig = hold_layout!(Figure(size = (1000, 640), backgroundcolor = C_BG, fontsize = 16, figure_padding = 20))
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], L("EINMESSEN"), font = :bold, fontsize = 24, color = C_TEXT)
     Label(hdr[1, 2], title, fontsize = 16, color = C_TEXT2, padding = (14, 0, 0, 0))
@@ -96,6 +96,7 @@ function cal_live_figure(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; ti
         return nothing
     end
     tick!()
+    release_layout!(fig)
     return fig, tick!
 end
 
@@ -110,7 +111,7 @@ call `apply!()` or `discard!()`.
 function cal_result_figure(res::CalResult; apply! = () -> nothing, discard! = () -> nothing)
     tracks = sort!(unique([h.track for h in res.hits]))
     nt = max(length(tracks), 1)
-    fig = Figure(size = (1150, 260 + 150nt + 170), backgroundcolor = C_BG, fontsize = 15, figure_padding = 20)
+    fig = hold_layout!(Figure(size = (1150, 260 + 150nt + 170), backgroundcolor = C_BG, fontsize = 15, figure_padding = 20))
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], L("EINMESSEN – ERGEBNIS"), font = :bold, fontsize = 24, color = C_TEXT)
     Label(hdr[1, 2], L("{1} Schläge gemessen", length(res.hits)), fontsize = 16, color = C_TEXT2, padding = (14, 0, 0, 0))
@@ -186,6 +187,7 @@ function cal_result_figure(res::CalResult; apply! = () -> nothing, discard! = ()
         on(_ -> discard!(), buttons[1].clicks)
     end
     rowgap!(fig.layout, 12)
+    release_layout!(fig)
     return fig, buttons
 end
 

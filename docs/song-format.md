@@ -199,7 +199,7 @@ solo = false
 |---|---|---|---|
 | `vol` | number | `1.0` | Volume as linear factor, 0–4 (the slider shows it in dB: off, −30 … +12 dB; `1.0` = 0 dB, `2.0` ≈ +6 dB) |
 | `pan` | number | `0.0` | Panorama offset from the kit's own panning, -1 (left) … 1 (right) |
-| `pitch` | number | `0.0` | Tuning in semitones |
+| `pitch` | number | `0.0` | Tuning in semitones (slider in the track row: −12 to +12 in whole steps) |
 | `mute` | boolean | `false` | Muted (also in the export) |
 | `solo` | boolean | `false` | Solo (also in the export) |
 | `swap_lr` | boolean | `false` | Mirror the track left/right (stereo samples: channels swapped); written only when `true` |

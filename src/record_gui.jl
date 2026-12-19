@@ -27,7 +27,7 @@ Live window of a recording. `take()` returns the running `RecTake` or `nothing`;
 called by *Start* (with `setup` filled in from the controls), `stop!()` by *Stop*.
 """
 function rec_live_figure(setup::RecSetup, take::Function; start! = () -> nothing, stop! = () -> nothing)
-    fig = Figure(size = (1000, 700), backgroundcolor = C_BG, fontsize = 16, figure_padding = 20)
+    fig = hold_layout!(Figure(size = (1000, 700), backgroundcolor = C_BG, fontsize = 16, figure_padding = 20))
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], L("AUFNAHME"), font = :bold, fontsize = 24, color = C_TEXT)
     Label(hdr[1, 2], L("in einen neuen Song, Takt für Takt"), fontsize = 16, color = C_TEXT2, padding = (14, 0, 0, 0))
@@ -156,6 +156,7 @@ function rec_live_figure(setup::RecSetup, take::Function; start! = () -> nothing
         return nothing
     end
     tick!()
+    release_layout!(fig)
     return fig, tick!
 end
 
@@ -170,7 +171,7 @@ function rec_result_figure(song::Song, info; apply! = () -> nothing, discard! = 
     used = [t for t in 1:NTRACKS if any(p -> any(!iszero, @view p.grid[t, 1:p.steps]), song.patterns)]
     isempty(used) && (used = [1])
     nt = length(used)
-    fig = Figure(size = (1150, 330 + 26nt), backgroundcolor = C_BG, fontsize = 15, figure_padding = 20)
+    fig = hold_layout!(Figure(size = (1150, 330 + 26nt), backgroundcolor = C_BG, fontsize = 15, figure_padding = 20))
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], L("AUFNAHME – ERGEBNIS"), font = :bold, fontsize = 24, color = C_TEXT)
     Label(hdr[1, 2], L("{1} Takte · {2} Pattern · {3} Schläge · {4} BPM", info.bars, info.patterns, info.hits,
@@ -215,6 +216,7 @@ function rec_result_figure(song::Song, info; apply! = () -> nothing, discard! = 
     on(_ -> discard!(), buttons[1].clicks)
     on(_ -> apply!(), buttons[2].clicks)
     rowgap!(fig.layout, 12)
+    release_layout!(fig)
     return fig, buttons
 end
 

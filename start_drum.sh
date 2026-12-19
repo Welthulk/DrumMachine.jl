@@ -11,6 +11,21 @@ cd "$(dirname "$(readlink -f "$0")")" || exit 1
 img=build/drummachine.so
 key=build/manifest.key          # Julia build and package versions the image was built with
 julia_cmd=(julia -t auto --project=.)
+# stderr is filtered below (a pipe): keep Julia's colours in the terminal
+[ -t 2 ] && julia_cmd+=(--color=yes)
+
+# ALSA prints a line for every audio device configuration it cannot open while PortAudio scans
+# the devices. The program silences ALSA itself, but not when DrumMachine is compiled again (after
+# an update) with the sysimage: PortAudio is in the image and scans before DrumMachine's code runs.
+# So drop these lines here. DRUMMACHINE_ALSA_DEBUG=1 shows them (to diagnose a sound card).
+quiet_alsa() {
+    if [ "${DRUMMACHINE_ALSA_DEBUG:-}" = 1 ]; then
+        "$@"
+    else
+        # the filter ignores Ctrl+C, so Julia's messages on exit still get through
+        "$@" 2> >(trap '' INT; exec grep --line-buffered -v '^ALSA lib ' >&2)
+    fi
+}
 
 # Manifest without DrumMachine's own entry: only changes to other packages make the image stale.
 # tools/build_sysimage.jl writes the same key (same filter) after a successful build.
@@ -28,7 +43,7 @@ image_stale() {
 
 build_image() {
     echo "Baue Sysimage $img (dauert einige Minuten) …"
-    if "${julia_cmd[@]}" tools/build_sysimage.jl; then
+    if quiet_alsa "${julia_cmd[@]}" tools/build_sysimage.jl; then
         echo "Sysimage fertig."
     else
         echo "Sysimage konnte nicht gebaut werden – Start ohne Image."
@@ -107,7 +122,7 @@ if [ "$prio" = 1 ]; then
 fi
 
 run() {
-    exec "${launch[@]}" "${julia_cmd[@]}" "$@" run.jl "${args[@]}"
+    quiet_alsa exec "${launch[@]}" "${julia_cmd[@]}" "$@" run.jl "${args[@]}"
 }
 
 if [ "$noimage" = 1 ]; then

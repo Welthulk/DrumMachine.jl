@@ -8,7 +8,7 @@ Builds the metronome window for the engine `eng` (without displaying it).
 """
 function metronome_figure(eng::Engine)
     m = eng.metro
-    fig = Figure(size = (940, 560), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18)
+    fig = hold_layout!(Figure(size = (940, 560), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
     HINT = L("Leertaste: Start/Stop · ↑/↓: ±1 BPM · T: Tap-Tempo · Einstellungen wirken ab dem nächsten Takt")
     status = Observable(HINT)
     setm!(f) = lock(f, eng.lock)                     # change settings safely while audio runs
@@ -249,6 +249,7 @@ function metronome_figure(eng::Engine)
                       (m.trainer_step > 0 ? "  ·  " * L("Trainer bis {1} BPM", m.trainer_max) : ""))
     end
     tick!()
+    release_layout!(fig)
     return fig, tick!
 end
 

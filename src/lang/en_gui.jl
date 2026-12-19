@@ -86,6 +86,7 @@ add_translations!(Dict{String,String}(
         "Ghost (o)  ·  normal (x)  ·  accent (X)     2 double stroke  ·  z buzz  ·  f flam  ·  r drag     click a track name = preview + effects",
     "{1}: links und rechts getauscht." => "{1}: left and right swapped.",
     "{1}: Stereo-Position wie im Kit." => "{1}: stereo position as in the kit.",
+    "{1}: Tonhöhe {2} Halbtöne." => "{1}: pitch {2} semitones.",
     "VERZIERUNGEN (Song)" => "ORNAMENTS (song)",
     "Vorschläge" => "Grace notes",
     "Verzierungen zurücksetzen" => "Reset ornaments",

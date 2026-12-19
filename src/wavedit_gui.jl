@@ -44,7 +44,7 @@ Builds the editor window. `tick!()` must be called regularly (moves the playhead
 opens a file. `last_export` points to the most recent WAV export of the drum machine.
 """
 function wave_editor_figure(eng::Engine; wave::Union{Nothing,Wave} = nothing, last_export = Ref(""))
-    fig = Figure(size = (1320, 960), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18)
+    fig = hold_layout!(Figure(size = (1320, 960), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
     status = Observable(L("Datei öffnen oder einen WAV-Export der Drum Machine laden.  Leertaste: Play/Stop · Maus ziehen: Auswahl · Mausrad: Zoom"))
 
     # ----------------------------------------------------------------- state
@@ -654,6 +654,7 @@ function wave_editor_figure(eng::Engine; wave::Union{Nothing,Wave} = nothing, la
 
     have() && (fit!(); refresh_info!())
     refresh!()
+    release_layout!(fig)
     return fig, tick!, load!
 end
 

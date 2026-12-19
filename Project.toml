@@ -1,6 +1,6 @@
 name = "DrumMachine"
 uuid = "d7327aa8-29c9-46ee-884d-493085bbc330"
-version = "1.6.2"
+version = "1.7.0"
 authors = ["Udo Schmitz"]
 
 [deps]
@@ -17,6 +17,7 @@ PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 WAV = "8149f6b0-98f6-5db9-b78f-408fbbb8ef88"
+alsa_jll = "45378030-f8ea-5b20-a7c7-1a9d95efb90e"
 
 [compat]
 Downloads = "1.6"
@@ -32,6 +33,7 @@ PrecompileTools = "1.4.0"
 Random = "1.11.0"
 TOML = "1.0.3"
 WAV = "1.2.0"
+alsa_jll = "1.2.15"
 julia = "1.13"
 
 [extras]

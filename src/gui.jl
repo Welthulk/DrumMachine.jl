@@ -125,6 +125,7 @@ EINGABE
                         dem globalen L ⇄ R lässt sich jedes Instrument auf seine Seite legen
   Spur-Regler           Lautstärke der Spur in dB, ganz links = aus, bis +12 dB. Sehr laute
                         Spuren drückt der Limiter am Ende: dann lieber die anderen leiser
+  Tonhöhe (daneben)     Stimmung der Spur in Halbtönen, −12 bis +12, wird im Song gespeichert
   Verzierung            Auswahl unter dem Pattern: Linksklick setzt sie auf den Schlag,
                         nochmal = entfernen. 2 Doppelschlag (zwei 32tel), z Buzz-Roll,
                         f Flam, r Drag (zwei Vorschläge). 5-Stroke-Roll im 16tel-Raster:
@@ -229,6 +230,7 @@ INPUT
                         global L ⇄ R every instrument can be put on its own side
   Track slider          track volume in dB, far left = off, up to +12 dB. The limiter at the
                         end holds back very loud tracks: then turn the others down instead
+  Pitch (next to it)    tuning of the track in semitones, −12 to +12, saved with the song
   Ornament              choice below the pattern: left click puts it on the note, again =
                         remove. 2 double stroke (two 32nds), z buzz roll, f flam,
                         r drag (two grace notes). 5-stroke roll in the 16th grid:
@@ -540,6 +542,9 @@ const VOL_DB = -30:0.5:12
 vol_to_db(v) = v <= 0 ? first(VOL_DB) : clamp(round(2 * 20log10(v)) / 2, first(VOL_DB) + 0.5, last(VOL_DB))
 db_to_vol(d) = d <= first(VOL_DB) ? 0f0 : Float32(10^(d / 20))
 vol_label(d) = d <= first(VOL_DB) ? "−∞ dB" : (d > 0 ? "+" : "") * string(round(d, digits = 1)) * " dB"
+# Track pitch slider in semitones (the song keeps `pitch` as a number, a JSON import may bring fractions).
+const PITCH_ST = -12:1:12
+pitch_label(v) = v == 0 ? "±0" : v > 0 ? "+$(round(Int, v))" : "−$(round(Int, -v))"
 
 const ORN_MARKS = ("2", "z", "f", "r")           # cell label per ornament (= ORN_CHARS[2:end])
 # conditions offered in the menu *Bedingung* (codes, see `cond_string`); 0 = plain notes
@@ -732,6 +737,22 @@ function song_summary(s::Song)
          L("Swing {1} % ({2})", pct, s.swing_on == 0 ? L("Auto") : L("auf {1}tel", s.swing_on))
     bpm = has_pattern_tempo(s) ? L("{1} BPM (Patterns mit eigenem Tempo)", round(Int, s.bpm)) : "$(round(Int, s.bpm)) BPM"
     return L("{1} · {2} · Kette {3}", bpm, sw, chain_string(s.chain))
+end
+
+"""
+    hold_layout!(fig) -> fig
+
+Stops `fig` from laying out its whole window again for every widget added; that took most of
+the time to build a window (1.4 of 1.9 s for the main window). `release_layout!` at the end of
+the builder computes the layout once, with the same result.
+"""
+hold_layout!(fig::Figure) = (fig.layout.block_updates = true; fig)
+
+"Computes the layout of `fig` held by `hold_layout!`, once."
+function release_layout!(fig::Figure)
+    fig.layout.block_updates = false
+    GLMakie.Makie.GridLayoutBase.update!(fig.layout)
+    return fig
 end
 
 "Duration as `m:ss`, rounded to whole seconds (59.7 s gives \"1:00\")."
@@ -998,7 +1019,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         audio && start_audio!(eng)
     end
 
-    fig = Figure(size = (1320, 975), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18)
+    fig = hold_layout!(Figure(size = (1320, 975), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
     HELP = L("Bereit.  Linksklick: Schlag an/aus · Rechtsklick: Ghost → normal → Akzent · Leertaste: Play/Stop · ? = Hilfe")
     status = Observable(HELP)
 
@@ -1164,7 +1185,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     condmarks = [Observable(fill("", MAXSTEPS)) for _ in 1:NTRACKS]  # condition per cell (50, 4:4)
     condpos = [Point2f(s - 0.5, 0.27) for s in 1:MAXSTEPS]
     axes = Axis[]
-    mutebtns = Button[]; solobtns = Button[]; volsls = Slider[]; namebtns = Button[]; swapbtns = Button[]
+    mutebtns = Button[]; solobtns = Button[]; volsls = Slider[]; pitchsls = Slider[]; namebtns = Button[]; swapbtns = Button[]
     fx_track = Ref(1)                          # track whose effects are shown on the right
     for t in 1:NTRACKS
         r = t + 1
@@ -1181,8 +1202,10 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         push!(swapbtns, Button(vbox[1, 1], label = "L⇄R", width = 44, height = 30, fontsize = 12))
         vs = Slider(vbox[1, 2], range = VOL_DB, startvalue = vol_to_db(song.tracks[t].vol), width = 90)
         Label(vbox[1, 3], lift(vol_label, vs.value), width = 54, halign = :right, fontsize = 12, color = C_TEXT2)
-        colgap!(vbox, 4)
-        push!(mutebtns, mb); push!(solobtns, sb); push!(volsls, vs)
+        ps = Slider(vbox[1, 4], range = PITCH_ST, startvalue = round(Int, song.tracks[t].pitch), width = 56, height = 30)
+        Label(vbox[1, 5], lift(pitch_label, ps.value), width = 26, halign = :right, fontsize = 12, color = C_TEXT2)
+        colgap!(vbox, 4); colgap!(vbox, 3, 10)
+        push!(mutebtns, mb); push!(solobtns, sb); push!(volsls, vs); push!(pitchsls, ps)
         ax = Axis(grid[r, 5]; height = 30, backgroundcolor = :transparent,
                   xrectzoom = false, yrectzoom = false, xzoomlock = true, yzoomlock = true,
                   xpanlock = true, ypanlock = true, BARE_AXIS...)
@@ -1517,7 +1540,10 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         fx_menu.i_selected[] = something(findfirst(==(s.fx), FX_NAMES), 1)
         set_close_to!(fx_sl, s.fxmix); set_close_to!(mst_sl, s.master)
         set_close_to!(hum_sl, round(Int, 100s.human))
-        for t in 1:NTRACKS; set_close_to!(volsls[t], vol_to_db(s.tracks[t].vol)); end
+        for t in 1:NTRACKS
+            set_close_to!(volsls[t], vol_to_db(s.tracks[t].vol))
+            set_close_to!(pitchsls[t], round(Int, s.tracks[t].pitch))
+        end
         for (f, sl) in orn_sliders; set_close_to!(sl, getfield(s.orn, f)); end
         chain_tb.stored_string[] = chain_string(s.chain); chain_tb.displayed_string[] = chain_string(s.chain)
         name_tb.stored_string[] = s.name; name_tb.displayed_string[] = s.name
@@ -2123,6 +2149,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         on(volsls[t].value) do d                 # dB -> linear; unchanged position keeps the exact value
             tp = eng.song.tracks[t]
             vol_to_db(tp.vol) == d || (tp.vol = db_to_vol(d))
+        end
+        on(pitchsls[t].value) do v               # semitones; a loaded song (same rounding) stays exact
+            tp = eng.song.tracks[t]
+            round(Int, tp.pitch) == v && return
+            tp.pitch = v
+            status[] = L("{1}: Tonhöhe {2} Halbtöne.", L(TRACKS[t][2]), pitch_label(v))
+            !eng.playing && try_put!(eng.pads, (t, 2))
         end
     end
     # Track effects
@@ -2799,5 +2832,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         last[] = cur
         return
     end
+    release_layout!(fig)
     return fig, eng, tick!
 end

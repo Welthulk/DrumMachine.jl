@@ -186,7 +186,7 @@ end
 function player_figure(ctx)
     eng = ctx.eng; pl = eng.player; sl = ctx.sl[]
     n = min(length(sl.entries), PLAYER_ROWS)
-    fig = Figure(size = (1200, 880), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18)
+    fig = hold_layout!(Figure(size = (1200, 880), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
     status = Observable("")
 
     # ---------------------------------------------------------------- header
@@ -418,6 +418,7 @@ function player_figure(ctx)
         end
     end
     tick!()
+    release_layout!(fig)
     return fig, tick!
 end
 
@@ -501,7 +502,7 @@ end
 
 function setlist_editor_figure(state)
     sl = state.sl[]
-    fig = Figure(size = (980, 860), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18)
+    fig = hold_layout!(Figure(size = (980, 860), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
     status = Observable(state.msg[])
     hdr = fig[1, 1] = GridLayout(halign = :left, tellwidth = false)
     Label(hdr[1, 1], L("SETUP-EDITOR"), font = :bold, fontsize = 22, color = C_TEXT, padding = (0, 14, 0, 0))
@@ -597,6 +598,7 @@ function setlist_editor_figure(state)
             end
         end
     end
+    release_layout!(fig)
     return fig
 end
 
