@@ -92,6 +92,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Songs and exports go to `~/.local/share/DrumMachine/songs` for a package installed with Pkg, to `songs/` for a git checkout or `Pkg.develop`. *Song-Ordner …* (or `song_dir` in the settings file, `DRUMMACHINE_SONG_DIR`) sets another folder; the example songs are listed as well. *Export-Ordner …* (or `export_dir`, `DRUMMACHINE_EXPORT_DIR`) sets an own folder for WAV and MIDI exports. A read-only song (e.g. an example song of an installed package) does not turn on edit mode; *Speichern* then writes a new file.
 - Edit mode: *Speichern* overwrites the loaded song without asking; an error shows in the status line.
 - Drum-JSON import from browser drum machines (OneMotion), several files at once or from the clipboard.
+- Links of the musicca.com drum machine become a song with Ctrl+V: tempo, meter (4/4, 3/4, 5/4, 6/8), swing, muted rows.
 - The last session is restored at start.
 - Julia API for scripts: build songs from text rows, presets and fills, render or export them as WAV or MIDI, read and write WAV files ([API reference](https://welthulk.github.io/DrumMachine.jl/dev/api/)).
 

@@ -1,6 +1,11 @@
 # English texts (German => English) used by L(), see src/i18n.jl.
 # Messages of the core files (errors and warnings that can reach the status line or terminal).
 add_translations!(Dict{String,String}(
+    # musicca.jl
+    "Kein musicca-Link mit Groove (#data=…)" => "No musicca link with a groove (#data=…)",
+    "musicca-Link nicht lesbar: {1}" => "musicca link not readable: {1}",
+    "Swing in 6/8 nicht übernommen" => "Swing in 6/8 not taken over",
+    "{1} Schläge auf dem 4. 16tel spielt musicca mit Swing nicht, ausgelassen" => "{1} hits on the 4th 16th are not played by musicca with swing, left out",
     # song.jl
     "Ungültige Bedingung {1}:{2} (erlaubt: 1:2 bis 9:9)" => "Invalid condition {1}:{2} (allowed: 1:2 to 9:9)",
     "Ungültige Bedingung {1} bei {2} ignoriert" => "Invalid condition {1} on {2} ignored",

@@ -38,6 +38,7 @@ save_song
 load_song
 song_seconds
 import_drum_json
+import_musicca
 ```
 
 ## Presets and fills

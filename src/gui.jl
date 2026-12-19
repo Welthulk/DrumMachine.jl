@@ -194,8 +194,8 @@ DATEI
   Bearbeiten            an: „Speichern“ überschreibt die geladene Datei ohne Rückfrage
   Preset / Song laden   Groove-Bibliothek bzw. eigene Songs
   Datei öffnen …        Song (.toml) aus einem beliebigen Verzeichnis laden
-  JSON-Import …         Kompositionen aus Browser-Drum-Machines (Drum-JSON) als Songs übernehmen,
-                        mehrere Dateien auf einmal; Strg+V importiert aus der Zwischenablage
+  JSON-Import …         Drum-JSON aus Browser-Drum-Machines als Songs übernehmen, mehrere Dateien
+                        auf einmal; Strg+V importiert aus der Zwischenablage, auch einen musicca-Link
   Song-Ordner …         Ordner für eigene Songs wählen
   Export-Ordner …       Ordner für WAV und MIDI wählen (sonst der Song-Ordner)
 
@@ -298,7 +298,8 @@ FILE
   Load preset / song    groove library or your own songs
   Open file …           load a song (.toml) from any folder
   JSON import …         take over compositions from browser drum machines (Drum-JSON) as songs,
-                        several files at once; Ctrl+V imports from the clipboard
+                        several files at once; Ctrl+V imports from the clipboard, also a link
+                        of the musicca drum machine
   Song folder …         choose the folder for your songs
   Export folder …       choose the folder for WAV and MIDI (otherwise the song folder)
 
@@ -1067,7 +1068,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     raster_opts = Ls(first.(RASTER_OPTS))
     raster_menu = Menu(top2[1, 2], options = raster_opts, width = 225)
     Label(top2[1, 3], "Kit", halign = :right, color = C_TEXT2)
-    kit_menu = Menu(top2[1, 4], options = kit_options(), default = kitnames[kitidx], width = 150)
+    kit_menu = Menu(top2[1, 4], options = kit_options(), default = kitnames[kitidx], width = 150, direction = :down)
     Label(top2[1, 5], "Gain", halign = :right, color = C_TEXT2)
     kg_sl = Slider(top2[1, 6], range = 0:0.01:2, startvalue = eng.kitgain, width = 80)
     Label(top2[1, 7], "FX", halign = :right, color = C_TEXT2)
@@ -1083,12 +1084,12 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     calbtn = Button(top3[1, 2], label = L("Einmessen"), width = 165, buttoncolor = session.cal[] ? C_MUTE : C_BTN)
     Label(top3[1, 3], "MIDI", halign = :right, color = C_TEXT2)
     midi_off = L("aus")
-    midi_menu = Menu(top3[1, 4], options = [midi_off], default = midi_off, width = 170)
+    midi_menu = Menu(top3[1, 4], options = [midi_off], default = midi_off, width = 170, direction = :down)
     midi_rf = Button(top3[1, 5], label = "↻", width = 34)
     Label(top3[1, 6], L("Mithören"), halign = :right, color = C_TEXT2)
     mon_toggle = Toggle(top3[1, 7], active = session.midi_monitor[])
     Label(top3[1, 8], L("Ausgang"), halign = :right, color = C_TEXT2)
-    out_menu = Menu(top3[1, 9], options = [midi_off], default = midi_off, width = 190)
+    out_menu = Menu(top3[1, 9], options = [midi_off], default = midi_off, width = 190, direction = :down)
     Label(top3[1, 10], "Kit", halign = :right, color = C_TEXT2)
     cfg = load_settings()
     eng.seqout.notes = string(get(cfg, "midi_out_mode", "notes")) != "clock"
@@ -2225,7 +2226,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function paste!()
         txt = clipboard_text(session.screen[])
         q = pattern_from_text(txt)
-        q === nothing && is_drum_json(txt) && return paste_import!()
+        q === nothing && (is_drum_json(txt) || is_musicca_link(txt)) && return paste_import!()
         q === nothing && (q = pattern_from_text(PATTERN_CLIP[]))   # no pattern in the system clipboard
         q === nothing && return paste_import!()
         remember!(); set_pattern!(q)
@@ -2549,7 +2550,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         load_menu.options[] = vcat(["—"], list_songs())
         notes = unique(vcat((r[3] for r in res)...))
         names = join((r[2].name for r in res), ", ")
-        status[] = L("JSON-Import ({1}): {2} – gespeichert in {3}", src, names, dirname(path)) *
+        status[] = L("Import ({1}): {2} – gespeichert in {3}", src, names, dirname(path)) *
                    (isempty(notes) ? "" : "  ·  " * join(notes, " · "))
     end
     on(impbtn.clicks) do _
@@ -2576,14 +2577,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     end
     function paste_import!()
         txt = clipboard_text(session.screen[])
-        if !is_drum_json(txt)
-            status[] = L("Zwischenablage enthält weder ein Pattern noch eine Drum-JSON-Komposition.")
+        link = is_musicca_link(txt)
+        if !link && !is_drum_json(txt)
+            status[] = L("Zwischenablage enthält weder ein Pattern noch eine Drum-JSON-Komposition oder einen musicca-Link.")
             return
         end
         try
-            song, notes = import_drum_json(txt)
+            song, notes = link ? import_musicca(txt) : import_drum_json(txt)
             path = save_song(free_song_path(song_dir(), song), song)
-            show_import!([(path, song, notes)], L("Zwischenablage"))
+            show_import!([(path, song, notes)], link ? L("musicca-Link") : L("Zwischenablage"))
         catch e
             status[] = L("Import fehlgeschlagen: {1}", sprint(showerror, e))
         end

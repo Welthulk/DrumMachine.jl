@@ -87,6 +87,8 @@ mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
   in ein anderes Pattern oder einen anderen Song einfügen (Strg+C, Strg+V), auf zwei Takte
   verdoppeln, um einen Schritt verschieben, leeren. *Neu: …* legt eine Variation als neues Pattern
   an: Ghost Notes, zusätzliche Bassdrum, offene Hi-Hat am Ende, Crash auf 1, Hi-Hat halbiert.
+- **Grooves aus dem Netz**: einen Link der musicca.com-Drum-Machine kopieren und Strg+V drücken, oder
+  Drum-JSON-Dateien (OneMotion) mit *JSON-Import …* einlesen; daraus wird jeweils ein neuer Song.
 
 ### Gegen Knackser und Aussetzer
 

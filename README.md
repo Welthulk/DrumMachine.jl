@@ -86,6 +86,8 @@ form, fills and track effects are in `songs/` (*Eigenen Song laden*).
   another pattern or song (Ctrl+C, Ctrl+V), double it to two bars, shift it by one step, clear it.
   *Neu: …* adds a variation as a new pattern: ghost notes, extra bass drum, open hi-hat at the end,
   crash on 1, half the hi-hat.
+- **Grooves from the web**: copy a link of the musicca.com drum machine and press Ctrl+V, or import
+  Drum-JSON files (OneMotion) with *JSON-Import …*; each becomes a new song.
 
 ### Against crackles and dropouts
 

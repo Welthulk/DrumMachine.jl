@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 (2026-12-19)
+
+- Added import of musicca.com drum machine links: copy the link, press Ctrl+V, and the groove becomes a new song.
+- Fixed the kit menu and the MIDI menus opening upwards with a short list when many kits are installed. They now open downwards.
+
 ## 1.6.1 (2026-12-18)
 
 - Fixed the online documentation, which was not built for 1.6.0.

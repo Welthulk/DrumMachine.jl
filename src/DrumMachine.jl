@@ -36,6 +36,7 @@ include("engine.jl")
 include("midifile.jl")
 include("gcpause.jl")
 include("drumjson.jl")
+include("musicca.jl")
 include("gui.jl")
 include("setlist.jl")
 include("docs_view.jl")
@@ -50,7 +51,7 @@ export Song, Pattern, TrackParams, Kit, Engine,
        preset, PRESET_NAMES, pattern_from_rows, row_string, parse_chain,
        save_song, load_song, load_kit, synth_kit, available_kits, kit_entries, get_kit,
        render_song, export_wav, export_midi, ascii_filename, song_seconds,
-       make_fill, FILL_STYLES, import_drum_json,
+       make_fill, FILL_STYLES, import_drum_json, import_musicca,
        Wave, load_wave, save_wave
 
 end

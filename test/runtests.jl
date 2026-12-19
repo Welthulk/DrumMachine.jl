@@ -1268,6 +1268,17 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             @test basename.(first.(res)) == ["drum_json_example.toml", "drum_json_example 2.toml"]
             @test load_song(res[2][1]).chain == [1, 2]
         end
+        # musicca links: current format with swing (triplets, 4th 16th dropped), second sound, muted row; old format
+        s, notes = import_musicca("https://www.musicca.com/drum-machine#data=120-y-44-a-3-5abcdefghijklmnop6em7ai-5t")
+        @test s.bpm == 120 && s.steps_per_beat == 3 && s.patterns[1].steps == 12 && length(notes) == 1
+        @test row_string(s.patterns[1], D.track_index("Snare")) == "...x.....x.." && s.tracks[D.track_index("Ride")].mute
+        m = import_musicca("musicca.com/drum-machine#data=90-n-44-a--5acegikmo6em7ai-5sb")[1].patterns[1]   # s = step 3, b = 12
+        @test row_string(m, D.track_index("HiHat")) == "x...x.x.x.x.x.x." &&      # main + second sound on step 3: nothing
+              row_string(m, D.track_index("HHOpen")) == "...........x...."
+        o = import_musicca("https://www.musicca.com/drum-machine?data=%220.4.1-6.0.1-4.4.2-t.3-tmp.95-s.0%22")[1]
+        @test o.bpm == 95 && o.patterns[1].steps == 12 && row_string(o.patterns[1], D.track_index("HHOpen")) == "....x......."
+        @test import_musicca("musicca.com/drum-machine#data=150-n-68-a--7ag-")[1].bpm == 50    # 6/8: dotted quarter
+        @test !D.is_musicca_link("https://www.musicca.com/drum-machine") && !D.is_musicca_link("#data=90-n-44-a--")
     end
 
     @testset "Beispiel-Songs" begin
