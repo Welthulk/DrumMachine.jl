@@ -41,6 +41,7 @@ add_translations!(Dict{String,String}(
     "{1} fertig: {2}" => "{1} ready: {2}",
     "{1} wird geladen: {2} % ({3} von {4} MB)" => "Downloading {1}: {2} % ({3} of {4} MB)",
     "{1} wird entpackt …" => "Extracting {1} …",
+    "{1} lässt sich nicht entpacken: {2}" => "{1} cannot be extracted: {2}",
     "Weitere Kits: im Kit-Menü einen Eintrag „(laden, …)“ wählen, er wird dann heruntergeladen." =>
         "More kits: choose an entry \"(download, …)\" in the kit menu to download it.",
     "Kein Samples/oh unter {1} gefunden" => "No Samples/oh found below {1}",

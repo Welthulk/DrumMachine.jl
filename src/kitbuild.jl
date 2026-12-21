@@ -52,16 +52,18 @@ end
     build_kit(dest, name, sources; header, license, choke, log = println)
 
 `sources`: vector `track_id => loaders`, each loader is a function `() -> (y::Matrix, fs)`
-`post`: optional processing of each prepared recording (stereo matrix at 44.1 kHz, peak ≤ 0.95).
 (one recording, stereo or mono). Writes `dest/<track>/<layer>-<rr>.wav`, `kit.toml`, `LICENSE.txt`.
+`post`: optional processing of each prepared recording (stereo matrix at 44.1 kHz, peak ≤ 0.95).
+`progress(:build, f)` is called with the share `f` (0…1) of the instruments done.
 The kit is built in a temporary folder next to `dest` and moved into place at the end, so an
 interrupted build never leaves a half-finished kit behind.
 """
 function build_kit(dest, name, sources; header::AbstractString, license::AbstractString,
-                   choke = ("HiHat", "HHOpen", "HHPedal"), post = nothing, log = println)
+                   choke = ("HiHat", "HHOpen", "HHPedal"), post = nothing, log = println,
+                   progress = no_progress)
     tmp = build_tmp(dest)
     try
-        build_kit_files(tmp, name, sources; header, license, choke, post, log)
+        build_kit_files(tmp, name, sources; header, license, choke, post, log, progress)
     catch
         rm(tmp; recursive = true, force = true)       # no half-built folder left behind
         rethrow()
@@ -69,9 +71,10 @@ function build_kit(dest, name, sources; header::AbstractString, license::Abstrac
     finish_build(tmp, dest, name; log)
 end
 
-function build_kit_files(tmp, name, sources; header, license, choke, post, log)
+function build_kit_files(tmp, name, sources; header, license, choke, post, log, progress = no_progress)
     refs = Dict{String,Float64}()
     for (k, (id, loaders)) in enumerate(sources)
+        progress(:build, (k - 1) / length(sources))
         log(L("{1}: Instrument {2}/{3} ({4})", name, k, length(sources), id))
         stats = map(loaders) do ld
             y, fs = ld()
@@ -102,6 +105,7 @@ function build_kit_files(tmp, name, sources; header, license, choke, post, log)
     end
     write_kit_toml(tmp, name, header, [(id, 0.0, refs[id], id in choke) for (id, _) in sources])
     write(joinpath(tmp, "LICENSE.txt"), license)
+    progress(:build, 1.0)
 end
 
 """
@@ -148,20 +152,28 @@ function build_tmp(dest)
     return tmp
 end
 
-"Downloads `url` to `file` (skipped if present), reporting progress about every 5 %."
-function fetch_file(url, file, label; log = println)
+"No-op progress callback of the build functions: `progress(phase, f)`, see `KIT_PHASES`."
+no_progress(phase, f) = nothing
+
+"""
+Downloads `url` to `file` (skipped if present). `log` gets a line about every 5 %,
+`progress(:download, f)` the share loaded (0…1) at every full percent.
+"""
+function fetch_file(url, file, label; log = println, progress = no_progress)
     isfile(file) && return file
     mkpath(dirname(file))
     part = file * ".part"
-    last = Ref(-1)
-    progress(total, now) = begin
+    last = Ref(-1); lastp = Ref(-1)
+    report(total, now) = begin
         total > 0 || return
         p = floor(Int, 100 * now / total)
+        p > lastp[] && (lastp[] = p; progress(:download, now / total))
         p >= last[] + 5 || return
         last[] = p
         log(L("{1} wird geladen: {2} % ({3} von {4} MB)", label, p, now ÷ 1_000_000, total ÷ 1_000_000))
     end
-    Downloads.download(url, part; progress)
+    progress(:download, 0.0)
+    Downloads.download(url, part; progress = report)
     mv(part, file; force = true)
     return file
 end
@@ -171,6 +183,8 @@ Extracts `archive` (zip, rar, tar) into `dir` (only `patterns` if given) with bs
 LibArchive_jll. bsdtar writes into a hidden temporary folder in `dir`; only after it succeeded are
 the files moved into place (merged with folders already there), so an interrupted or failed
 extraction never leaves half-written files that a later build would take as complete.
+`patterns` may be file paths of this system: they are turned into archive paths (`archive_path`).
+A failure is reported with the first line bsdtar printed, not with the whole command.
 """
 function extract(archive, dir, patterns = String[])
     mkpath(dir)
@@ -178,13 +192,25 @@ function extract(archive, dir, patterns = String[])
     rm(tmp; recursive = true, force = true)            # leftover of an interrupted extraction
     mkpath(tmp)
     try
-        Base.run(`$(bsdtar()) -xf $archive -C $tmp $patterns`)
+        err = IOBuffer()
+        cmd = `$(bsdtar()) -xf $archive -C $tmp $(archive_path.(patterns))`
+        if !success(pipeline(cmd; stdout = devnull, stderr = err))
+            lines = filter(!isempty, strip.(split(String(take!(err)), '\n')))
+            error(L("{1} lässt sich nicht entpacken: {2}", basename(archive),
+                    isempty(lines) ? "bsdtar" : first(lines)))
+        end
         merge_into!(tmp, dir)
     finally
         rm(tmp; recursive = true, force = true)
     end
     return dir
 end
+
+"""
+Path as archives store it: always with `/`. Windows paths come with `\\`, which bsdtar reads as
+an escape character in a pattern, so it finds none of the files (kit builds failed on Windows).
+"""
+archive_path(p::AbstractString) = replace(p, '\\' => '/')
 
 "Moves the contents of folder `src` into `dst`; folders present in both are merged."
 function merge_into!(src, dst)
@@ -220,12 +246,14 @@ const CROCELL_MAP = [
 Downloads (561 MB) and builds the CrocellKit. `src`: an already extracted `CrocellKit_Stereo_MIX`
 folder (skips the download).
 """
-function build_crocell(; src = nothing, dest = joinpath(user_kit_dir(), "CrocellKit"), log = println)
+function build_crocell(; src = nothing, dest = joinpath(user_kit_dir(), "CrocellKit"), log = println,
+                       progress = no_progress)
     if src === nothing
         cache = cache_dir()
         src = joinpath(cache, "CrocellKit_Stereo_MIX")
         if !all(i -> isdir(joinpath(src, i, "samples")), (i for (_, is) in CROCELL_MAP for i in is))
-            rar = fetch_file(CROCELL_URL, joinpath(cache, "CrocellKit_Stereo_MIX.rar"), "CrocellKit"; log)
+            rar = fetch_file(CROCELL_URL, joinpath(cache, "CrocellKit_Stereo_MIX.rar"), "CrocellKit"; log, progress)
+            progress(:extract, 0.0)
             log(L("{1} wird entpackt …", "CrocellKit"))
             rm(src; recursive = true, force = true)    # incomplete: extract anew (moved in as a whole)
             extract(rar, cache)
@@ -237,7 +265,7 @@ function build_crocell(; src = nothing, dest = joinpath(user_kit_dir(), "Crocell
                  if endswith(lowercase(f), ".wav")]
         id => [loader(f) for f in files]
     end
-    build_kit(dest, "CrocellKit", sources; log,
+    build_kit(dest, "CrocellKit", sources; log, progress,
         header = "# Built by DrumMachine.jl (build_crocell) – CrocellKit (DrumGizmo), stereo mix by Henry Järvinen",   # i18n-ok: name
         license = """
         CrocellKit (DrumGizmo) – stereo mix
@@ -317,12 +345,14 @@ end
 
 Downloads (1.2 GB) and builds the Virtuosity Drums jazz kit. `src`: an already extracted folder.
 """
-function build_virtuosity(; src = nothing, dest = joinpath(user_kit_dir(), "VirtuosityDrums"), log = println)
+function build_virtuosity(; src = nothing, dest = joinpath(user_kit_dir(), "VirtuosityDrums"), log = println,
+                          progress = no_progress)
     if src === nothing
         cache = cache_dir()
         src = joinpath(cache, "VirtuosityDrums")
         if !all(m -> isdir(joinpath(src, "Samples", m)), VIRTUOSITY_MICS)
-            zip = fetch_file(VIRTUOSITY_URL, joinpath(cache, basename(VIRTUOSITY_URL)), "VirtuosityDrums"; log)
+            zip = fetch_file(VIRTUOSITY_URL, joinpath(cache, basename(VIRTUOSITY_URL)), "VirtuosityDrums"; log, progress)
+            progress(:extract, 0.0)
             log(L("{1} wird entpackt …", "VirtuosityDrums"))
             rm(src; recursive = true, force = true)    # incomplete: extract anew (moved in as a whole)
             extract(zip, src, ["Samples/$m/*" for m in VIRTUOSITY_MICS])
@@ -336,7 +366,7 @@ function build_virtuosity(; src = nothing, dest = joinpath(user_kit_dir(), "Virt
         isempty(stems) && error(L("Keine Dateien für {1}/{2}", inst, art))
         id => [() -> mix_mics(sdir, inst, s) for s in stems]
     end
-    build_kit(dest, "VirtuosityDrums", sources; log,
+    build_kit(dest, "VirtuosityDrums", sources; log, progress,
         header = "# Built by DrumMachine.jl (build_virtuosity) – Virtuosity Drums (Versilian Studios / Karoryfer), CC0",
         license = """
         Virtuosity Drums – Contemporary Jazz Drum Kit
@@ -454,12 +484,14 @@ end
 
 Downloads (about 20 MB) and installs one of the `AVL_KITS`. `src`: already extracted SFZ folder.
 """
-function build_avl(spec; src = nothing, dest = joinpath(user_kit_dir(), spec.name), log = println)
+function build_avl(spec; src = nothing, dest = joinpath(user_kit_dir(), spec.name), log = println,
+                   progress = no_progress)
     if src === nothing
         cache = cache_dir()
         src = joinpath(cache, replace(spec.zip, r"\.zip$" => ""))
         if !isdir(src)                                 # the folder is moved in only when complete
-            zip = fetch_file(AVL_BASE * spec.zip, joinpath(cache, spec.zip), spec.name; log)
+            zip = fetch_file(AVL_BASE * spec.zip, joinpath(cache, spec.zip), spec.name; log, progress)
+            progress(:extract, 0.0)
             log(L("{1} wird entpackt …", spec.name))
             extract(zip, cache)
         end
@@ -467,6 +499,7 @@ function build_avl(spec; src = nothing, dest = joinpath(user_kit_dir(), spec.nam
     sfz = only(f for f in readdir(src; join = true) if endswith(lowercase(f), ".sfz"))
     pans = sfz_pans(sfz)
     tmp = build_tmp(dest)
+    progress(:build, 0.0)
     try
         build_avl_files(tmp, spec, src, pans)
     catch
@@ -741,7 +774,8 @@ Downloads one of the `DG_KITS`, extracts only the instruments needed and mixes t
 `src`: an already extracted kit folder (the one containing the drumkit XML). A downloaded archive
 larger than 1 GB is deleted after a successful build.
 """
-function build_drumgizmo(spec; src = nothing, dest = joinpath(user_kit_dir(), spec.name), log = println)
+function build_drumgizmo(spec; src = nothing, dest = joinpath(user_kit_dir(), spec.name), log = println,
+                         progress = no_progress)
     vs = dg_variants(spec)
     length(vs) == 1 || (dest = user_kit_dir())             # several mixes: one folder per variant
     given = src !== nothing
@@ -750,7 +784,8 @@ function build_drumgizmo(spec; src = nothing, dest = joinpath(user_kit_dir(), sp
     archive = joinpath(cache, basename(spec.url))
     function unpack(patterns)
         given && error(L("Dateien fehlen in {1}", src))
-        fetch_file(spec.url, archive, spec.name; log)
+        fetch_file(spec.url, archive, spec.name; log, progress)
+        progress(:extract, 0.0)
         log(L("{1} wird entpackt …", spec.name))
         extract(archive, cache, patterns)
     end
@@ -772,10 +807,12 @@ function build_drumgizmo(spec; src = nothing, dest = joinpath(user_kit_dir(), sp
     wavs = unique(f for (_, rs) in recs for afs in rs for (_, f, _) in afs)
     missing_wavs = filter(!isfile, wavs)
     isempty(missing_wavs) || unpack(relpath.(missing_wavs, cache))
-    for v in vs
+    for (n, v) in enumerate(vs)
         sources = [id => Function[() -> dg_mix(afs, v.mix; polarity = spec.polarity) for afs in rs]
                    for (id, rs) in recs]
+        vprogress(ph, f) = progress(ph, (n - 1 + f) / length(vs))      # several mixes share the bar
         build_kit(length(vs) == 1 ? dest : joinpath(dest, v.name), v.name, sources; log, post = v.post,
+            progress = vprogress,
             header = "# Built by DrumMachine.jl (build_drumgizmo) – $(v.name) (DrumGizmo), stereo mix by DrumMachine.jl",
             license = """
             $(spec.credit)$(isempty(v.desc) ? "" : "\nThis variant: " * v.desc * "\n")
@@ -842,6 +879,37 @@ menu. The setting `auto_kits = true` switches it on; the environment variable
 `DRUMMACHINE_NO_KIT_DOWNLOAD` keeps it off regardless of the setting.
 """
 auto_kits_enabled() = !haskey(ENV, "DRUMMACHINE_NO_KIT_DOWNLOAD") && get(load_settings(), "auto_kits", false) === true
+
+"""
+Share of the whole job each phase of a kit build takes in the progress bar: `(start, width)`.
+The build functions report `progress(phase, f)` with `f` = 0…1 inside the phase. Unpacking has no
+measure of its own and stays at the start of its share.
+"""
+const KIT_PHASES = (download = (0.0, 0.5), extract = (0.5, 0.1), build = (0.6, 0.4))
+
+"""
+State of the kit builds of this process, read by the kit window: kit name => (`state`, `frac`,
+`msg`). `state` is `:running`, `:done` or `:failed`, `frac` the share done (0…1), `msg` the last
+message. A kit that was never built in this process has no entry.
+"""
+const KIT_PROGRESS = Dict{String,@NamedTuple{state::Symbol, frac::Float64, msg::String}}()
+const KIT_PROGRESS_LOCK = ReentrantLock()
+
+"State of the build of kit `name` in this process (see `KIT_PROGRESS`), or `nothing`."
+kit_progress(name::AbstractString) = lock(() -> get(KIT_PROGRESS, name, nothing), KIT_PROGRESS_LOCK)
+
+"Updates the build state of kit `name`; fields not given keep their value."
+function kit_progress!(name::AbstractString; state = nothing, frac = nothing, msg = nothing)
+    lock(KIT_PROGRESS_LOCK) do
+        old = get(KIT_PROGRESS, name, (state = :running, frac = 0.0, msg = ""))
+        KIT_PROGRESS[name] = (state = something(state, old.state),
+                              frac = clamp(Float64(something(frac, old.frac)), 0.0, 1.0),
+                              msg = String(something(msg, old.msg)))
+    end
+end
+
+"Position in the progress bar (0…1) for share `f` of `phase` (see `KIT_PHASES`)."
+phase_frac(phase::Symbol, f::Real) = (p = KIT_PHASES[phase]; p[1] + p[2] * clamp(f, 0, 1))
 
 "Kits being built right now in this process (so a kit is never built twice at the same time)."
 const KITS_BUILDING = Set{String}()
@@ -915,22 +983,28 @@ running process builds the kit.
 kit_lock(f, name::AbstractString) = with_pidlock(f, joinpath(cache_dir(), name * ".lock"))
 
 """
-Builds one downloadable kit (in the calling task); false if it is already being built (in this
-or another process). `done(name)` is called after the attempt, also after an error, so the kit
-menu can be refreshed.
+Builds one downloadable kit (in the calling task), also if it is installed already (rebuild);
+false if it is already being built (in this or another process). `post(msg)` gets the messages.
+State and share done are kept in `KIT_PROGRESS` for the kit window. `done(name)` is called after
+the attempt, also after an error, so the kit menu can be refreshed.
 """
 function fetch_kit(kit, post::Function, done::Function)
     name, size, build, _ = kit
     lock(() -> name in KITS_BUILDING ? false : (push!(KITS_BUILDING, name); true), KITS_BUILDING_LOCK) || return false
+    say(msg) = (kit_progress!(name; msg); post(msg))
+    kit_progress!(name; state = :running, frac = 0.0, msg = "")
     ran = true
     try
         ran = kit_lock(name) do
-            post(L("Kit {1} wird geladen ({2}, läuft im Hintergrund) …", name, size))
-            build(; log = post)
+            say(L("Kit {1} wird geladen ({2}, läuft im Hintergrund) …", name, size))
+            build(; log = say, progress = (ph, f) -> kit_progress!(name; frac = phase_frac(ph, f)))
         end
-        ran || post(L("Kit {1} wird schon von einem anderen DrumMachine-Prozess geladen.", name))
+        ran ? kit_progress!(name; state = :done, frac = 1.0) :
+              (say(L("Kit {1} wird schon von einem anderen DrumMachine-Prozess geladen.", name));
+               kit_progress!(name; state = :failed))
     catch e
-        post(L("Kit {1} konnte nicht geladen werden: {2}", name, sprint(showerror, e)))
+        say(L("Kit {1} konnte nicht geladen werden: {2}", name, sprint(showerror, e)))
+        kit_progress!(name; state = :failed)
         @warn L("Kit {1} konnte nicht geladen werden", name) exception = e
     finally
         lock(() -> delete!(KITS_BUILDING, name), KITS_BUILDING_LOCK)

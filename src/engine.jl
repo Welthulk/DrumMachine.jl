@@ -842,14 +842,73 @@ function stream_latency(stream, fallback::Real)
     return Float64(fallback)
 end
 
-"""
-    start_audio!(eng; device = nothing, latency = audio_latency())
+"Audio output chosen in the settings (`audio_device`, a device name); \"\" = the system's default."
+audio_device_setting() = (v = get(load_settings(), "audio_device", ""); v isa AbstractString ? String(v) : "")
 
-Opens the audio device and starts the audio thread. `latency` (seconds) is the buffer to the
+"Name of the audio output open right now (\"\" while none is open)."
+const AUDIO_OPEN = Ref("")
+
+"""
+    audio_outputs() -> Vector{String}
+
+Names of the stereo outputs of the host API of the default output (MME on Windows, ALSA on
+Linux), so a device is listed once and not again for every other host API. Empty if PortAudio
+finds no output. The list is the one PortAudio read at its start or at the last
+`restart_audio!(eng; rescan = true)`.
+"""
+function audio_outputs()
+    try
+        devs = [d for d in PortAudio.devices() if d.output_bounds.max_channels >= 2]
+        di = PortAudio.get_default_output_index()
+        di < 0 && return unique(d.name for d in devs)
+        api = PortAudio.get_device(di).host_api
+        return unique(d.name for d in devs if d.host_api == api)
+    catch e
+        @debug "no audio device list" exception = e
+        return String[]
+    end
+end
+
+"Output device `name` of the default host API (see `audio_outputs`), or `nothing`."
+function audio_output(name::AbstractString)
+    isempty(name) && return nothing
+    di = PortAudio.get_default_output_index()
+    api = di < 0 ? nothing : PortAudio.get_device(di).host_api
+    devs = [d for d in PortAudio.devices() if d.name == name && d.output_bounds.max_channels >= 2]
+    k = findfirst(d -> api === nothing || d.host_api == api, devs)
+    return k === nothing ? (isempty(devs) ? nothing : devs[1]) : devs[k]
+end
+
+"""
+    restart_audio!(eng; rescan = false) -> eng
+
+Closes the audio output and opens it again with the device of the settings (`audio_device`).
+`rescan = true` lets PortAudio read the devices anew first, so a device plugged in meanwhile
+appears, and "Standard" follows a default changed in the system (Windows: headphones plugged in).
+"""
+function restart_audio!(eng::Engine; rescan::Bool = false)
+    stop_audio!(eng)
+    if rescan
+        try
+            PortAudio.terminate(); PortAudio.initialize()
+            logev("audio devices read again"; outputs = length(audio_outputs()))
+        catch e
+            @warn L("Audio-Geräte lassen sich nicht neu einlesen") exception = e
+        end
+    end
+    return start_audio!(eng)
+end
+
+"""
+    start_audio!(eng; device = audio_device_setting(), latency = audio_latency())
+
+Opens the audio device and starts the audio thread. `device`: name of an output (see
+`audio_outputs`), `""` or `nothing` for the system's default; a device that is not found is
+reported and the default is used. `latency` (seconds) is the buffer to the
 sound card: it is the delay of play/stop and metronome start, but too small a buffer lets garbage
 collection pauses (Julia briefly halts all threads) cause dropouts.
 """
-function start_audio!(eng::Engine; device = nothing, latency::Real = audio_latency())
+function start_audio!(eng::Engine; device = audio_device_setting(), latency::Real = audio_latency())
     eng.running && return eng
     if Threads.nthreads() < 2
         @warn L("Julia läuft mit nur einem Thread – Audio kann stottern. Starte mit `julia -t auto`.")
@@ -868,14 +927,20 @@ function start_audio!(eng::Engine; device = nothing, latency::Real = audio_laten
         render!(warm, wbuf)
     end
     kw = (samplerate = SR, latency = latency, frames_per_buffer = BLOCK)
-    stream = device === nothing ? PortAudio.PortAudioStream(0, 2; kw...) :
-                                  PortAudio.PortAudioStream(device, 0, 2; kw...)
+    dev = device === nothing || isempty(device) ? nothing : audio_output(device)
+    if device !== nothing && !isempty(device) && dev === nothing
+        @warn L("Audio-Ausgang „{1}“ nicht gefunden, nehme den Standard.", device)
+        logev("audio device not found"; device)
+    end
+    stream = dev === nothing ? PortAudio.PortAudioStream(0, 2; kw...) :
+                               PortAudio.PortAudioStream(dev, 0, 2; kw...)
+    AUDIO_OPEN[] = dev === nothing ? "" : dev.name
     eng.running = true
     eng.clock.latency = stream_latency(stream, latency)    # what the sound card reports
     eng.metro.latency = eng.clock.latency                # metronome display delay: the same
     eng.player.mlat = 1000 * hit_delay(eng.clock.latency, 0)   # player MIDI: rendering to hearing, ms
     eng.seqout.mlat = eng.player.mlat
-    logev("audio started"; device = something(device, "default"), latency_set = latency,
+    logev("audio started"; device = dev === nothing ? "default" : dev.name * " (" * dev.host_api * ")", latency_set = latency,
           latency_reported = round(eng.clock.latency; digits = 4), block = BLOCK, rate = SR)
     sink = direct_sink(stream, BLOCK)
     eng.task = Threads.@spawn begin
@@ -906,6 +971,7 @@ function start_audio!(eng::Engine; device = nothing, latency::Real = audio_laten
             rt_thread == 0 || set_thread_sched!(rt_thread, 0)
             eng.rt[] = 0
             close(stream)
+            AUDIO_OPEN[] = ""
             # also after an error: show the transport stopped and let start_audio! open it again
             eng.running = false
             lock(eng.lock) do

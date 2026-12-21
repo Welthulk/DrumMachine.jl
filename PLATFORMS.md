@@ -31,7 +31,11 @@ below). Reports from Windows and macOS, issues and pull requests are welcome.
 **Known gaps on Windows and macOS:**
 
 - Windows: no file dialogs (only zenity/kdialog are supported); `start_drum.sh` needs Git Bash
-  or WSL.
+  or WSL. *Info* → *Desktop-Symbol anlegen* creates a shortcut on the desktop and in the start menu.
+- Windows: the MIDI output "Microsoft GS Wavetable Synth" is a software synthesizer of Windows. It
+  always plays through the Windows default device, while DrumMachine plays through the output
+  chosen under *Audio …*. After plugging in headphones or a mixer, *Neu suchen* there opens the
+  new default device.
 - macOS: zenity is available via Homebrew; OpenGL is deprecated there but still
   available. The GC pause ends below 1 GB of free memory, which macOS often reports even when
   enough RAM is available.

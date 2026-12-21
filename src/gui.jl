@@ -420,8 +420,27 @@ function show_info()
         Label(f[1, 1], info_text(); font = "DejaVu Sans Mono", fontsize = 13, justification = :left,
               halign = :left, valign = :top, color = C_TEXT, padding = (22, 22, 20, 20),
               tellwidth = false, tellheight = false)
-        gh = Button(f[2, 1], label = "GitHub ↗", halign = :left, tellwidth = false)
+        row = f[2, 1] = GridLayout(tellwidth = false, halign = :left)
+        gh = Button(row[1, 1], label = "GitHub ↗")
         on(_ -> open_url(REPO_URL), gh.clicks)
+        upd = Button(row[1, 2], label = L("Update"))
+        icon = Button(row[1, 3], label = L("Desktop-Symbol anlegen"))
+        msg = Label(row[1, 4], "", color = C_TEXT2, halign = :left, justification = :left,
+                    word_wrap = true, width = 420)
+        busy = Ref(false)
+        on(upd.clicks) do _
+            busy[] && return
+            busy[] = true
+            msg.text[] = L("Suche Update … (kann einige Minuten dauern)")
+            @async try
+                msg.text[] = update_package()
+            catch e
+                msg.text[] = L("Update fehlgeschlagen: {1}", sprint(showerror, e))
+            finally
+                busy[] = false
+            end
+        end
+        on(_ -> (msg.text[] = create_desktop_icon()), icon.clicks)
         f
     end
     screen = display(GLMakie.Screen(; title = L("DrumMachine – Info")), fig)
@@ -859,7 +878,7 @@ end
 
 """
 Ends the program (button *STOPP*): closes the WAV editor and the setup editor without asking about
-unsaved edits, drops a running recording and closes the recording and calibration windows, then
+unsaved edits, drops a running recording and closes the recording, calibration and kit windows, then
 the main window. `run` then closes player and metronome, saves the session (with the song from
 before a recording or calibration), stops audio and MIDI and returns, and the program ends.
 """
@@ -868,7 +887,7 @@ function quit_app!(session)
     rw = session.rec_win[]
     session.rec_win[] = nothing                  # its closed! callback would load the take and show the result
     session.rec_take[] = nothing
-    for w in (wave === nothing ? nothing : wave[1], session.setup_win[], rw, session.cal_win[])
+    for w in (wave === nothing ? nothing : wave[1], session.setup_win[], rw, session.cal_win[], session.kits_win[], session.audio_win[])
         w !== nothing && isopen(w) && close(w)
     end
     s = session.screen[]
@@ -909,6 +928,8 @@ editor window and the rebuild callback set by `run`.
 """
 new_session() = (last_export = Ref(""), wave_win = Ref{Any}(nothing), rebuild = Ref{Any}(nothing),
                  metro_win = Ref{Any}(nothing), player_win = Ref{Any}(nothing), setup_win = Ref{Any}(nothing), screen = Ref{Any}(nothing),
+                 kits_win = Ref{Any}(nothing),            # kit window (download and build)
+                 audio_win = Ref{Any}(nothing),           # audio window (sound card output)
                  kitmsg = Channel{String}(64),            # messages of the background kit download
                  kits_changed = Threads.Atomic{Bool}(false),
                  edit_path = Ref(""), edit_name = Ref(""),  # edit mode ("Bearbeiten"): file and its song name
@@ -1071,11 +1092,11 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     Label(top[1, 3], L("Einzähler"), halign = :right, color = C_TEXT2)
     ci_toggle = Toggle(top[1, 4], active = false)
     Label(top[1, 5], "BPM", halign = :right, color = C_TEXT2)
-    bpm_sl = Slider(top[1, 6], range = 30:1:400, startvalue = round(Int, song.bpm), width = 160)
+    bpm_sl = Slider(top[1, 6], range = 30:1:400, startvalue = round(Int, song.bpm), width = 138)
     bpm_tb = Textbox(top[1, 7], stored_string = string(round(Int, song.bpm)), width = 50,
                      validator = valid_bpm, reset_on_defocus = false)
     Label(top[1, 8], "Swing", halign = :right, color = C_TEXT2)
-    sw_sl = Slider(top[1, 9], range = 50:1:80, startvalue = round(Int, 100song.swing), width = 110)
+    sw_sl = Slider(top[1, 9], range = 50:1:80, startvalue = round(Int, 100song.swing), width = 80)
     sw_lab = Label(top[1, 10], "", width = 40, font = :bold)
     sw_opts = Ls(first.(SWING_OPTS))                # displayed options, mapped back by index
     sw_menu = Menu(top[1, 11], options = sw_opts, width = 95)
@@ -1084,22 +1105,24 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     gc_menu = Menu(top[1, 13], options = gc_opts, width = 80,
                    default = gc_opts[something(findfirst(==(GCPAUSE.minutes), GC_PAUSE_OPTS), 1)])
 
+    audiobtn = Button(top[1, 14], label = "Audio …", width = 70)
     top2 = tbox[2, 1] = GridLayout(halign = :left)
     Label(top2[1, 1], L("Raster"), halign = :right, color = C_TEXT2)
     raster_opts = Ls(first.(RASTER_OPTS))
     raster_menu = Menu(top2[1, 2], options = raster_opts, width = 225)
     Label(top2[1, 3], "Kit", halign = :right, color = C_TEXT2)
     kit_menu = Menu(top2[1, 4], options = kit_options(), default = kitnames[kitidx], width = 150, direction = :down)
-    Label(top2[1, 5], "Gain", halign = :right, color = C_TEXT2)
-    kg_sl = Slider(top2[1, 6], range = 0:0.01:2, startvalue = eng.kitgain, width = 80)
-    Label(top2[1, 7], "FX", halign = :right, color = C_TEXT2)
-    fx_menu = Menu(top2[1, 8], options = FX_NAMES, default = song.fx, width = 90)
-    Label(top2[1, 9], L("Anteil"), halign = :right, color = C_TEXT2)
-    fx_sl = Slider(top2[1, 10], range = 0:0.01:1, startvalue = song.fxmix, width = 80)
-    Label(top2[1, 11], "Master", halign = :right, color = C_TEXT2)
-    mst_sl = Slider(top2[1, 12], range = 0:0.01:1.5, startvalue = song.master, width = 80)
-    Label(top2[1, 13], "Human", halign = :right, color = C_TEXT2)
-    hum_sl = Slider(top2[1, 14], range = 0:5:round(Int, 100HUMAN_MAX), startvalue = round(Int, 100song.human), width = 80)
+    kitsbtn = Button(top2[1, 5], label = L("Kits …"), width = 58)
+    Label(top2[1, 6], "Gain", halign = :right, color = C_TEXT2)
+    kg_sl = Slider(top2[1, 7], range = 0:0.01:2, startvalue = eng.kitgain, width = 66)
+    Label(top2[1, 8], "FX", halign = :right, color = C_TEXT2)
+    fx_menu = Menu(top2[1, 9], options = FX_NAMES, default = song.fx, width = 90)
+    Label(top2[1, 10], L("Anteil"), halign = :right, color = C_TEXT2)
+    fx_sl = Slider(top2[1, 11], range = 0:0.01:1, startvalue = song.fxmix, width = 66)
+    Label(top2[1, 12], "Master", halign = :right, color = C_TEXT2)
+    mst_sl = Slider(top2[1, 13], range = 0:0.01:1.5, startvalue = song.master, width = 66)
+    Label(top2[1, 14], "Human", halign = :right, color = C_TEXT2)
+    hum_sl = Slider(top2[1, 15], range = 0:5:round(Int, 100HUMAN_MAX), startvalue = round(Int, 100song.human), width = 66)
     top3 = tbox[3, 1] = GridLayout(halign = :left)
     recbtn = Button(top3[1, 1], label = L("● Aufnahme"), width = 150, buttoncolor = session.rec[] ? C_MUTE : C_BTN)
     calbtn = Button(top3[1, 2], label = L("Einmessen"), width = 165, buttoncolor = session.cal[] ? C_MUTE : C_BTN)
@@ -1390,6 +1413,24 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         else
             session.setup_win[] = show_setlist_editor_last()
             status[] = L("Setup-Editor geöffnet: Songs zusammenstellen, speichern, dann im Player spielen.")
+        end
+    end
+    on(audiobtn.clicks) do _
+        audio || (status[] = L("Ohne Audio gestartet."); return)
+        win = session.audio_win[]
+        if win !== nothing && isopen(win)
+            raise_window!(win)
+        else
+            session.audio_win[] = show_audio(eng)
+        end
+    end
+    on(kitsbtn.clicks) do _
+        win = session.kits_win[]
+        if win !== nothing && isopen(win)
+            raise_window!(win)
+        else
+            session.kits_win[] = show_kits(name -> fetch_kit!(name, kit_post(session), _ -> (session.kits_changed[] = true)))
+            status[] = L("Kit-Fenster geöffnet: Kits einzeln laden und bauen, mit Fortschritt.")
         end
     end
     on(metbtn.clicks) do _
@@ -1807,9 +1848,11 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         session.midi_out_err[] = 0
         return ok
     end
-    out_msg(name) = eng.seqout.notes ?
+    gs_hint(name) = occursin(r"wavetable|microsoft"i, name) ?
+        "  " * L("Hinweis: „{1}“ ist ein Klangerzeuger von Windows und klingt über das Standardgerät von Windows, nicht über den Audio-Ausgang von DrumMachine.", name) : ""
+    out_msg(name) = (eng.seqout.notes ?
         L("MIDI-Ausgang: {1}. Play schickt Pattern und Song an dieses Gerät, der Kit-Klang schweigt. Klick des Moduls: Sync Mode EXTERNAL, Clock Source USB MIDI.", name) :
-        L("MIDI-Ausgang: {1}, nur Clock. Das Pattern spielt der Kit-Klang, das Modul bekommt nur das Tempo für seinen Klick (Sync Mode EXTERNAL, Clock Source USB MIDI).", name)
+        L("MIDI-Ausgang: {1}, nur Clock. Das Pattern spielt der Kit-Klang, das Modul bekommt nur das Tempo für seinen Klick (Sync Mode EXTERNAL, Clock Source USB MIDI).", name)) * gs_hint(name)
     on(out_menu.is_open) do open
         open && out_options!(out_names())
     end

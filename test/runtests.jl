@@ -589,9 +589,11 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             @test read(got) == read(blob) && !isfile(got * ".part")
             # unpacking with bsdtar from LibArchive_jll (zip made by bsdtar itself)
             zip = joinpath(dir, "t.zip")
-            cd(() -> Base.run(`$(D.bsdtar()) -a -cf $zip blob.bin`), dir)
+            mkpath(joinpath(dir, "sub")); cp(blob, joinpath(dir, "sub", "blob.bin"))
+            cd(() -> Base.run(`$(D.bsdtar()) -a -cf $zip sub/blob.bin`), dir)
             mkpath(joinpath(dir, "x")); touch(joinpath(dir, "x", "extra"))
-            @test read(joinpath(D.extract(zip, joinpath(dir, "x"), ["blob.bin"]), "blob.bin")) == read(blob)
+            # a Windows path as pattern (backslash) must still find the file (kit builds on Windows)
+            @test read(joinpath(D.extract(zip, joinpath(dir, "x"), ["sub\\blob.bin"]), "sub", "blob.bin")) == read(blob)
             @test isfile(joinpath(dir, "x", "extra"))                          # merged into the folder
             bad = joinpath(dir, "bad.zip"); write(bad, "no zip")
             @test_throws Exception D.extract(bad, joinpath(dir, "y"))
@@ -605,9 +607,14 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             withenv("XDG_CONFIG_HOME" => joinpath(dir, "cfg"), "XDG_CACHE_HOME" => joinpath(dir, "cache"),
                     "DRUMMACHINE_NO_KIT_DOWNLOAD" => nothing) do
                 calls = String[]                                                # failed build: done called, not building
-                ok = @test_logs (:warn,) match_mode = :any D.fetch_kit(("T", "1 MB", (; log) -> error("net"), true, ["T"]),
+                ok = @test_logs (:warn,) match_mode = :any D.fetch_kit(("T", "1 MB", (; log, kw...) -> error("net"), true, ["T"]),
                                                                         _ -> nothing, n -> push!(calls, n))
                 @test ok && calls == ["T"] && !D.kit_building("T")
+                @test D.kit_progress("T").state === :failed && occursin("net", D.kit_progress("T").msg)
+                row = D.kit_row_state(("T", "1 MB", nothing, true, ["T"]), Set{String}())
+                @test row[3] && occursin("net", row[4])                         # kit window: failed, with reason
+                @test D.kit_row_state(("T", "1 MB", nothing, true, ["T"]), Set(["T"]), 1.0, 2.0)[5] == D.L("Sicher? {1}", "1 MB")
+                @test D.phase_frac(:download, 0.5) == 0.25 && D.phase_frac(:build, 1) == 1.0
                 @test !D.auto_kits_enabled()                                    # default: off
                 @test length(D.on_demand_kits()) == length(D.missing_kits())   # all in the kit menu
                 D.save_setting!("auto_kits", true)
@@ -617,6 +624,16 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
                 end
             end
         end
+    end
+
+    @testset "Desktop-Symbol" begin
+        D = DrumMachine
+        e = D.desktop_entry("/opt/j ulia/julia", ["-e", "using X; X.run()"], "/i.png")
+        @test occursin("Exec=\"/opt/j ulia/julia\" -e \"using X; X.run()\"", e) && occursin("Icon=/i.png", e)
+        ico = D.ico_bytes(UInt8[1, 2, 3], 256)
+        @test ico[1:6] == [0, 0, 1, 0, 1, 0] && ico[7] == 0 && ico[end-2:end] == [1, 2, 3]
+        ps = D.shortcut_script(["C:\\it's\\D.lnk"], "C:\\j.exe", ["--project=C:\\a b"], "C:\\i.ico", "C:\\a b")
+        @test occursin("CreateShortcut('C:\\it''s\\D.lnk')", ps) && occursin("'\"--project=C:\\a b\"'", ps)
     end
 
     @testset "Song-Ordner" begin

@@ -74,6 +74,9 @@ Julia-Update (z. B. per juliaup) von selbst nach einem Neubau. Direkt bauen:
 `./start_drum.sh --build`; ohne Image starten: `./start_drum.sh --no-image`; nur den Setup-Player
 (für die Bühne, immer mit `--prio`): `./start_drum.sh --player`; alle Optionen: `./start_drum.sh --help`.
 
+*Info* → *Desktop-Symbol anlegen* legt ein Startsymbol auf den Desktop und ins Programmmenü (Linux
+und Windows); *Info* → *Update* aktualisiert ein installiertes Paket.
+
 58 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
 Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*. Ausgearbeitete Beispiel-Songs
 mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
@@ -143,7 +146,8 @@ Setup-Player, MIDI-Aufnahme und -Export. Dieselben Seiten gibt es online:
 Nur BlackPearl liegt im Repo. Die übrigen Kits stehen im Kit-Menü als „(laden, Größe)“ und
 werden erst geladen und gebaut, wenn man sie dort wählt (im Hintergrund, Fortschritt in der
 Statuszeile); ohne das wird nichts heruntergeladen. Schlägt ein Download fehl, bleibt das Kit für
-einen neuen Versuch im Menü. Liste der Kits mit Herkunft, Lizenzen und
+einen neuen Versuch im Menü. *Kits …* neben dem Kit-Menü zeigt alle Kits mit Fortschrittsbalken und
+einem Knopf, der sie lädt und baut oder neu baut. Liste der Kits mit Herkunft, Lizenzen und
 Größen, der Gain pro Kit, der automatische Download (`auto_kits = true`) und Kits von Hand bauen:
 [KITS.md](KITS.md) (englisch).
 
@@ -151,7 +155,7 @@ Größen, der Gain pro Kit, der automatische Download (`auto_kits = true`) und K
 
 `~/.config/DrumMachine/settings.toml` speichert die in der Kopfzeile gewählte Sprache
 (`language = "en"` oder `"de"`), `auto_kits` (siehe [KITS.md](KITS.md)), den Gain pro Kit
-(`[kit_gain]`), `audio_latency` (siehe oben), die GC-Pause in Minuten (`gc_pause`), eigene Ordner für Songs (`song_dir`) und für WAV- und MIDI-Exporte (`export_dir`, sonst der Song-Ordner; beide auch über *Song-Ordner …* und *Export-Ordner …* wählbar), `quit_confirm = true` (*STOPP* erst nach zweitem Klick), die MIDI-Aufnahme
+(`[kit_gain]`), `audio_latency` (siehe oben), den Audio-Ausgang (`audio_device`, wählbar über *Audio …*), die GC-Pause in Minuten (`gc_pause`), eigene Ordner für Songs (`song_dir`) und für WAV- und MIDI-Exporte (`export_dir`, sonst der Song-Ordner; beide auch über *Song-Ordner …* und *Export-Ordner …* wählbar), `quit_confirm = true` (*STOPP* erst nach zweitem Klick), die MIDI-Aufnahme
 (`midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms`, siehe
 [docs/midi.md](docs/midi.md), englisch), beim Setup-Player das letzte Setup, den Modus, die
 Master-Einstellungen und den MIDI-Ausgang (`[player]`), das Metronom (`[metronome]`) und die letzte

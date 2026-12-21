@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2 (2026-12-22)
+
+- Added the button *Kits …* next to the kit menu: a window with every downloadable kit, its size, a progress bar and a button to download and build it, or to build it again.
+- Added the button *Audio …*: choose the sound card output, saved as `audio_device`. *Neu suchen* reads the devices again, so headphones or a mixer plugged in later can be used without a restart.
+- Added *Update* and *Desktop-Symbol anlegen* to the info window. The icon starts DrumMachine from the desktop and the program menu on Linux and Windows.
+- Fixed the DrumGizmo kits (DRSKit, MuldjordKit, Aasimonster, ShittyKit, Sommerhack, Crocell mixes) not building on Windows.
+- Changed the message for a MIDI output like "Microsoft GS Wavetable Synth" on Windows: it says that this output sounds through the Windows default device.
+
 ## 1.7.1 (2026-12-21)
 
 - Changed the license of the code from MIT to AGPL-3.0. Versions up to 1.7.0 remain under MIT.

@@ -14,7 +14,9 @@
 Only BlackPearl is in the repo; it and the synth kits work right away. **Nothing is downloaded
 unless you ask for it:** the other kits are listed in the kit menu as "(download, size)", and
 choosing one downloads and builds it in the background (progress in the status line). It then
-appears in the kit menu under its name. Built kits go to `~/.local/share/DrumMachine/kits`, the
+appears in the kit menu under its name. The button *Kits …* next to the kit menu opens a window
+with all these kits, their size, a progress bar (download, unpacking, building) and a button per
+kit that downloads and builds it, or builds an installed kit again. Built kits go to `~/.local/share/DrumMachine/kits`, the
 downloads to `~/.cache/DrumMachine` (can be deleted afterwards). If a download or build fails
 (from the menu or with `auto_kits`), the kit is listed in the kit menu again and can be retried
 without a restart. An interrupted download or unpack is detected and redone at the next try.

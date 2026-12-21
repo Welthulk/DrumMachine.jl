@@ -39,6 +39,10 @@ function precompile_windows(song, kit; show = (fig, tick!) -> tick!())
     rs, ri = rec_song(rt; name = "R", kit = kit.name)
     rrfig, _ = with_theme(() -> rec_result_figure(rs, ri), DM_THEME)
     show(rrfig, () -> nothing)
+    kfig, ktick! = with_theme(() -> kits_figure(_ -> nothing), DM_THEME)   # kit and audio windows
+    show(kfig, ktick!)
+    afig, _ = with_theme(() -> audio_figure(["Card A", "Card B"], "Card B"), DM_THEME)
+    show(afig, () -> nothing)
     mktempdir() do dir
         ps = copy(song); ps.kit = "808 (Synth)"; ps.repeats = 1
         wav = export_wav(joinpath(dir, "w.wav"), ps, kit_808(); repeats = 1)
