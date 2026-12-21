@@ -356,7 +356,7 @@ Author: welthulk           Last change: $date
 Step sequencer for drum practice: enter grooves, preview them, export WAV or MIDI.
 With metronome, WAV editor and Drum-JSON import.
 
-Code: MIT license          $(REPO_URL)
+Code: AGPL-3.0             $(REPO_URL)
 Log (attach to bug reports): $(home_path(log_path()))
 
 KITS
@@ -386,7 +386,7 @@ Autor: welthulk            Letzte Änderung: $date
 Step-Sequencer zum Schlagzeug-Üben: Grooves eintragen, vorhören, als WAV oder MIDI exportieren.
 Mit Metronom, WAV-Editor und Drum-JSON-Import.
 
-Code: MIT-Lizenz           $(REPO_URL)
+Code: AGPL-3.0             $(REPO_URL)
 Log (für Fehlermeldungen):  $(home_path(log_path()))
 
 KITS

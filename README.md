@@ -160,4 +160,4 @@ shows the path. Please attach the log to bug reports.
 
 ## License
 
-Code: [MIT](LICENSE). The samples are licensed as listed in [KITS.md](KITS.md).
+Code: [AGPL-3.0](LICENSE) (up to 1.7.0: MIT). The samples are licensed as listed in [KITS.md](KITS.md).

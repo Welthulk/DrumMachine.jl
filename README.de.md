@@ -166,4 +166,4 @@ Bitte das Log an Fehlermeldungen anhängen.
 
 ## Lizenz
 
-Code: [MIT](LICENSE). Die Samples stehen unter den Lizenzen in [KITS.md](KITS.md).
+Code: [AGPL-3.0](LICENSE) (bis 1.7.0: MIT). Die Samples stehen unter den Lizenzen in [KITS.md](KITS.md).

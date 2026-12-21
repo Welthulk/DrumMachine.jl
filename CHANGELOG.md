@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (2026-12-21)
+
+- Changed the license of the code from MIT to AGPL-3.0. Versions up to 1.7.0 remain under MIT.
+
 ## 1.7.0 (2026-12-19)
 
 - Added a pitch slider next to each track's volume: tunes the instrument from −12 to +12 semitones, saved with the song and used in the WAV export.
