@@ -63,6 +63,8 @@ see [SUPPORT.md](SUPPORT.md) for other ways to help (testing, songs, hardware).
 # or: julia -t auto --project=. run.jl
 ```
 
+On Windows: `start_drum.bat` (double-click or from `cmd`), same options as `start_drum.sh`.
+
 Start it from a regular terminal. Environments without OpenGL (e.g. VS Code as Flatpak)
 cannot open the window.
 

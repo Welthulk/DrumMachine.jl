@@ -4,25 +4,7 @@
 # Rebuild after package or Julia updates; ./start_drum.sh detects both through build/manifest.key.
 using Pkg
 root = normpath(joinpath(@__DIR__, ".."))
-
-"""
-Key of the image: the exact Julia build, then Manifest.toml without DrumMachine's own entry and
-without `project_hash` (the same filter as `manifest_key` in start_drum.sh, which compares it).
-"""
-function image_key(manifest)
-    io = IOBuffer()
-    println(io, VERSION, "+", Base.GIT_VERSION_INFO.commit)
-    skip = false
-    for line in eachline(manifest)
-        if startswith(line, "[[deps.DrumMachine]]")
-            skip = true
-            continue
-        end
-        startswith(line, "[") && (skip = false)
-        skip || startswith(line, "project_hash") || println(io, line)
-    end
-    String(take!(io))
-end
+include("image_key.jl")         # same filter as manifest_key in start_drum.sh, which compares it
 
 key = image_key(joinpath(root, "Manifest.toml"))     # state the image is built from
 keyfile = joinpath(root, "build", "manifest.key")

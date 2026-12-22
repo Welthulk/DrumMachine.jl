@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3 (2026-12-22)
+
+- Added `start_drum.bat` for Windows: starts with the sysimage, builds it on request, same options as `start_drum.sh`.
+
 ## 1.7.2 (2026-12-22)
 
 - Added the button *Kits …* next to the kit menu: a window with every downloadable kit, its size, a progress bar and a button to download and build it, or to build it again.

@@ -107,5 +107,5 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - No ALSA device messages in the terminal on Linux (also not after an update, when the package is compiled again; with the sysimage `start_drum.sh` filters them). `DRUMMACHINE_ALSA_DEBUG=1` shows them, e.g. to find out why a sound card does not open.
 - Closing the main window also closes the player and the metronome and saves their settings.
 - *STOPP* in the header exits the program at once, without asking about unsaved edits in the setup and WAV editor; a running recording is dropped. `quit_confirm = true` in the settings file asks for a second click within 3 s.
-- Optional sysimage for a fast start (`start_drum.sh --build`). The script offers a rebuild after package updates or a Julia update.
+- Optional sysimage for a fast start (`start_drum.sh --build`, on Windows `start_drum.bat --build`). The script offers a rebuild after package updates or a Julia update.
 - Developed and tested on Linux. Runs on Windows, MIDI is untested there; macOS is untested. See [PLATFORMS.md](PLATFORMS.md).
