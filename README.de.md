@@ -108,15 +108,18 @@ mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
 - **GC-Pause** (Transportzeile): hält die Speicherbereinigung von Julia (Garbage Collection, GC)
   beim Abspielen für 2–20 min an. Sie läuft bei Stop, nach Ablauf der Zeit oder unter 1 GB freiem
   Speicher wieder.
-- **Audio-Puffer:** Play/Stop reagieren mit dem Puffer, voreingestellt 0,08 s. Knackt es, in
-  `~/.config/DrumMachine/settings.toml` z. B. `audio_latency = 0.15` eintragen.
-- **Hohe Priorität:** `./start_drum.sh --prio` (in `--player` enthalten) startet das
-  Programm mit `nice -15` und den Audio-Thread mit Echtzeit-Priorität 70. Einen Wert muss man
-  nirgends eintragen, das Skript nimmt, was das System erlaubt. Ein normaler Benutzer braucht dafür
+- **Audio-Puffer:** Play/Stop reagieren mit dem Puffer, voreingestellt 80 ms. Knackt es, unter
+  *Audio …* → *Puffer* einen größeren wählen, z. B. 150 ms (20 bis 500 ms, gespeichert als
+  `audio_latency` in Sekunden in `~/.config/DrumMachine/settings.toml`). Er gilt sofort.
+- **Hohe Priorität:** *Audio …* → *Hohe Priorität* einschalten (gespeichert als `prio = true`, gilt
+  sofort und bei jedem Start) oder mit `./start_drum.sh --prio` starten (in `--player` enthalten).
+  Unter Linux läuft das Programm dann mit `nice -15` und der Audio-Thread mit Echtzeit-Priorität 70,
+  unter Windows bekommt das Programm die Prioritätsklasse „hoch“. Einen Wert muss man
+  nirgends eintragen, das Programm nimmt, was das System erlaubt. Unter Linux braucht ein normaler Benutzer dafür
   einmalig die Rechte; PipeWire stellt sie für die Gruppe `pipewire` bereit:
   `sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER` (der erste Befehl legt die Gruppe
   nur an, falls sie fehlt), danach ab- und wieder anmelden (`ulimit -r` zeigt dann 95
-  statt 0). Ohne die Rechte startet das Programm normal und sagt Bescheid. Ein Setuid- oder
+  statt 0). Ohne die Rechte läuft das Programm normal und sagt Bescheid. Ein Setuid- oder
   Sticky-Bit am Skript hilft nicht: Linux ignoriert Setuid bei Skripten, Root-Rechte sind nicht nötig.
 
 ### Aufnahme vom E-Drum
@@ -165,7 +168,7 @@ Größen, der Gain pro Kit, der automatische Download (`auto_kits = true`) und K
 
 `~/.config/DrumMachine/settings.toml` speichert die in der Kopfzeile gewählte Sprache
 (`language = "en"` oder `"de"`), `auto_kits` (siehe [KITS.md](KITS.md)), den Gain pro Kit
-(`[kit_gain]`), `audio_latency` (siehe oben), den Audio-Ausgang (`audio_device`, wählbar über *Audio …*), die GC-Pause in Minuten (`gc_pause`), eigene Ordner für Songs (`song_dir`) und für WAV- und MIDI-Exporte (`export_dir`, sonst der Song-Ordner; beide auch über *Song-Ordner …* und *Export-Ordner …* wählbar), `quit_confirm = true` (*STOPP* erst nach zweitem Klick), die MIDI-Aufnahme
+(`[kit_gain]`), `audio_latency` und `prio` (siehe oben), den Audio-Ausgang (`audio_device`, wählbar über *Audio …*), die GC-Pause in Minuten (`gc_pause`), eigene Ordner für Songs (`song_dir`) und für WAV- und MIDI-Exporte (`export_dir`, sonst der Song-Ordner; beide auch über *Song-Ordner …* und *Export-Ordner …* wählbar), `quit_confirm = true` (*STOPP* erst nach zweitem Klick), die MIDI-Aufnahme
 (`midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms`, siehe
 [docs/midi.md](docs/midi.md), englisch), beim Setup-Player das letzte Setup, den Modus, die
 Master-Einstellungen und den MIDI-Ausgang (`[player]`), das Metronom (`[metronome]`) und die letzte

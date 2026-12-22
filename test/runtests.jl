@@ -133,7 +133,20 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         D = DrumMachine
         withenv("DRUMMACHINE_RT" => "70") do; @test D.rt_priority() == 70; end
         withenv("DRUMMACHINE_RT" => "500") do; @test D.rt_priority() == 99; end
-        withenv("DRUMMACHINE_RT" => nothing) do; @test D.rt_priority() == 0; end
+        mktempdir() do dir                                                  # setting `prio` (audio window): unset, then on
+            withenv("DRUMMACHINE_RT" => nothing, "XDG_CONFIG_HOME" => dir) do
+                @test D.rt_priority() == 0 && !D.prio_setting() && !D.apply_prio_setting!()
+                D.save_setting!("prio", true)
+                @test D.prio_setting() && D.rt_priority() == D.rt_allowed() && 0 <= D.rt_allowed() <= 70
+            end
+        end
+        if Sys.islinux()                                                    # as far as the user's limits allow
+            @test 0 <= D.nice_allowed() <= 15 && D.process_prio!(true) == (D.nice_allowed() > 0)
+            @test D.process_prio!(false) || D.nice_allowed() == 0
+        end
+        @test occursin("15", D.prio_text(true, true; linux = true, nice = 15, rt = 70))
+        @test occursin("pipewire", D.prio_text(true, false; linux = true, nice = 0, rt = 0))
+        @test D.prio_text(true, true; linux = false) != D.prio_text(true, false; linux = false) != D.prio_text(false, true)
         D.set_thread_sched!(D.current_thread(), 1)                          # may fail without rights, must not throw
         @test D.set_thread_sched!(D.current_thread(), 0)
     end

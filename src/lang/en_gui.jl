@@ -276,6 +276,18 @@ add_translations!(Dict{String,String}(
     "Offen: {1}  ·  Latenz {2} ms" => "Open: {1}  ·  latency {2} ms",
     "Audio-Ausgang „{1}“ nicht gefunden, nehme den Standard." => "Audio output \"{1}\" not found, using the default.",
     "DrumMachine – Audio" => "DrumMachine – Audio",
+    "Puffer" => "Buffer",
+    "   Hohe Priorität" => "   High priority",
+    "Knackt es? Größeren Puffer wählen (z. B. 150 ms) und die hohe Priorität einschalten, dazu im Hauptfenster die GC-Pause. Play/Stop und der Klick reagieren um den Puffer später. Beides wird gespeichert und gilt sofort." =>
+        "Crackles? Choose a larger buffer (e.g. 150 ms) and switch on the high priority, and the GC pause in the main window. Play/stop and the click react later by the buffer. Both are saved and apply at once.",
+    "Normale Priorität." => "Normal priority.",
+    "Hohe Priorität: nice −{1}, Audio-Thread in Echtzeit ({2})." => "High priority: nice −{1}, realtime audio thread ({2}).",
+    "Einmalig einrichten, dann neu anmelden:" => "Set up once, then log in again:",
+    "Hohe Priorität nicht möglich: dem Benutzer fehlen die Rechte." => "High priority not possible: the user lacks the rights.",
+    "Hohe Priorität nur zum Teil (nice −{1}, Echtzeit {2}), es fehlen Rechte." =>
+        "High priority only in part (nice −{1}, realtime {2}), rights are missing.",
+    "Hohe Priorität für das Programm." => "High priority for the program.",
+    "Hohe Priorität lässt sich auf diesem System nicht setzen." => "High priority cannot be set on this system.",
     "Audio-Geräte lassen sich nicht neu einlesen" => "Audio devices cannot be read again",
     "DrumMachine läuft bereits oder wird gerade gestartet." => "DrumMachine is already running or is just being started.",
     "Audio-Ausgang neu geöffnet: {1}" => "Audio output opened again: {1}",

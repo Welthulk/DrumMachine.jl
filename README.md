@@ -104,14 +104,17 @@ form, fills and track effects are in `songs/` (*Eigenen Song laden*).
 
 - **GC pause** (transport row): holds Julia's garbage collection (GC) during playback for
   2–20 min. It resumes on stop, when the time is up or below 1 GB of free memory.
-- **Audio buffer**: play/stop react with the buffer, 0.08 s by default. If it crackles, set e.g.
-  `audio_latency = 0.15` in `~/.config/DrumMachine/settings.toml`.
-- **High priority**: `./start_drum.sh --prio` (`--player` includes it) runs the
-  program with `nice -15` and the audio thread with realtime priority 70. No value has to be
-  entered, the script uses what the system allows. A normal user needs the rights once; PipeWire
+- **Audio buffer**: play/stop react with the buffer, 80 ms by default. If it crackles, choose a
+  larger one under *Audio …* → *Puffer*, e.g. 150 ms (20 to 500 ms, saved as `audio_latency`
+  in seconds in `~/.config/DrumMachine/settings.toml`). It applies at once.
+- **High priority**: switch on *Audio …* → *Hohe Priorität* (saved as `prio = true`, applies at
+  once and at every start), or start with `./start_drum.sh --prio` (`--player` includes it). On
+  Linux the program then runs with `nice -15` and the audio thread with realtime priority 70, on
+  Windows the program gets the priority class "high". No value has to be
+  entered, the program uses what the system allows. On Linux a normal user needs the rights once; PipeWire
   provides them for the group `pipewire`: `sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER`
   (the first command only creates the group if it is missing), then log out and in
-  again (`ulimit -r` then shows 95 instead of 0). Without the rights the program starts with
+  again (`ulimit -r` then shows 95 instead of 0). Without the rights the program runs with
   normal priority and says so. A setuid or sticky bit on the script does not help: Linux ignores
   setuid on scripts, and root rights are not needed.
 
@@ -159,7 +162,7 @@ kits with sources, licenses and sizes, the gain per kit, the automatic download
 
 `~/.config/DrumMachine/settings.toml` stores the language chosen in the header
 (`language = "en"` or `"de"`), `auto_kits` (see [KITS.md](KITS.md)), the gain per kit
-(`[kit_gain]`), `audio_latency` (see above), the sound card output (`audio_device`, chosen with *Audio …*), the GC pause in minutes (`gc_pause`), own folders for songs (`song_dir`) and for WAV and MIDI exports (`export_dir`, otherwise the song folder; both can also be chosen with *Song-Ordner …* and *Export-Ordner …*), `quit_confirm = true` (*STOPP* asks for a second click), the MIDI recording
+(`[kit_gain]`), `audio_latency` and `prio` (see above), the sound card output (`audio_device`, chosen with *Audio …*), the GC pause in minutes (`gc_pause`), own folders for songs (`song_dir`) and for WAV and MIDI exports (`export_dir`, otherwise the song folder; both can also be chosen with *Song-Ordner …* and *Export-Ordner …*), `quit_confirm = true` (*STOPP* asks for a second click), the MIDI recording
 (`midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms`, see
 [docs/midi.md](docs/midi.md)), the setup player's last setup, mode, master settings and MIDI output
 (`[player]`), the metronome (`[metronome]`) and the last session (`[session]`).

@@ -218,7 +218,7 @@ START (im Terminal, Optionen kombinierbar)
                         sudo usermod -aG pipewire \$USER, dann neu anmelden
   --no-image / --build  ohne Sysimage starten / Sysimage neu bauen
   --help                alle Optionen
-  Knackt es: GC-Pause, --prio oder audio_latency = 0.15 in settings.toml
+  Knackt es: GC-Pause; im Fenster „Audio …“ größerer Puffer und hohe Priorität
 """
 
 # English quick help (labels as shown in the English GUI).
@@ -323,7 +323,7 @@ START (in the terminal, options can be combined)
                         sudo usermod -aG pipewire \$USER, then log in again
   --no-image / --build  start without sysimage / rebuild the sysimage
   --help                all options
-  If it crackles: GC pause, --prio or audio_latency = 0.15 in settings.toml
+  If it crackles: GC pause; in the window "Audio …" a larger buffer and high priority
 """
 
 """
@@ -848,6 +848,7 @@ function run(; song::Union{Song,Nothing} = nothing, block::Bool = true, audio::B
     set_lang!(initial_lang())
     single_start() || return nothing
     start_log!(what = "main window")
+    apply_prio_setting!()
     session = new_session()
     if song === nothing                                    # continue where the last session ended
         last = load_session()

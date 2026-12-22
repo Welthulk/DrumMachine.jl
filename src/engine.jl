@@ -776,18 +776,26 @@ end
 # Live audio
 # ---------------------------------------------------------------------------
 
-"Audio buffer in seconds: `audio_latency` in the settings file (0.02–0.5), default 0.08."
+"Audio buffer in seconds: `audio_latency` in the settings file (0.02–0.5, window \"Audio …\"), default 0.08."
 function audio_latency()
     v = get(load_settings(), "audio_latency", 0.08)
     return v isa Real ? clamp(Float64(v), 0.02, 0.5) : 0.08
 end
 
 # Realtime priority for the audio thread (Linux): `start_drum.sh --prio` sets DRUMMACHINE_RT to
-# the priority the user may use (RLIMIT_RTPRIO); the audio task then runs with SCHED_FIFO.
+# the priority the user may use (RLIMIT_RTPRIO); the audio task then runs with SCHED_FIFO. Without
+# the script, the setting `prio` (window "Audio …") asks for the same.
 const SCHED_OTHER, SCHED_FIFO = Cint(0), Cint(1)
 
-"Requested realtime priority of the audio thread (environment DRUMMACHINE_RT), 0 = normal."
-rt_priority() = (p = tryparse(Int, get(ENV, "DRUMMACHINE_RT", "")); p === nothing ? 0 : clamp(p, 0, 99))
+"""
+Requested realtime priority of the audio thread, 0 = normal: the environment DRUMMACHINE_RT, else
+with the setting `prio` what the user may use (`rt_allowed`).
+"""
+function rt_priority()
+    p = tryparse(Int, get(ENV, "DRUMMACHINE_RT", ""))
+    p === nothing || return clamp(p, 0, 99)
+    return prio_setting() ? rt_allowed() : 0
+end
 
 "Scheduling of POSIX thread `thread`: `prio > 0` = SCHED_FIFO with that priority, 0 = normal. `true` if it worked."
 function set_thread_sched!(thread::Culong, prio::Integer)

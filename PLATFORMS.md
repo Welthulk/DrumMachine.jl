@@ -31,7 +31,7 @@ below). Reports from Windows and macOS, issues and pull requests are welcome.
 **Known gaps on Windows and macOS:**
 
 - Windows: no file dialogs (only zenity/kdialog are supported); `start_drum.bat` starts
-  with the sysimage (`--prio` sets high process priority, no realtime audio thread). *Info* → *Desktop-Symbol anlegen* creates a shortcut on the desktop and in the start menu.
+  with the sysimage (`--prio` and *Audio …* → *Hohe Priorität* set high process priority, no realtime audio thread). *Info* → *Desktop-Symbol anlegen* creates a shortcut on the desktop and in the start menu.
 - Windows: the MIDI output "Microsoft GS Wavetable Synth" is a software synthesizer of Windows. It
   always plays through the Windows default device, while DrumMachine plays through the output
   chosen under *Audio …*. With *Standard (System)* there, DrumMachine follows a change of the
@@ -43,8 +43,9 @@ below). Reports from Windows and macOS, issues and pull requests are welcome.
   enough RAM is available.
 - MIDI uses PortMidi, which exists for all three systems; only Linux (ALSA) is tested. On Windows
   the program runs, recording and output through a drum module are untested.
-- `start_drum.sh --prio` and the realtime audio thread use Linux scheduling (`nice`, SCHED_FIFO);
-  on other systems the program runs with normal priority.
+- High priority (`start_drum.sh --prio`, *Audio …* → *Hohe Priorität*) and the realtime audio thread use
+  Linux scheduling (`nice`, SCHED_FIFO); Windows gets the priority class "high" instead, on macOS the
+  program runs with normal priority.
 - Settings, built kits, the songs of an installed package and the log are stored in `~/.config`,
   `~/.local/share` and `~/.local/state` (XDG) on every system; the usual places would be `%APPDATA%` on Windows and
   `~/Library/Application Support` on macOS.

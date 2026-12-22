@@ -198,7 +198,7 @@ If hits land too late or too early by the same amount, correct it with `midi_off
 the ms values in the status line while recording quarter notes with the click. If most of them
 show about `+15 ms`, set `midi_offset_ms = 15`; for `-10 ms` set `-10`.
 
-A smaller `audio_latency` makes playing along easier, as long as there are no dropouts (see the
+A smaller buffer (*Audio …* → *Puffer*, setting `audio_latency`) makes playing along easier, as long as there are no dropouts (see the
 README, *Against crackles and dropouts*).
 
 ## Playing through the module

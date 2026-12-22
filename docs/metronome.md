@@ -101,6 +101,6 @@ The keys work while no input field in the metronome window is being edited.
 
 ## Delay
 
-The click is heard after the audio buffer (`audio_latency`, 0.08 s by default, see the README).
+The click is heard after the audio buffer (*Audio …* → *Puffer*, 80 ms by default, see the README).
 The display is delayed by the output latency the sound card reports (PortAudio), which can differ a
 little from the requested buffer, so that the lit dot matches what is heard.

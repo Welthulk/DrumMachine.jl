@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1 (2026-12-22)
+
+- Added the audio buffer and high priority to the window *Audio …*: *Puffer* from 20 to 500 ms and the switch *Hohe Priorität*. Both are saved and apply at once, a playing song goes on after a short gap. Until now this needed `audio_latency` in the settings file and a start with `--prio`. If it crackles, e.g. on Windows, try 150 ms and high priority.
+
 ## 1.8.0 (2026-12-22)
 
 - Changed the audio output on Windows: with *Standard (System)* DrumMachine now follows when you choose other speakers in Windows or plug in headphones. A playing song goes on there after a short gap.

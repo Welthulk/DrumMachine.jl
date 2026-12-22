@@ -617,6 +617,7 @@ function player(; block::Bool = true)
     set_lang!(initial_lang())
     single_start() || return nothing
     start_log!(what = "setup player")
+    apply_prio_setting!()
     eng = Engine(Song(), synth_kit())                       # no GC pause: the player only plays finished audio
     start_audio!(eng; latency = max(audio_latency(), 0.15))   # no live input: a larger buffer is safer
     screen = show_player(eng; standalone = true)
