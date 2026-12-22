@@ -34,8 +34,10 @@ below). Reports from Windows and macOS, issues and pull requests are welcome.
   with the sysimage (`--prio` sets high process priority, no realtime audio thread). *Info* → *Desktop-Symbol anlegen* creates a shortcut on the desktop and in the start menu.
 - Windows: the MIDI output "Microsoft GS Wavetable Synth" is a software synthesizer of Windows. It
   always plays through the Windows default device, while DrumMachine plays through the output
-  chosen under *Audio …*. After plugging in headphones or a mixer, *Neu suchen* there opens the
-  new default device.
+  chosen under *Audio …*. With *Standard (System)* there, DrumMachine follows a change of the
+  Windows default output by itself (checked once a second; a playing song goes on after a short gap);
+  *Neu suchen* does it at once. If the output disappears while the program runs (monitor with
+  speakers switched off), the sound is opened again on another output within about a second.
 - macOS: zenity is available via Homebrew; OpenGL is deprecated there but still
   available. The GC pause ends below 1 GB of free memory, which macOS often reports even when
   enough RAM is available.

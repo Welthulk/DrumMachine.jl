@@ -5,19 +5,18 @@
 #   ./start_drum.sh --no-image start without sysimage (no questions; e.g. to rule out a stale image)
 #   ./start_drum.sh --player   only the setup player (for the stage), always with --prio
 #   ./start_drum.sh --prio     high priority: nice up to -15, realtime audio thread (if allowed)
+#   ./start_drum.sh --icon     start from the desktop icon: questions and notices in windows
 #   ./start_drum.sh --help     list the options; options can be combined
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
 img=build/drummachine.so
-key=build/manifest.key          # Julia build and package versions the image was built with
 julia_cmd=(julia -t auto --project=.)
 # stderr is filtered below (a pipe): keep Julia's colours in the terminal
 [ -t 2 ] && julia_cmd+=(--color=yes)
 
 # ALSA prints a line for every audio device configuration it cannot open while PortAudio scans
-# the devices. The program silences ALSA itself, but not when DrumMachine is compiled again (after
-# an update) with the sysimage: PortAudio is in the image and scans before DrumMachine's code runs.
-# So drop these lines here. DRUMMACHINE_ALSA_DEBUG=1 shows them (to diagnose a sound card).
+# the devices. The program silences ALSA itself, but not with the sysimage: PortAudio is in the
+# image and scans at Julia's start, before DrumMachine's code runs. So drop these lines here. DRUMMACHINE_ALSA_DEBUG=1 shows them (to diagnose a sound card).
 quiet_alsa() {
     if [ "${DRUMMACHINE_ALSA_DEBUG:-}" = 1 ]; then
         "$@"
@@ -27,32 +26,37 @@ quiet_alsa() {
     fi
 }
 
-# Manifest without DrumMachine's own entry: only changes to other packages make the image stale.
-# tools/build_sysimage.jl writes the same key (same filter) after a successful build.
-manifest_key() {
-    awk '/^\[\[deps\.DrumMachine\]\]/ {skip = 1; next} /^\[/ {skip = 0} !skip && !/^project_hash/' Manifest.toml
-}
-
-# exact Julia build: a sysimage only loads in the Julia that built it (juliaup update, channel switch)
-jid=
-image_stale() {
-    [ -f "$key" ] || return 0
-    [ -n "$jid" ] || jid=$("${julia_cmd[@]}" --startup-file=no -e 'print(VERSION, "+", Base.GIT_VERSION_INFO.commit)')
-    ! { printf '%s\n' "$jid"; manifest_key; } | cmp -s - "$key"
+# State of the image, from tools/image_key.jl (compares with build/manifest.key, written by
+# tools/build_sysimage.jl): 0 = current, 1 = missing or stale (Julia or packages changed; a sysimage
+# only loads in the Julia that built it), 2 = only DrumMachine itself changed since the build. The
+# image contains DrumMachine, and Julia does not read the source of a package in the image again.
+state=
+image_state() {
+    "${julia_cmd[@]}" --startup-file=no tools/image_key.jl
+    state=$?
 }
 
 build_image() {
+    state=
     echo "Baue Sysimage $img (dauert einige Minuten) …"
-    if quiet_alsa "${julia_cmd[@]}" tools/build_sysimage.jl; then
-        echo "Sysimage fertig."
-    else
-        echo "Sysimage konnte nicht gebaut werden – Start ohne Image."
-        return 1
-    fi
+    local opt=(); [ "$gui" = 1 ] && opt=(--splash)      # icon: a window says that it is being built
+    quiet_alsa "${julia_cmd[@]}" tools/build_sysimage.jl "${opt[@]}"
+    case $? in
+        0) echo "Sysimage fertig." ;;
+        2) [ "$gui" = 1 ] && exit 0 ;;&                  # another DrumMachine is running (notice shown)
+        *) echo "Sysimage konnte nicht gebaut werden – Start ohne Image."; return 1 ;;
+    esac
 }
 
-# ask yes/no, only in an interactive terminal; default: no
+# ask yes/no; default: no. $1: question for the terminal (only if it is interactive), $2: what is
+# wrong with the image (missing | stale | changed) for the window of the icon start
 ask() {
+    if [ "$gui" = 1 ]; then
+        "${julia_cmd[@]}" --startup-file=no src/startup.jl --ask-image "$2"
+        local r=$?
+        [ "$r" = 2 ] && exit 0                           # another DrumMachine is running (notice shown)
+        return "$r"
+    fi
     [ -t 0 ] || return 1
     read -r -p "$1 [j/N] " a
     case "$a" in [jJyY]*) return 0 ;; *) return 1 ;; esac
@@ -67,6 +71,7 @@ Aufruf: ./start_drum.sh [Optionen]
   --build       Sysimage neu bauen (einige Minuten), danach starten
   --no-image    ohne Sysimage starten, keine Rückfragen (langsamerer Start)
   --player      nur den Setup-Player starten (für die Bühne), immer mit --prio
+  --icon        Start über das Desktop-Symbol: Fragen und Hinweise als Fenster
   --prio        hohe Priorität: Programm mit nice bis -15, Audio-Thread in Echtzeit
                 (braucht einmalig: sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER,
                 dann neu anmelden; ohne die Rechte Start mit normaler Priorität)
@@ -76,13 +81,14 @@ Optionen lassen sich kombinieren, z. B. ./start_drum.sh --no-image --player
 HELP
 }
 
-build=0; noimage=0; prio=0; args=()
+build=0; noimage=0; prio=0; gui=0; args=()
 for a in "$@"; do
     case "$a" in
         -h|--help) usage; exit 0 ;;
         --build) build=1 ;;
         --no-image) noimage=1 ;;
         --prio) prio=1 ;;
+        --icon) gui=1; args+=(--splash) ;;       # run.jl: a small window while loading
         --player) prio=1; args+=("$a") ;;       # the player always runs with realtime priority
         *) args+=("$a") ;;                       # other options, passed on to run.jl
     esac
@@ -134,18 +140,26 @@ if [ "$build" = 1 ]; then
     build_image
 elif [ ! -f "$img" ]; then
     echo "Kein Sysimage gefunden ($img). Ohne Image dauert jeder Start deutlich länger."
-    ask "Jetzt einmalig bauen (einige Minuten)?" && build_image
-elif image_stale; then
-    echo "Sysimage gefunden, aber veraltet: Julia oder Pakete wurden seit dem Bau geändert."
-    if ask "Neu bauen (einige Minuten)?"; then
-        build_image
-    else
-        echo "Start ohne Image (neu bauen mit ./start_drum.sh --build)."
-        run
+    ask "Jetzt einmalig bauen (einige Minuten)?" missing && build_image
+else
+    image_state
+    if [ "$state" != 0 ]; then
+        if [ "$state" = 2 ]; then
+            echo "Sysimage gefunden, aber DrumMachine wurde seit dem Bau geändert (Update oder eigene Änderung)."
+        else
+            echo "Sysimage gefunden, aber veraltet: Julia oder Pakete wurden geändert, oder es stammt von einer Version vor 1.8.0."
+        fi
+        if ask "Neu bauen (einige Minuten)?" "$([ "$state" = 2 ] && echo changed || echo stale)"; then
+            build_image
+        else
+            echo "Start ohne Image (neu bauen mit ./start_drum.sh --build)."
+            run
+        fi
     fi
 fi
 
-if [ -f "$img" ] && ! image_stale; then
+[ -n "$state" ] || image_state                  # after a build: check what was built
+if [ "$state" = 0 ]; then
     echo "Sysimage gefunden: $img ($(date -r "$img" '+%d.%m.%Y %H:%M'))"
     run --sysimage="$img"
 fi

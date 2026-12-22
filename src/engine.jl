@@ -880,15 +880,31 @@ function audio_output(name::AbstractString)
 end
 
 """
-    restart_audio!(eng; rescan = false) -> eng
+Set while the audio is closed only to be opened again at once (`restart_audio!` with `keep`): the
+audio thread then leaves the transport as it is, so a playing song goes on after the gap.
+"""
+const AUDIO_KEEP = Ref(false)
+
+"""
+    restart_audio!(eng; rescan = false, keep = false) -> eng
 
 Closes the audio output and opens it again with the device of the settings (`audio_device`).
 `rescan = true` lets PortAudio read the devices anew first, so a device plugged in meanwhile
 appears, and "Standard" follows a default changed in the system (Windows: headphones plugged in).
+`keep = true` leaves a playing song running: it goes on where it was once the output is open.
 """
-function restart_audio!(eng::Engine; rescan::Bool = false)
-    stop_audio!(eng)
+function restart_audio!(eng::Engine; rescan::Bool = false, keep::Bool = false)
+    AUDIO_KEEP[] = keep
+    try
+        stop_audio!(eng)
+    finally
+        AUDIO_KEEP[] = false
+    end
     if rescan
+        # the default as it is before PortAudio reads the devices: a change after this moment is
+        # then seen by follow_default!, whichever of the two PortAudio has picked up
+        d = system_default_output()
+        isempty(d) || (DEFAULT_SEEN[] = d)
         try
             PortAudio.terminate(); PortAudio.initialize()
             logev("audio devices read again"; outputs = length(audio_outputs()))
@@ -897,6 +913,108 @@ function restart_audio!(eng::Engine; rescan::Bool = false)
         end
     end
     return start_audio!(eng)
+end
+
+"Name of a waveOut device from the bytes of a WAVEOUTCAPSW (UTF-16 from byte 9, at most 32 units)."
+function wave_name(caps::Vector{UInt8})
+    u = collect(reinterpret(UInt16, caps[9:72]))
+    n = findfirst(==(0x0000), u)
+    return transcode(String, u[1:(n === nothing ? end : n - 1)])
+end
+
+"""
+    system_default_output() -> String
+
+Windows: number and name of the output device Windows plays on as default (winmm, the device the
+wave mapper prefers), "" if unknown. PortAudio reads the default only at its start, so this is what
+shows that the user switched the output in Windows. The name is part of it, as Windows lists the
+default device first: the number stays 0 when another device becomes the default. Other systems:
+"" (PipeWire and PulseAudio move a stream on their own).
+"""
+function system_default_output()
+    @static if Sys.iswindows()
+        try
+            id = Ref{UInt32}(0); flags = Ref{UInt32}(0)
+            WAVE_MAPPER = Ptr{Cvoid}(UInt(0xffffffff))    # (HWAVEOUT)WAVE_MAPPER
+            DRVM_MAPPER_PREFERRED_GET = UInt32(0x2015)
+            r = ccall((:waveOutMessage, "winmm"), UInt32, (Ptr{Cvoid}, UInt32, Ptr{UInt32}, Ptr{UInt32}),
+                      WAVE_MAPPER, DRVM_MAPPER_PREFERRED_GET, id, flags)
+            (r == 0 && id[] != typemax(UInt32)) || return ""
+            caps = zeros(UInt8, 84)                       # sizeof(WAVEOUTCAPSW)
+            r = ccall((:waveOutGetDevCapsW, "winmm"), UInt32, (UInt, Ptr{UInt8}, UInt32), UInt(id[]), caps, UInt32(84))
+            return string(id[], ":", r == 0 ? wave_name(caps) : "")
+        catch
+            return ""
+        end
+    else
+        return ""
+    end
+end
+
+"""
+System default output the open audio belongs to: what `system_default_output` gave just before the
+audio was opened last (\"\" = not looked yet). A different value now means the default was changed.
+"""
+const DEFAULT_SEEN = Ref("")
+
+"The audio thread ended with an error (device unplugged or switched off); `follow_default!` opens the audio again."
+const AUDIO_LOST = Ref(false)
+"Time (`time()`) of the next try to open a lost audio output again."
+const AUDIO_RETRY = Ref(0.0)
+
+"Name of the open output for messages: the chosen device, else the system's default (with its name, if known)."
+function output_label()
+    isempty(AUDIO_OPEN[]) || return AUDIO_OPEN[]
+    name = last(split(DEFAULT_SEEN[], ':'; limit = 2))
+    return isempty(name) ? L("Standard (System)") : L("Standard (System)") * ": " * name
+end
+
+"Something is sounding: song, setup player or metronome. Switching the output would cut it off."
+audio_busy(eng::Engine) = eng.playing || player_active(eng.player) || eng.metro.on
+
+"""
+    follow_default!(eng; now = system_default_output()) -> Bool
+
+Keeps the audio on a usable output; called about once a second by the windows' loops. Returns
+`true` when it opened the audio again.
+
+- The audio thread ended with an error (`AUDIO_LOST`: the device was unplugged or switched off,
+  e.g. headphones or a monitor with speakers): reads the devices again and opens the output, the
+  default if the chosen one is gone. If that fails, the next try comes 5 s later.
+- The audio runs on the system's default (setting "Standard") and the default is another one than
+  when the audio was opened (Windows: other speakers chosen, headphones or a monitor plugged in):
+  opens the audio on the new default at once. A playing song goes on after the short gap. If the
+  new device cannot be opened yet, it is tried again like a lost output.
+
+`reopen!` is the restart (replaced in the tests, which use no sound card).
+"""
+function follow_default!(eng::Engine; now::AbstractString = system_default_output(),
+                         reopen! = e -> restart_audio!(e; rescan = true, keep = true))
+    if AUDIO_LOST[]
+        time() < AUDIO_RETRY[] && return false
+        AUDIO_RETRY[] = time() + 5
+        isempty(now) || (DEFAULT_SEEN[] = now)
+        logev("audio output lost, opening again"; default = now)
+        reopen!(eng)                                 # throws if no output can be opened: try again later
+        AUDIO_LOST[] = false
+        return true
+    end
+    isempty(now) && return false
+    prev = DEFAULT_SEEN[]
+    if isempty(prev) || prev == now || !eng.running || !isempty(AUDIO_OPEN[])
+        isempty(prev) && logev("system default output"; device = now)
+        DEFAULT_SEEN[] = now                         # also when a device was chosen: no switch later
+        return false
+    end
+    DEFAULT_SEEN[] = now
+    logev("system default output changed"; from = prev, to = now, playing = audio_busy(eng))
+    try
+        reopen!(eng)
+    catch
+        AUDIO_LOST[] = true; AUDIO_RETRY[] = time() + 2      # a device just plugged in may not be ready yet
+        rethrow()
+    end
+    return true
 end
 
 """
@@ -935,6 +1053,7 @@ function start_audio!(eng::Engine; device = audio_device_setting(), latency::Rea
     stream = dev === nothing ? PortAudio.PortAudioStream(0, 2; kw...) :
                                PortAudio.PortAudioStream(dev, 0, 2; kw...)
     AUDIO_OPEN[] = dev === nothing ? "" : dev.name
+    AUDIO_LOST[] = false
     eng.running = true
     eng.clock.latency = stream_latency(stream, latency)    # what the sound card reports
     eng.metro.latency = eng.clock.latency                # metronome display delay: the same
@@ -943,6 +1062,7 @@ function start_audio!(eng::Engine; device = audio_device_setting(), latency::Rea
     logev("audio started"; device = dev === nothing ? "default" : dev.name * " (" * dev.host_api * ")", latency_set = latency,
           latency_reported = round(eng.clock.latency; digits = 4), block = BLOCK, rate = SR)
     sink = direct_sink(stream, BLOCK)
+    lock(() -> (eng.clock.n = 0), eng.lock)                # block times from before a restart no longer fit
     eng.task = Threads.@spawn begin
         buf = zeros(Float32, BLOCK, 2)
         rt = rt_priority(); rt_thread = Culong(0)
@@ -966,15 +1086,22 @@ function start_audio!(eng::Engine; device = audio_device_setting(), latency::Rea
                 write_block!(stream, sink, buf)
             end
         catch e
-            @error "Audio-Thread beendet" exception = (e, catch_backtrace())
+            # typically the device is gone (unplugged, monitor switched off): follow_default! opens another
+            if eng.running
+                AUDIO_LOST[] = true; AUDIO_RETRY[] = 0.0
+                logev("audio thread ended"; error = sprint(showerror, e))
+                @warn L("Audio-Ausgang verloren, er wird neu geöffnet.") exception = e
+            else
+                @error "Audio-Thread beendet" exception = (e, catch_backtrace())
+            end
         finally
             rt_thread == 0 || set_thread_sched!(rt_thread, 0)
             eng.rt[] = 0
-            close(stream)
+            try close(stream) catch e; @debug "audio stream not closed" exception = e end   # a lost device may refuse
             AUDIO_OPEN[] = ""
             # also after an error: show the transport stopped and let start_audio! open it again
             eng.running = false
-            lock(eng.lock) do
+            AUDIO_KEEP[] || lock(eng.lock) do
                 eng.playing = false
                 eng.shown_step[] = -1
                 empty!(eng.pending); empty!(eng.humpend)

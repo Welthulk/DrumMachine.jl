@@ -68,15 +68,21 @@ On Windows: `start_drum.bat` (double-click or from `cmd`), same options as `star
 Start it from a regular terminal. Environments without OpenGL (e.g. VS Code as Flatpak)
 cannot open the window.
 
-Faster start: if the sysimage `build/drummachine.so` (precompiled GLMakie) is missing,
-`./start_drum.sh` asks whether to build it now (takes a few minutes). After that the script reports
-at every start whether it found the image, and offers a rebuild after package updates or a Julia
-update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start without the image:
+Faster start: if the sysimage `build/drummachine.so` (GLMakie, the audio packages and DrumMachine
+itself, compiled) is missing, `./start_drum.sh` asks whether to build it now (takes a few minutes).
+After that the script reports at every start whether it found the image, and offers a rebuild after
+an update of DrumMachine (`git pull`), package updates or a Julia update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start without the image:
 `./start_drum.sh --no-image`; only the setup player (for the stage, always with `--prio`):
 `./start_drum.sh --player`; all options: `./start_drum.sh --help`.
 
+While the program loads, dots appear in the terminal. Started without a current sysimage after an
+update, DrumMachine is compiled again once, which takes one to two minutes.
+
 *Info* → *Desktop-Symbol anlegen* puts a start icon on the desktop and in the program menu (Linux
-and Windows); *Info* → *Update* updates an installed package.
+and Windows); *Info* → *Update* updates an installed package; in a git checkout it runs `git pull`.
+*Info* → *Changelog* shows what changed in the last versions. The program runs only once: a second
+start shows a notice. Started from the icon, a small window tells you that it is loading; in a git
+checkout the icon uses the sysimage and asks in a window whether to build it when it is outdated.
 
 58 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
 bass, jungle, march, odd meters, one for *Einmessen*) are available under *Preset laden*. Worked-out example songs with

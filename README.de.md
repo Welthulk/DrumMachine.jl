@@ -69,15 +69,23 @@ Unter Windows: `start_drum.bat` (Doppelklick oder aus `cmd`), mit denselben Opti
 Wichtig: aus einem normalen Terminal starten. In Umgebungen ohne OpenGL (z. B. VS Code als
 Flatpak) öffnet sich kein Fenster.
 
-Schneller Start: Fehlt das Sysimage `build/drummachine.so` (vorkompiliertes GLMakie), fragt
-`./start_drum.sh`, ob es jetzt gebaut werden soll (dauert einige Minuten). Danach meldet das
-Skript bei jedem Start, ob es das Image gefunden hat, und fragt nach Paket-Updates oder einem
+Schneller Start: Fehlt das Sysimage `build/drummachine.so` (GLMakie, die Audio-Pakete und
+DrumMachine selbst, fertig übersetzt), fragt `./start_drum.sh`, ob es jetzt gebaut werden soll
+(dauert einige Minuten). Danach meldet das Skript bei jedem Start, ob es das Image gefunden hat,
+und fragt nach einem Update von DrumMachine (`git pull`), nach Paket-Updates oder einem
 Julia-Update (z. B. per juliaup) von selbst nach einem Neubau. Direkt bauen:
 `./start_drum.sh --build`; ohne Image starten: `./start_drum.sh --no-image`; nur den Setup-Player
 (für die Bühne, immer mit `--prio`): `./start_drum.sh --player`; alle Optionen: `./start_drum.sh --help`.
 
+Während das Programm lädt, erscheinen Punkte im Terminal. Beim Start ohne aktuelles Sysimage nach
+einem Update wird DrumMachine einmal neu übersetzt, das dauert ein bis zwei Minuten.
+
 *Info* → *Desktop-Symbol anlegen* legt ein Startsymbol auf den Desktop und ins Programmmenü (Linux
-und Windows); *Info* → *Update* aktualisiert ein installiertes Paket.
+und Windows); *Info* → *Update* aktualisiert ein installiertes Paket; in einem git-Checkout führt es `git pull` aus.
+*Info* → *Changelog* zeigt die Änderungen der letzten Versionen. Das Programm läuft nur einmal: ein
+zweiter Start zeigt einen Hinweis. Beim Start über das Symbol meldet ein kleines Fenster, dass es lädt;
+in einem git-Checkout nutzt das Symbol das Sysimage und fragt in einem Fenster, ob es neu gebaut
+werden soll, wenn es veraltet ist.
 
 58 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
 Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*. Ausgearbeitete Beispiel-Songs

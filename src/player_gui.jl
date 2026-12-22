@@ -55,8 +55,13 @@ function show_player(eng::Engine; standalone::Bool = false)
     PLAYER_CTX[] = ctx
     set_icon!(screen)
     @async begin
+        n = 0
         while isopen(screen)
             ctx.tick[]()
+            # alone (no main window): follow a Windows output switch, about once a second
+            if standalone && (n += 1) % 10 == 0
+                try follow_default!(eng) catch e; @warn "audio output not switched" exception = e end
+            end
             sleep(1 / 10)
         end
         ctx.gen[] += 1                                   # stops the background preparation
@@ -610,6 +615,7 @@ Starts only the setup player (for the stage), without the main window.
 function player(; block::Bool = true)
     GLMakie.activate!(title = "DrumMachine.jl")
     set_lang!(initial_lang())
+    single_start() || return nothing
     start_log!(what = "setup player")
     eng = Engine(Song(), synth_kit())                       # no GC pause: the player only plays finished audio
     start_audio!(eng; latency = max(audio_latency(), 0.15))   # no live input: a larger buffer is safer

@@ -158,6 +158,21 @@ function doc_pages(path::AbstractString; width::Int = DOC_WIDTH, lines::Int = DO
     return title, pages
 end
 
+const CHANGELOG_PATH = normpath(joinpath(@__DIR__, "..", "CHANGELOG.md"))
+const CHANGELOG_PAGES = 18                 # newest pages shown (one page per version; more do not fit the list)
+
+"""
+    changelog_doc(path = CHANGELOG_PATH) -> docs
+
+The changelog as a document for the viewer: one page per version, the newest `CHANGELOG_PAGES`
+(older versions: on GitHub). Empty if the file is missing.
+"""
+function changelog_doc(path::AbstractString = CHANGELOG_PATH)
+    isfile(path) || return Tuple{String,String,Vector{Tuple{String,String}}}[]
+    title, pages = doc_pages(path)
+    return [(basename(path), title, pages[1:min(end, CHANGELOG_PAGES)])]
+end
+
 "All Markdown documents in docs/ as (file name, title, pages), sorted by file name."
 function load_docs(dir::AbstractString = DOCS_DIR)
     isdir(dir) || return Tuple{String,String,Vector{Tuple{String,String}}}[]
@@ -170,12 +185,13 @@ end
 
 """
 Figure of the documentation viewer: one button per document at the top, the pages of the chosen
-document on the left, the text on the right. ◀ ▶ and the arrow keys turn the pages.
+document on the left, the text on the right. ◀ ▶ and the arrow keys turn the pages. `dir` is the
+folder of the documents in the repository ("" for its root), for the path shown and the GitHub link.
 """
-docs_figure(docs = load_docs()) = with_theme(DM_THEME) do
+docs_figure(docs = load_docs(); dir::AbstractString = "docs") = with_theme(DM_THEME) do
     f = Figure(size = (1040, 800), figure_padding = 16)
     if isempty(docs)
-        Label(f[1, 1], L("Keine Dokumentation gefunden in {1}", DOCS_DIR), color = C_TEXT2)
+        Label(f[1, 1], L("Keine Dokumentation gefunden in {1}", isempty(dir) ? dirname(CHANGELOG_PATH) : DOCS_DIR), color = C_TEXT2)
         return f
     end
     bar = f[1, 1:2] = GridLayout(halign = :left, tellwidth = false)
@@ -208,7 +224,7 @@ docs_figure(docs = load_docs()) = with_theme(DM_THEME) do
         file, title, pages = docs[d]
         p = clamp(p, 1, length(pages))
         cur[] = (d, p)
-        path_lab.text[] = joinpath("docs", file)
+        path_lab.text[] = joinpath(dir, file)
         txt[] = pages[p][2]
         pagelab.text[] = L("Seite {1}/{2}", p, length(pages))
         for (k, b) in enumerate(docbtns)
@@ -238,15 +254,18 @@ docs_figure(docs = load_docs()) = with_theme(DM_THEME) do
         ev.key in (Keyboard.right, Keyboard.page_down) && turn!(1)
     end
     on(webbtn.clicks) do _
-        open_url("$REPO_URL/blob/main/docs/$(docs[cur[][1]][1])")
+        open_url("$REPO_URL/blob/main/" * (isempty(dir) ? "" : dir * "/") * docs[cur[][1]][1])
     end
     show_page(1, 1)
     f
 end
 
-"Opens the documentation window."
-function show_docs()
-    screen = display(GLMakie.Screen(; title = "DrumMachine – Docs"), docs_figure())
+"Opens the documentation window (`docs`, `dir`: see `docs_figure`)."
+function show_docs(docs = load_docs(); dir::AbstractString = "docs", title::AbstractString = "DrumMachine – Docs")
+    screen = display(GLMakie.Screen(; title), docs_figure(docs; dir))
     set_icon!(screen)
     return screen
 end
+
+"Opens the changelog in the documentation window."
+show_changelog() = show_docs(changelog_doc(); dir = "", title = "DrumMachine – Changelog")

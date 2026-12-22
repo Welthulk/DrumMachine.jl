@@ -412,37 +412,42 @@ GRÜSSE
 """
 end
 
-"Opens the info window (version, licenses, greetings)."
-function show_info()
-    fig = with_theme(DM_THEME) do
-        f = Figure(size = (820, 560), figure_padding = 16)
-        panel!(f[1, 1])
-        Label(f[1, 1], info_text(); font = "DejaVu Sans Mono", fontsize = 13, justification = :left,
-              halign = :left, valign = :top, color = C_TEXT, padding = (22, 22, 20, 20),
-              tellwidth = false, tellheight = false)
-        row = f[2, 1] = GridLayout(tellwidth = false, halign = :left)
-        gh = Button(row[1, 1], label = "GitHub ↗")
-        on(_ -> open_url(REPO_URL), gh.clicks)
-        upd = Button(row[1, 2], label = L("Update"))
-        icon = Button(row[1, 3], label = L("Desktop-Symbol anlegen"))
-        msg = Label(row[1, 4], "", color = C_TEXT2, halign = :left, justification = :left,
-                    word_wrap = true, width = 420)
-        busy = Ref(false)
-        on(upd.clicks) do _
-            busy[] && return
-            busy[] = true
-            msg.text[] = L("Suche Update … (kann einige Minuten dauern)")
-            @async try
-                msg.text[] = update_package()
-            catch e
-                msg.text[] = L("Update fehlgeschlagen: {1}", sprint(showerror, e))
-            finally
-                busy[] = false
-            end
+"Figure of the info window: version, licenses, greetings; buttons for GitHub, changelog, update, desktop icon."
+info_figure() = with_theme(DM_THEME) do
+    f = Figure(size = (820, 600), figure_padding = 16)
+    panel!(f[1, 1])
+    Label(f[1, 1], info_text(); font = "DejaVu Sans Mono", fontsize = 13, justification = :left,
+          halign = :left, valign = :top, color = C_TEXT, padding = (22, 22, 20, 20),
+          tellwidth = false, tellheight = false)
+    row = f[2, 1] = GridLayout(tellwidth = false, halign = :left)
+    gh = Button(row[1, 1], label = "GitHub ↗")
+    on(_ -> open_url(REPO_URL), gh.clicks)
+    log = Button(row[1, 2], label = "Changelog")
+    on(_ -> show_changelog(), log.clicks)
+    upd = Button(row[1, 3], label = L("Update"))
+    icon = Button(row[1, 4], label = L("Desktop-Symbol anlegen"))
+    msg = Label(row[2, 1:4], " ", color = C_TEXT2, halign = :left, justification = :left,     # own row: room for the buttons
+                word_wrap = true, width = 760)
+    busy = Ref(false)
+    on(upd.clicks) do _
+        busy[] && return
+        busy[] = true
+        msg.text[] = L("Suche Update … (kann einige Minuten dauern)")
+        @async try
+            msg.text[] = update_package()
+        catch e
+            msg.text[] = L("Update fehlgeschlagen: {1}", sprint(showerror, e))
+        finally
+            busy[] = false
         end
-        on(_ -> (msg.text[] = create_desktop_icon()), icon.clicks)
-        f
     end
+    on(_ -> (msg.text[] = create_desktop_icon()), icon.clicks)
+    f
+end
+
+"Opens the info window."
+function show_info()
+    fig = info_figure()
     screen = display(GLMakie.Screen(; title = L("DrumMachine – Info")), fig)
     set_icon!(screen)
     return screen
@@ -504,14 +509,68 @@ const ICON_DIR = normpath(joinpath(@__DIR__, "..", "assets", "icon"))
 "Version from Project.toml, e.g. \"v0.6.1\"."
 app_version() = "v" * string(something(pkgversion(@__MODULE__), v"0.0.0"))
 
-"Sets the practice-pad icon (assets/icon) as the window icon. May have no effect on macOS/Wayland."
+"""
+    single_start() -> Bool
+
+The program runs only once. `true` if this process may open its window: run.jl has claimed the
+start already, or no other DrumMachine is running and it is claimed now. Otherwise a notice window
+says that it is running, and `false` is returned. Covers every start, also an icon made before
+1.8.0 and `DrumMachine.run()` typed in the REPL (there after loading, run.jl answers at once).
+"""
+function single_start()
+    DrumStart.claim_instance() && return true
+    DrumStart.notice(L("DrumMachine läuft bereits oder wird gerade gestartet."))
+    return false
+end
+
+"Set once the first window of the program is on screen; run.jl closes its loading window then."
+const WINDOW_SHOWN = Base.Event()
+
+"""
+Sets the practice-pad icon (assets/icon) as the window icon (may have no effect on macOS/Wayland)
+and, on Windows, the black window frame (`dark_frame!`). Called for every window of the program
+once it is shown, so it also sets `WINDOW_SHOWN`.
+"""
 function set_icon!(screen)
+    notify(WINDOW_SHOWN)
+    dark_frame!(screen)
     try
         files = filter(endswith(".png"), readdir(ICON_DIR; join = true))
         isempty(files) && return
         GLMakie.GLFW.SetWindowIcon(screen.glscreen, map(GLMakie.Makie.load_icon, files))
     catch e
         @debug "Window icon not set" exception = e
+    end
+    return
+end
+
+"""
+    dark_frame!(screen)
+
+Windows: title bar and border of the window in black with white title text, whatever colours are
+set in Windows (light theme, accent colour on title bars). Windows 11 takes the exact colours;
+Windows 10 (from 1809) only knows the dark title bar. No effect on other systems.
+"""
+function dark_frame!(screen)
+    @static if Sys.iswindows()
+        try
+            hwnd = GLMakie.GLFW.GetWin32Window(screen.glscreen)
+            attr!(id, value) = ccall((:DwmSetWindowAttribute, "dwmapi"), Int32, (Ptr{Cvoid}, UInt32, Ref{UInt32}, UInt32),
+                                     hwnd, UInt32(id), UInt32(value), UInt32(4))
+            attr!(20, 1) == 0 || attr!(19, 1)       # DWMWA_USE_IMMERSIVE_DARK_MODE (19 before Windows 10 2004)
+            attr!(34, 0x00000000)                   # DWMWA_BORDER_COLOR, 0x00bbggrr (Windows 11)
+            attr!(35, 0x00000000)                   # DWMWA_CAPTION_COLOR
+            attr!(36, 0x00ffffff)                   # DWMWA_TEXT_COLOR
+            # Windows 10 paints the title bar anew only when the frame changes or the window is (de)activated
+            ccall((:SetWindowPos, "user32"), Int32, (Ptr{Cvoid}, Ptr{Cvoid}, Int32, Int32, Int32, Int32, UInt32),
+                  hwnd, C_NULL, 0, 0, 0, 0, UInt32(0x0037))   # NOSIZE | NOMOVE | NOZORDER | NOACTIVATE | FRAMECHANGED
+            active = ccall((:GetForegroundWindow, "user32"), Ptr{Cvoid}, ()) == hwnd
+            for a in (!active, active)              # WM_NCACTIVATE, ending with the real state
+                ccall((:SendMessageW, "user32"), Int, (Ptr{Cvoid}, UInt32, UInt, Int), hwnd, UInt32(0x0086), UInt(a), 0)
+            end
+        catch e
+            @debug "Window frame not set to black" exception = e
+        end
     end
     return
 end
@@ -787,6 +846,7 @@ immediately (for the REPL) and returns `(fig, eng)`.
 function run(; song::Union{Song,Nothing} = nothing, block::Bool = true, audio::Bool = true)
     GLMakie.activate!(title = "DrumMachine.jl")
     set_lang!(initial_lang())
+    single_start() || return nothing
     start_log!(what = "main window")
     session = new_session()
     if song === nothing                                    # continue where the last session ended
@@ -829,6 +889,13 @@ function run(; song::Union{Song,Nothing} = nothing, block::Bool = true, audio::B
                     warned = true
                 end
                 (n += 1) % 1800 == 0 && save_session(eng, session)    # every ~30 s, only if changed
+                if n % 60 == 0                                # every ~1 s: Windows output switched?
+                    try
+                        follow_default!(eng) && post(L("Audio-Ausgang neu geöffnet: {1}", output_label()))
+                    catch err
+                        @warn "audio output not switched" exception = err
+                    end
+                end
                 sleep(1 / 60)
             end
         finally

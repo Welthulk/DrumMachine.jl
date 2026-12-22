@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.0 (2026-12-22)
+
+- Changed the audio output on Windows: with *Standard (System)* DrumMachine now follows when you choose other speakers in Windows or plug in headphones. A playing song goes on there after a short gap.
+- Changed the windows on Windows: title bar and border are black with white title text, whatever colours are set in Windows.
+- Added the button *Changelog* to the info window: the changes of the last 18 versions, one page per version.
+- Changed the start: DrumMachine runs only once. A second start shows a notice and ends, however it was started.
+- Changed the desktop icon: while the program loads, a small window says so; it closes when the main window is there. In a git checkout the icon now starts with the sysimage and asks in a window whether to build it when it is missing or outdated. Click *Info* → *Desktop-Symbol anlegen* once more to get this for an existing icon.
+- Changed *Info* → *Update* in a git checkout: it runs `git pull` and shows the new version instead of only telling you to do so. Local changes are never overwritten.
+- Fixed the error "Audio-Thread beendet" when the output disappears, e.g. a monitor with speakers is switched off or headphones are unplugged: the sound is opened again on another output within about a second.
+- Added dots in the terminal while the program loads. Started without a current sysimage after an update, it says that DrumMachine is compiled again once, which takes one to two minutes.
+- Changed the sysimage: it now contains DrumMachine itself, so loading takes about 0.9 s instead of 1.4 s and nothing is compiled at the start. After an update of DrumMachine `start_drum.sh` and `start_drum.bat` offer to build the image again (about 6 minutes); if you decline, the program starts without the image. The image grows from 1.0 to about 1.5 GB. An image built before 1.8.0 has to be built again once.
+
 ## 1.7.3 (2026-12-22)
 
 - Added `start_drum.bat` for Windows: starts with the sysimage, builds it on request, same options as `start_drum.sh`.

@@ -354,6 +354,24 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test eng.fx.echo.delay == D.echo_delay(90, SR)                 # master echo follows the tempo
         push!(eng.pending, (1e9, 2, 2, 1f0)); D.stop!(eng)
         @test isempty(eng.pending)                                      # no ornament strokes after stop
+        # Windows output switch: waits while playing, ignored with a chosen device (no sound card used)
+        # the default is told by number and name: Windows lists the default first, the number stays 0
+        D.DEFAULT_SEEN[] = ""; opened = Ref(0); reopen! = _ -> (opened[] += 1)
+        @test !D.follow_default!(eng; now = "0:Speakers", reopen!) && D.DEFAULT_SEEN[] == "0:Speakers"  # first look only records
+        eng.running = true; eng.playing = true                                                          # switched also while playing
+        @test D.follow_default!(eng; now = "0:Monitor", reopen!) && opened[] == 1 && endswith(D.output_label(), ": Monitor")
+        D.AUDIO_OPEN[] = "Speakers"
+        @test !D.follow_default!(eng; now = "0:Speakers", reopen!) && D.DEFAULT_SEEN[] == "0:Speakers"  # device chosen: no switch
+        # new default not ready yet (just plugged in): tried again like a lost output, not before the retry time
+        D.AUDIO_OPEN[] = ""
+        @test_throws ErrorException D.follow_default!(eng; now = "0:Phones", reopen! = _ -> error("no device"))
+        @test D.AUDIO_LOST[] && !D.follow_default!(eng; now = "0:Phones", reopen!) && opened[] == 1
+        D.AUDIO_RETRY[] = 0.0
+        @test D.follow_default!(eng; now = "0:Phones", reopen!) && opened[] == 2 && !D.AUDIO_LOST[] && D.DEFAULT_SEEN[] == "0:Phones"
+        eng.running = false; eng.playing = false; D.AUDIO_OPEN[] = ""; D.DEFAULT_SEEN[] = ""
+        caps = zeros(UInt8, 84); caps[9:18] .= reinterpret(UInt8, transcode(UInt16, "Lautä"))
+        @test D.wave_name(caps) == "Lautä"
+        Sys.iswindows() || @test D.system_default_output() == ""
     end
 
     @testset "Loop-Export" begin
@@ -490,6 +508,9 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         docs = D.load_docs()                                                        # docs viewer finds docs/
         @test !isempty(docs) && all(p -> !isempty(p[2]), docs[1][3])
         @test all(length(split(p[2], '\n')) <= D.DOC_LINES for d in docs for p in d[3])  # pages fit the window
+        cl = D.changelog_doc()                                                      # changelog: one page per version
+        @test cl[1][1:2] == ("CHANGELOG.md", "Changelog") && 1 <= length(cl[1][3]) <= D.CHANGELOG_PAGES
+        @test occursin(r"^(Unreleased|\d+\.\d+\.\d+ )", cl[1][3][1][1]) && isempty(D.changelog_doc("nix.md"))
         mktempdir() do dir                                                          # stub: still one page
             f = joinpath(dir, "t.md"); write(f, "# T\n")
             @test D.doc_pages(f) == ("T", [("Overview", "")])
@@ -632,6 +653,47 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test occursin("Exec=\"/opt/j ulia/julia\" -e \"using X; X.run()\"", e) && occursin("Icon=/i.png", e)
         ico = D.ico_bytes(UInt8[1, 2, 3], 256)
         @test ico[1:6] == [0, 0, 1, 0, 1, 0] && ico[7] == 0 && ico[end-2:end] == [1, 2, 3]
+        # the icon starts run.jl of the package: code without double quotes, the file is there
+        args = D.launch_args()
+        @test args[end-2:end] == [D.LAUNCH_CODE, "--", "--splash"] && !occursin('"', D.LAUNCH_CODE)
+        @test basename(Core.eval(Main, Meta.parse(replace(D.LAUNCH_CODE, "include(" => "identity("; count = 1)))) == "run.jl"
+        D.install_kind() === :checkout && mktempdir() do dir    # a checkout that is its own environment starts through its script
+            script = joinpath(dir, Sys.iswindows() ? "start_drum.bat" : "start_drum.sh")
+            @test D.start_script(dir, dir) === nothing                                   # no script there
+            touch(script)
+            @test D.start_script(dir, dir) == script && D.start_script(dir, homedir()) === nothing
+        end
+        # start helpers: language, only one running program (lock file with a live Julia's id), loading window text
+        S = D.DrumStart
+        mktempdir() do dir
+            env = Dict("XDG_CONFIG_HOME" => dir, "LANG" => "de_DE.UTF-8")
+            @test S.lang(env) == :de
+            mkpath(joinpath(dir, "DrumMachine")); write(joinpath(dir, "DrumMachine", "settings.toml"), "bpm = 1\nlanguage = \"en\"\n")
+            @test S.lang(env) == :en
+            if !Sys.iswindows() && !haskey(ENV, S.CLAIM_VAR)
+                f = joinpath(dir, "run.pid")
+                write(f, "1"); @test !S.held_by_other(f)                               # another program's id: free
+                @test S.julia_alive(getpid()) && !S.julia_alive(999_999_999)
+                @test S.claim_instance(f) && read(f, String) == string(getpid()) && S.claim_instance(f)   # claimed, asked again
+                S.release_instance(f); @test !isfile(f) && !haskey(ENV, S.CLAIM_VAR)
+            end
+        end
+        ps = S.splash_script("lädt\nit's", "T", 7)
+        @test occursin("\$l.Text = 'lädt' + [Environment]::NewLine + 'it''s'", ps) && occursin("-Id 7 ", ps)
+        # update of a git checkout: up to date, pulled, without git
+        git = Sys.which("git")
+        git === nothing || mktempdir() do dir
+            g(d, a...) = run(pipeline(`$git -C $d -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false $a`; stdout = devnull, stderr = devnull))
+            up, co = mkpath(joinpath(dir, "up")), joinpath(dir, "co")
+            g(up, "init", "-q"); write(joinpath(up, "Project.toml"), "version = \"1.0.0\"\n")
+            g(up, "add", "."); g(up, "commit", "-q", "-m", "a"); g(dir, "clone", "-q", up, co)
+            head() = strip(read(`$git -C $co rev-parse --short HEAD`, String))
+            @test D.update_checkout(co) == D.L("DrumMachine ist aktuell ({1}).", "1.0.0 (" * head() * ")")
+            write(joinpath(up, "Project.toml"), "version = \"1.0.1\"\n"); g(up, "commit", "-q", "-am", "b")
+            msg = D.update_checkout(co)
+            @test msg == D.L("Update auf {1} geladen, gilt ab dem nächsten Start.", "1.0.1 (" * head() * ")")
+            @test occursin("git pull", D.update_checkout(co; git = nothing)) && occursin("git pull", D.update_checkout(dir))
+        end
         ps = D.shortcut_script(["C:\\it's\\D.lnk"], "C:\\j.exe", ["--project=C:\\a b"], "C:\\i.ico", "C:\\a b")
         @test occursin("CreateShortcut('C:\\it''s\\D.lnk')", ps) && occursin("'\"--project=C:\\a b\"'", ps)
     end

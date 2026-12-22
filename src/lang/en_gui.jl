@@ -277,6 +277,9 @@ add_translations!(Dict{String,String}(
     "Audio-Ausgang „{1}“ nicht gefunden, nehme den Standard." => "Audio output \"{1}\" not found, using the default.",
     "DrumMachine – Audio" => "DrumMachine – Audio",
     "Audio-Geräte lassen sich nicht neu einlesen" => "Audio devices cannot be read again",
+    "DrumMachine läuft bereits oder wird gerade gestartet." => "DrumMachine is already running or is just being started.",
+    "Audio-Ausgang neu geöffnet: {1}" => "Audio output opened again: {1}",
+    "Audio-Ausgang verloren, er wird neu geöffnet." => "Audio output lost, it is opened again.",
     "Ohne Audio gestartet." => "Started without audio.",
     "Hinweis: „{1}“ ist ein Klangerzeuger von Windows und klingt über das Standardgerät von Windows, nicht über den Audio-Ausgang von DrumMachine." =>
         "Note: \"{1}\" is a Windows sound generator and sounds through the Windows default device, not through the audio output of DrumMachine.",

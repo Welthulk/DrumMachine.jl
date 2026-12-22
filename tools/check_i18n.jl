@@ -11,6 +11,7 @@ function check(files)
 nmiss = 0; ncand = 0
 for f in files
     endswith(f, "i18n.jl") && continue
+    endswith(f, "startup.jl") && continue      # its own German/English pairs (text), used before the package is loaded
     occursin("/lang/", f) && continue
     lines = readlines(f)
     for (n, line) in enumerate(lines)

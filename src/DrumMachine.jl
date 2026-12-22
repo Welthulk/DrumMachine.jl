@@ -10,6 +10,7 @@ Step sequencer for drum practice: enter a groove, preview it, export it as WAV.
 """
 module DrumMachine
 
+include("startup.jl")
 include("i18n.jl")
 include("log.jl")
 include("lang/en_core.jl")

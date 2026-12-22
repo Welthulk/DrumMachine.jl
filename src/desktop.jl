@@ -1,4 +1,4 @@
-# Info window helpers: update the installed package, and put a start icon on the desktop
+# Info window helpers: update the installed package or the git checkout, and put a start icon on the desktop
 # (Linux: .desktop file, Windows: shortcut .lnk). The pure parts (texts of the files) are separate
 # from writing them, so they can be tested on any system.
 
@@ -25,13 +25,12 @@ julia_exe() = joinpath(Sys.BINDIR, Base.julia_exename())
 """
     update_package() -> String
 
-Updates DrumMachine in the active environment with `Pkg.update` in a separate Julia process
-(it also precompiles, so the next start is fast) and returns a message for the info window. A git
-checkout is not touched; the message says to use `git pull`.
+Updates DrumMachine and returns a message for the info window. An installed package: `Pkg.update`
+in the active environment, in a separate Julia process (it also precompiles, so the next start is
+fast). A git checkout: `git pull` (see `update_checkout`).
 """
 function update_package()
-    install_kind() === :checkout &&
-        return L("Entwicklungsstand aus git ({1}): aktualisieren mit „git pull“.", home_path(pkgdir(@__MODULE__)))
+    install_kind() === :checkout && return update_checkout(something(pkgdir(@__MODULE__), ""))
     code = """
         using Pkg
         Pkg.update("DrumMachine")
@@ -51,13 +50,78 @@ function update_package()
 end
 
 """
+    update_checkout(dir; git = Sys.which("git")) -> String
+
+Updates the git checkout in `dir` with `git pull --ff-only` and returns a message: up to date, the
+new version (from Project.toml) with the commit, or git's error (e.g. local changes in a file the
+update touches; nothing is overwritten or merged). Without git, or if `dir` is no checkout, the
+message says to use `git pull`. git never asks for a password here; it fails instead.
+"""
+function update_checkout(dir::AbstractString; git = Sys.which("git"))
+    manual = L("Entwicklungsstand aus git ({1}): aktualisieren mit „git pull“.", home_path(dir))
+    (git === nothing || !isdir(dir)) && return manual
+    function run_git(args...)
+        out = IOBuffer()
+        cmd = addenv(`$git -C $dir $args`, "GIT_TERMINAL_PROMPT" => "0")
+        ok = success(pipeline(cmd; stdout = out, stderr = out))
+        return ok, strip(String(take!(out)))
+    end
+    ok, before = run_git("rev-parse", "--short", "HEAD")
+    ok || return manual                                    # no git repository
+    ok, text = run_git("pull", "--ff-only")
+    after = last(run_git("rev-parse", "--short", "HEAD"))
+    logev("update"; ok, kind = "git", before, after)
+    if !ok
+        lines = split(text, '\n')
+        k = findfirst(l -> startswith(l, "error:") || startswith(l, "fatal:"), lines)
+        return L("Update fehlgeschlagen: {1}", strip(lines[something(k, lastindex(lines))]))
+    end
+    version = try
+        string(TOML.parsefile(joinpath(dir, "Project.toml"))["version"])
+    catch
+        "?"
+    end
+    stand = version * " (" * after * ")"
+    return after == before ? L("DrumMachine ist aktuell ({1}).", stand) :
+           L("Update auf {1} geladen, gilt ab dem nächsten Start.", stand)
+end
+
+"""
 The `julia` the icon starts: the launcher found in `PATH` (with juliaup it stays valid after a Julia
 update), else the Julia of this process.
 """
 julia_launcher() = something(Sys.which(Sys.iswindows() ? "julia.exe" : "julia"), julia_exe())
 
-"Arguments for julia that start the main window in the active environment."
-launch_args() = ["-t", "auto", "--project=" * project_dir(), "-e", "using DrumMachine; DrumMachine.run()"]
+"""
+Julia code of the icon: runs the package's `run.jl`, wherever the package is at that time (an
+installed package moves to another folder with every update). Written without double quotes, which
+shortcuts and .desktop files would have to escape.
+"""
+const LAUNCH_CODE = "include(joinpath(dirname(dirname(Base.find_package(string(:DrumMachine)))), string(:run, '.', :jl)))"
+
+"""
+Arguments for julia that start the main window in the active environment through `run.jl`, which
+lets the program run only once and, with `--splash`, shows a small window while it loads.
+"""
+launch_args() = ["-t", "auto", "--project=" * project_dir(), "-e", LAUNCH_CODE, "--", "--splash"]
+
+"""
+Start script of a git checkout that is its own environment (`start_drum.sh`, on Windows
+`start_drum.bat`), or `nothing`. It starts with the sysimage and, with `--icon`, asks in a window
+whether to build it when it is missing or stale.
+"""
+function start_script(dir = pkgdir(@__MODULE__), project::AbstractString = project_dir())
+    (dir === nothing || install_kind() !== :checkout) && return nothing
+    normpath(joinpath(project, "")) == normpath(joinpath(dir, "")) || return nothing
+    f = joinpath(dir, Sys.iswindows() ? "start_drum.bat" : "start_drum.sh")
+    return isfile(f) ? f : nothing
+end
+
+"Program and arguments the icon starts: the start script of a checkout, else julia with `launch_args`."
+function launch_command()
+    s = start_script()
+    return s === nothing ? (julia_launcher(), launch_args()) : (s, ["--icon"])
+end
 
 "Quotes one argument for the `Exec` key of a .desktop file (freedesktop rules)."
 desktop_quote(a::AbstractString) =
@@ -125,10 +189,11 @@ end
 
 Puts a start icon for DrumMachine on the desktop and in the program menu (Linux: .desktop file in
 `~/.local/share/applications` and on the desktop; Windows: shortcut on the desktop and in the start
-menu). The icon starts Julia with the environment of this process. Returns a message.
+menu). The icon starts the program in the environment of this process (see `launch_command`).
+Returns a message.
 """
 function create_desktop_icon()
-    julia, args = julia_launcher(), launch_args()
+    julia, args = launch_command()
     png = joinpath(ICON_DIR, "drummachine_256.png")
     try
         if Sys.iswindows()
