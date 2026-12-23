@@ -68,12 +68,12 @@ On Windows: `start_drum.bat` (double-click or from `cmd`), same options as `star
 Start it from a regular terminal. Environments without OpenGL (e.g. VS Code as Flatpak)
 cannot open the window.
 
-Faster start: if the sysimage `build/drummachine.so` (GLMakie, the audio packages and DrumMachine
-itself, compiled) is missing, `./start_drum.sh` asks whether to build it now (5 to 30 minutes,
-depending on the computer; the build shows its step and the time, and from the second build on a bar
-measured by the time the last one took).
-After that the script reports at every start whether it found the image, and offers a rebuild after
-an update of DrumMachine (`git pull`), package updates or a Julia update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start without the image:
+Faster start: if the sysimage `build/drummachine.so` (GLMakie and the audio packages, compiled) is
+missing, `./start_drum.sh` asks whether to build it now (5 to more than 30 minutes, depending on the
+computer; the build shows its step and the time, and from the second build on a bar measured by the
+time the last one took). After that the script reports at every start whether it found the image,
+and offers a rebuild after package updates or a Julia update (e.g. by juliaup). An update of
+DrumMachine (`git pull`) leaves the image valid. Build directly: `./start_drum.sh --build`; start without the image:
 `./start_drum.sh --no-image`; only the setup player (for the stage, always with `--prio`):
 `./start_drum.sh --player`; all options: `./start_drum.sh --help`.
 

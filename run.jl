@@ -9,8 +9,8 @@ if !DrumStart.claim_instance()
     exit(0)
 end
 
-# Loading takes a few seconds; without the sysimage (which contains DrumMachine) a minute or two
-# after an update, as DrumMachine is compiled again once: a dot every second shows that it is working.
+# Loading takes a few seconds; a minute or two after an update (also with the sysimage, which has
+# the packages only), as DrumMachine is compiled again once: a dot every second shows that it is working.
 # On stdout, so the start scripts' stderr filter (ALSA messages) is not involved; without a console
 # nothing is printed. With --splash a small window says the same until the first window is there.
 const LOADING = (done = Ref(false), lock = ReentrantLock(), splash = Ref{Any}(nothing))

@@ -1,9 +1,11 @@
-# Key of the sysimage build/drummachine.so: the exact Julia build, the package versions and
-# DrumMachine's own source, which is in the image as well.
+# Key of the sysimage build/drummachine.so: the exact Julia build and the package versions. The
+# image has the packages only, so it stays current when DrumMachine itself changes (update). An
+# image built with --full contains DrumMachine as well; its key also has DrumMachine's own source.
 # Used by tools/build_sysimage.jl (writes build/manifest.key) and by the start scripts:
 #   julia --project=. --startup-file=no tools/image_key.jl
 # Exit code: 0 = image current, 1 = missing or stale (Julia or packages changed),
-#            2 = only DrumMachine itself changed since the build (update or own change).
+#            2 = only DrumMachine itself changed since the build (update or own change) and the
+#                image contains it (built with --full, or by the versions 1.8.0 to 1.8.3).
 using SHA
 
 """
@@ -44,14 +46,20 @@ end
 "Line between the two parts of the key."
 const SOURCE_MARK = "# DrumMachine\n"
 
-image_key(root) = packages_key(joinpath(root, "Manifest.toml")) * SOURCE_MARK * source_key(root)
+"Source part of the key of an image without DrumMachine: its source does not matter."
+const PACKAGES_ONLY = "not in the image\n"
+
+"Key of the image for the state of `root`; `full`: the image contains DrumMachine itself."
+image_key(root; full::Bool = true) =
+    packages_key(joinpath(root, "Manifest.toml")) * SOURCE_MARK * (full ? source_key(root) : PACKAGES_ONLY)
 
 "State of the image built with key `built` now that the key is `now`: 0 current, 1 stale, 2 only the source changed."
 function image_state(built::AbstractString, now::AbstractString)
     built = replace(built, "\r\n" => "\n")
     built == now && return 0
     part(k) = first(split(k, SOURCE_MARK; limit = 2))
-    return occursin(SOURCE_MARK, built) && part(built) == part(now) ? 2 : 1
+    (occursin(SOURCE_MARK, built) && part(built) == part(now)) || return 1
+    return endswith(built, SOURCE_MARK * PACKAGES_ONLY) ? 0 : 2
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

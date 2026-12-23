@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.4 (2026-12-23)
+
+- Changed the sysimage: it contains the packages only and no longer DrumMachine itself, so it stays valid after an update of DrumMachine. Since 1.8.0 every update asked for a rebuild, which can take more than 25 minutes on Windows. After an update Julia compiles DrumMachine once at the start, as it does without the image. `julia tools/build_sysimage.jl --full` still builds an image with DrumMachine in it.
+- Changed the build question of the icon start: a "no" is remembered, the program then starts without the sysimage and does not ask at every start. `--build` of the start script builds it later.
+- Changed the texts about the build time to 5 to more than 30 minutes.
+
 ## 1.8.3 (2026-12-23)
 
 - Added a progress display to the sysimage build: the terminal and the window of the icon start show the step (1 to 3) and the time the build runs. From the second build on the window has a bar measured by the time the last build took on this computer.

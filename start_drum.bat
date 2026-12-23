@@ -1,7 +1,7 @@
 @echo off
 rem Starts the DrumMachine GUI on Windows from the project directory (counterpart of start_drum.sh).
 rem   start_drum.bat              start (with build\drummachine.so, if present; asks to build it if not)
-rem   start_drum.bat --build      build sysimage for faster startup (takes 5 to 30 minutes), then start
+rem   start_drum.bat --build      build sysimage for faster startup (takes 5 to more than 30 minutes), then start
 rem   start_drum.bat --no-image   start without sysimage (no questions)
 rem   start_drum.bat --player     only the setup player (for the stage), always with --prio
 rem   start_drum.bat --prio       high process priority
@@ -54,7 +54,7 @@ echo Aufruf: start_drum.bat [Optionen]
 echo.
 echo   (ohne)        Start mit Sysimage build\drummachine.so, falls vorhanden und aktuell;
 echo                 fehlt es oder ist es veraltet, wird gefragt, ob es gebaut werden soll
-echo   --build       Sysimage neu bauen (5 bis 30 Minuten), danach starten
+echo   --build       Sysimage neu bauen (5 bis über 30 Minuten), danach starten
 echo   --no-image    ohne Sysimage starten, keine Rückfragen (langsamerer Start)
 echo   --player      nur den Setup-Player starten (für die Bühne), immer mit --prio
 echo   --icon        Start über das Desktop-Symbol: Fragen und Hinweise als Fenster
@@ -83,7 +83,7 @@ if "%build%"=="1" (
 )
 if not exist "%img%" (
     echo Kein Sysimage gefunden ^(%img%^). Ohne Image dauert jeder Start deutlich länger.
-    call :ask "Jetzt einmalig bauen (5 bis 30 Minuten)?" missing && call :build_image
+    call :ask "Jetzt einmalig bauen (5 bis über 30 Minuten)?" missing && call :build_image
     goto check
 )
 call :image_state
@@ -94,7 +94,7 @@ if "%state%"=="2" (
     echo Sysimage gefunden, aber veraltet: Julia oder Pakete wurden geändert, oder es stammt von einer Version vor 1.8.0.
 )
 if "%state%"=="2" set "kind=changed"
-call :ask "Neu bauen (5 bis 30 Minuten)?" %kind% || (
+call :ask "Neu bauen (5 bis über 30 Minuten)?" %kind% || (
     echo Start ohne Image ^(neu bauen mit start_drum.bat --build^).
     goto run_plain
 )
@@ -126,7 +126,7 @@ exit /b 0
 
 rem icon start: a window says that the image is being built; exit code 2 = another DrumMachine is running
 :build_image
-echo Baue Sysimage %img% (dauert 5 bis 30 Minuten) …
+echo Baue Sysimage %img% (dauert 5 bis über 30 Minuten) …
 set "bopt="
 if "%gui%"=="1" set "bopt= --splash"
 julia -t auto --project=. tools\build_sysimage.jl%bopt%

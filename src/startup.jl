@@ -5,7 +5,8 @@
 # Run as a program by the start scripts in icon mode (no terminal to ask in):
 #   julia src/startup.jl --ask-image missing|stale|changed
 # asks in a window whether to build the sysimage. Exit code 0 = yes, 1 = no, 2 = another
-# DrumMachine is running (a notice was shown).
+# DrumMachine is running (a notice was shown). A "no" is remembered (build/no-image): the icon then
+# starts without the question until the image is built with the start script's --build.
 module DrumStart
 
 "Language of the texts here: the choice stored by the program, else the system locale (as src/i18n.jl)."
@@ -149,12 +150,12 @@ running_text() = text("DrumMachine läuft bereits oder wird gerade gestartet.",
 function image_question(kind::AbstractString)
     why = kind == "missing" ? text("Es gibt noch kein Sysimage. Mit ihm startet DrumMachine deutlich schneller.",
                                    "There is no sysimage yet. With it DrumMachine starts much faster.") :
-          kind == "changed" ? text("Das Sysimage ist veraltet: DrumMachine wurde seit dem Bau geändert (Update).",
-                                   "The sysimage is stale: DrumMachine was changed since it was built (update).") :
+          kind == "changed" ? text("Das Sysimage ist veraltet: DrumMachine wurde seit dem Bau geändert (Update).\nDas neue Sysimage bleibt nach Updates von DrumMachine gültig.",
+                                   "The sysimage is stale: DrumMachine was changed since it was built (update).\nThe new sysimage stays valid after updates of DrumMachine.") :
                               text("Das Sysimage ist veraltet: Julia oder Pakete wurden seit dem Bau geändert.",
                                    "The sysimage is stale: Julia or packages were changed since it was built.")
-    return why * "\n\n" * text("Jetzt bauen? Das dauert je nach Rechner 5 bis 30 Minuten, danach startet DrumMachine.\nBei Nein startet DrumMachine sofort, ohne Sysimage (langsamer).",
-                               "Build it now? This takes 5 to 30 minutes, depending on the computer, then DrumMachine starts.\nWith No, DrumMachine starts at once, without the sysimage (slower).")
+    return why * "\n\n" * text("Jetzt bauen? Das dauert je nach Rechner 5 bis über 30 Minuten, danach startet DrumMachine.\nBei Nein startet DrumMachine sofort, ohne Sysimage (der Start dauert einige Sekunden länger),\nund fragt nicht wieder. Später bauen: Startskript mit --build.",
+                               "Build it now? This takes 5 to more than 30 minutes, depending on the computer, then DrumMachine starts.\nWith No, DrumMachine starts at once, without the sysimage (the start takes a few seconds longer),\nand does not ask again. Build it later: start script with --build.")
 end
 
 """
@@ -170,8 +171,8 @@ function build_progress(step::Integer, elapsed::Real, last::Real)
            step == 2 ? text("Probelauf des Programms", "trial run of the program") :
                        text("Übersetzen, der längste Teil", "compiling, the longest part")
     m = floor(Int, elapsed / 60); l = max(1, round(Int, last / 60))
-    since = last <= 0 ? text("Läuft seit $m min. Je nach Rechner dauert das 5 bis 30 Minuten.",
-                            "Running for $m min. This takes 5 to 30 minutes, depending on the computer.") :
+    since = last <= 0 ? text("Läuft seit $m min. Je nach Rechner dauert das 5 bis über 30 Minuten.",
+                            "Running for $m min. This takes 5 to more than 30 minutes, depending on the computer.") :
            elapsed > last ? text("Läuft seit $m min, länger als beim letzten Mal ($l min).",
                                  "Running for $m min, longer than the last time ($l min).") :
                             text("Läuft seit $m min, beim letzten Mal waren es $l min.",
@@ -189,7 +190,14 @@ function main(args)
         notice(running_text())
         return 2
     end
-    return ask(image_question(args[2])) ? 0 : 1
+    declined = joinpath(dirname(@__DIR__), "build", "no-image")
+    isfile(declined) && return 1             # asked before and declined: no question at every start
+    yes = ask(image_question(args[2]))
+    try
+        yes || (mkpath(dirname(declined)); write(declined, ""))    # tools/build_sysimage.jl removes it
+    catch
+    end
+    return yes ? 0 : 1
 end
 
 """

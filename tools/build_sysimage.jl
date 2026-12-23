@@ -1,8 +1,11 @@
-# Builds build/drummachine.so: GLMakie, PortAudio, WAV and DrumMachine itself compiled -> much
-# faster startup.
-#   julia tools/build_sysimage.jl        (takes 5 to 30 minutes, then ./start_drum.sh)
-# Rebuild after package or Julia updates and after every change of DrumMachine (update, own
-# change): Julia takes a package in the image from the image and does not read its source again.
+# Builds build/drummachine.so: GLMakie, PortAudio and WAV compiled -> much faster startup.
+#   julia tools/build_sysimage.jl        (takes 5 to more than 30 minutes, then ./start_drum.sh)
+# Rebuild after package or Julia updates. DrumMachine itself is not in the image, so the image
+# stays current after an update of DrumMachine (Julia then compiles DrumMachine once at the start).
+#   julia tools/build_sysimage.jl --full
+# puts DrumMachine into the image as well: the start is a little faster, but every change of
+# DrumMachine (update, own change) makes the image stale, as Julia does not read the source of a
+# package in the image again. On a slow computer that means a long build after every update.
 # The start scripts detect all of this through build/manifest.key (tools/image_key.jl).
 # --splash (start from the desktop icon): a small window says that the image is being built, and
 # no other DrumMachine can be started meanwhile; exit code 2 if one is running already.
@@ -21,7 +24,8 @@ if "--splash" in ARGS
 end
 
 mkpath(joinpath(root, "build"))
-timefile = joinpath(root, "build", "build.time")     # seconds the last build took
+full = "--full" in ARGS                              # DrumMachine itself in the image
+timefile = joinpath(root, "build", full ? "build-full.time" : "build.time")   # seconds the last build took
 before = try parse(Float64, strip(read(timefile, String))) catch; 0.0 end
 started = time(); stage = Ref(1)
 progress() = DrumStart.build_progress(stage[], time() - started, before)
@@ -54,7 +58,7 @@ end
 
 step!(1)
 
-key = image_key(root)                                # state the image is built from
+key = image_key(root; full)                          # state the image is built from
 keyfile = joinpath(root, "build", "manifest.key")
 
 Pkg.activate(; temp = true)
@@ -62,8 +66,9 @@ Pkg.add("PackageCompiler")
 using PackageCompiler
 
 rm(keyfile; force = true)                            # no key while the image is being replaced
+rm(joinpath(root, "build", "no-image"); force = true)    # the icon start may ask again (see src/startup.jl)
 with_logger(StepLogger(current_logger())) do
-    create_sysimage([:GLMakie, :PortAudio, :WAV, :DrumMachine];
+    create_sysimage(full ? [:GLMakie, :PortAudio, :WAV, :DrumMachine] : [:GLMakie, :PortAudio, :WAV];
                     project = root,
                     sysimage_path = joinpath(root, "build", "drummachine.so"),
                     precompile_execution_file = joinpath(@__DIR__, "precompile_workload.jl"))
