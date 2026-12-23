@@ -108,13 +108,15 @@ mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
 - **GC-Pause** (Transportzeile): hält die Speicherbereinigung von Julia (Garbage Collection, GC)
   beim Abspielen für 2–20 min an. Sie läuft bei Stop, nach Ablauf der Zeit oder unter 1 GB freiem
   Speicher wieder.
-- **Audio-Puffer:** Play/Stop reagieren mit dem Puffer, voreingestellt 80 ms. Knackt es, unter
+- **Audio-Puffer:** Play/Stop reagieren mit dem Puffer, voreingestellt 80 ms (Windows: 150 ms). Knackt es, unter
   *Audio …* → *Puffer* einen größeren wählen, z. B. 150 ms (20 bis 500 ms, gespeichert als
   `audio_latency` in Sekunden in `~/.config/DrumMachine/settings.toml`). Er gilt sofort.
+- **Treiber (Windows):** Der Ton läuft über WASAPI, MME ist der Rückfall. *Audio …* → *Treiber*
+  setzt einen der beiden an die erste Stelle (gespeichert als `audio_api`) und schaltet sofort um.
 - **Hohe Priorität:** *Audio …* → *Hohe Priorität* einschalten (gespeichert als `prio = true`, gilt
   sofort und bei jedem Start) oder mit `./start_drum.sh --prio` starten (in `--player` enthalten).
   Unter Linux läuft das Programm dann mit `nice -15` und der Audio-Thread mit Echtzeit-Priorität 70,
-  unter Windows bekommt das Programm die Prioritätsklasse „hoch“. Einen Wert muss man
+  unter Windows bekommt das Programm die Prioritätsklasse „hoch“ (der Audio-Thread läuft dort immer „zeitkritisch“). Einen Wert muss man
   nirgends eintragen, das Programm nimmt, was das System erlaubt. Unter Linux braucht ein normaler Benutzer dafür
   einmalig die Rechte; PipeWire stellt sie für die Gruppe `pipewire` bereit:
   `sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER` (der erste Befehl legt die Gruppe
@@ -178,8 +180,10 @@ Sitzung (`[session]`).
 
 Hauptfenster und Setup-Player schreiben `~/.local/state/DrumMachine/drummachine.log`: Warnungen
 und Fehler, dazu Start, Audio, Kit, MIDI, Aufnahme, Einmessen und Export mit Zeitstempel. Ab 1 MB
-wird daraus `drummachine.log.1` (ein älteres wird gelöscht). Das *Info*-Fenster zeigt den Pfad.
-Bitte das Log an Fehlermeldungen anhängen.
+wird daraus `drummachine.log.1` (ein älteres wird gelöscht). Das *Info*-Fenster zeigt den Pfad,
+*Log kopieren* legt dort die letzten 400 Zeilen in die Zwischenablage, *Log öffnen* zeigt die Datei
+im Editor. Bitte das Log an
+Fehlermeldungen anhängen.
 
 ## Lizenz
 

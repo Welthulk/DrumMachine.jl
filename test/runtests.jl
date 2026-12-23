@@ -135,7 +135,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         withenv("DRUMMACHINE_RT" => "500") do; @test D.rt_priority() == 99; end
         mktempdir() do dir                                                  # setting `prio` (audio window): unset, then on
             withenv("DRUMMACHINE_RT" => nothing, "XDG_CONFIG_HOME" => dir) do
-                @test D.rt_priority() == 0 && !D.prio_setting() && !D.apply_prio_setting!()
+                @test D.rt_priority() == (Sys.iswindows() ? 15 : 0) && !D.prio_setting() && !D.apply_prio_setting!()   # Windows: always
                 D.save_setting!("prio", true)
                 @test D.prio_setting() && D.rt_priority() == D.rt_allowed() && 0 <= D.rt_allowed() <= 70
             end
@@ -385,6 +385,46 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         caps = zeros(UInt8, 84); caps[9:18] .= reinterpret(UInt8, transcode(UInt16, "Lautä"))
         @test D.wave_name(caps) == "Lautä"
         Sys.iswindows() || @test D.system_default_output() == ""
+        # Windows host APIs: WASAPI first, the setting puts another one first, unknown values are ignored
+        @test D.audio_apis("auto"; windows = true) == D.audio_apis("directsound"; windows = true) == D.audio_apis(7; windows = true) == ["Windows WASAPI", "MME"]
+        @test D.audio_apis("mme"; windows = true) == ["MME", "Windows WASAPI"]
+        # the driver decides: a name it has is tried with every API, one only the other API has gives way to the default
+        outs = Dict("Windows WASAPI" => ["Lautsprecher (High Definition Audio Device)"], "MME" => ["Sound Mapper", "Lautsprecher (High Definition A"])
+        @test D.output_tries("Lautsprecher (High Definition A", ["Windows WASAPI", "MME"], outs) ==
+              [("Lautsprecher (High Definition A", "Windows WASAPI"), ("Lautsprecher (High Definition A", "MME"), ("", "Windows WASAPI"), ("", "MME")]
+        @test D.output_tries("Sound Mapper", ["Windows WASAPI", "MME"], outs) == D.output_tries("", ["Windows WASAPI", "MME"], outs) == [("", "Windows WASAPI"), ("", "MME")]
+        @test first(D.output_tries("Sound Mapper", ["Windows WDM-KS", "MME"], outs)) == ("Sound Mapper", "Windows WDM-KS")   # no outputs there: MME leads
+        @test isempty(D.audio_apis("wasapi"; windows = false))
+        @test D.same_output("Lautsprecher (Realtek(R) Audio)", "Lautsprecher (Realtek(R) Audio) 2") && !D.same_output("A", "AB")
+        @test sizeof(D.WasapiInfo) == (Sys.iswindows() ? 56 : 72)
+        mktempdir() do dir                                                  # menu "Treiber" of the audio window
+            withenv("XDG_CONFIG_HOME" => dir) do
+                @test D.audio_api_setting() == "auto" && isempty(D.api_choices(windows = false))
+                D.save_setting!("audio_api", "MME")
+                # only what PortAudio has and what works: no DirectSound (its stream does not wait)
+                @test D.audio_api_setting() == "mme" && first.(D.api_choices(windows = true, available = ["MME", "Windows DirectSound", "Windows WASAPI"])) == ["auto", "wasapi", "mme"]
+                @test first.(D.api_choices(windows = true, available = ["MME"])) == ["auto", "mme"]
+            end
+        end
+        # timing of the audio thread: the buffer model, then a dropout while playing goes to the status line
+        blk = D.BLOCK / SR
+        @test D.buffer_empty(0.0, 0.001, 0.03, 0.15) == (true, 0.15)                             # the write waited: full, whatever was assumed
+        e, f = D.buffer_empty(0.15, 0.1, 0.0, 0.15); @test !e && f ≈ 0.05 + blk                  # late, but audio left
+        @test D.buffer_empty(0.15, 0.2, 0.0, 0.15) == (true, blk)                                # ran empty
+        @test D.buffer_empty(0.15, 0.001, 0.7, 0.15) == (false, 0.15)                            # the card stalled in the write: not our dropout
+        @test D.output_races(3.0, 0.02, 0.15) && !D.output_races(3.0, 2.4, 0.57)                 # an output that does not wait
+        @test D.drive_db(tanh(2.0)) ≈ 6.0 atol = 0.1
+        D.reset!(D.AUDIO_STATS); D.reset!(D.AUDIO_TOTAL); D.AUDIO_SOUNDING[] = false
+        eng.playing = true
+        @test D.audio_report!(eng) == "" && D.AUDIO_SOUNDING[]                                    # nothing measured yet
+        for late in (false, true)
+            D.note_block!(D.AUDIO_STATS, 0.2, 0.001, blk / 2, 0.01, 0.5, late, false)
+            D.note_block!(D.AUDIO_TOTAL, 0.2, 0.001, blk / 2, 0.01, 0.5, late, false)
+        end
+        @test D.audio_load(D.AUDIO_STATS) ≈ 50 atol = 10
+        @test occursin("200.0", D.audio_report!(eng)) && D.AUDIO_STATS.blocks == 0 && D.AUDIO_TOTAL.late == 1
+        eng.playing = false; D.player_stop!(eng.player)
+        @test !D.audio_busy(eng) && D.audio_report!(eng) == "" && D.AUDIO_TOTAL.blocks == 0 && !D.AUDIO_SOUNDING[]      # summary logged, totals start anew
     end
 
     @testset "Loop-Export" begin
@@ -633,7 +673,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             @test_throws Exception D.extract(bad, joinpath(dir, "y"))
             @test isempty(readdir(joinpath(dir, "y")))                         # nothing half-written left
             # lock file across processes: held by a running process -> not run; stale -> taken over
-            lk = joinpath(dir, "k.lock"); write(lk, "1")
+            lk = joinpath(dir, "k.lock")
+            write(lk, Sys.iswindows() ? "4" : "1")                              # always running: System on Windows, init elsewhere
             @test D.with_pidlock(() -> nothing, lk) == false
             write(lk, "4194305")                                                # above any pid_max
             @test D.with_pidlock(() -> nothing, lk) == true && !isfile(lk)
@@ -754,7 +795,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
     end
 
     @testset "Datei-Dialog" begin
-        mktempdir() do bin                                # fake zenity and kdialog: never a real dialog
+        # fake zenity and kdialog (shell scripts, not on Windows): never a real dialog
+        Sys.iswindows() || mktempdir() do bin
             fake = joinpath(bin, "zenity"); kd = joinpath(bin, "kdialog")
             write(fake, "#!/bin/sh\necho /x/y.toml\n"); write(kd, "#!/bin/sh\necho /k/z.toml\n")
             chmod(fake, 0o755); chmod(kd, 0o755)
@@ -861,6 +903,10 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
                 @test occursin("ERROR  it failed", txt) && occursin("boom", txt)
                 for i in 1:60; D.logev("event $i"; pad = "x"^40); end           # beyond 2000 bytes
                 @test isfile(f * ".1") && filesize(f) < 2000 && occursin("event 60", read(f, String))
+                tail = D.log_tail(path = f, lines = 30)                         # for "Log kopieren": the end, across both files
+                @test count(==('\n'), tail) == 29 && endswith(tail, "pad=" * "x"^40) && occursin("event 40", tail)
+                @test D.log_tail(path = joinpath(dir, "none.log")) == "" && occursin("drummachine.log", D.copy_log(nothing; text = "")) &&
+                      occursin("none.log", D.open_log(joinpath(dir, "none.log")))
             finally
                 D.stop_log!()
             end

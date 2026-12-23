@@ -21,6 +21,25 @@ log_dir() = joinpath(get(ENV, "XDG_STATE_HOME", joinpath(homedir(), ".local", "s
 log_path() = joinpath(log_dir(), "drummachine.log")
 
 """
+    log_tail(; path = log_path(), lines = 400) -> String
+
+The last `lines` lines of the log file, for copying into an error report; `""` if there is none.
+A file that was started anew shortly before is preceded by the end of the previous one (`.1`).
+"""
+function log_tail(; path::AbstractString = log_path(), lines::Integer = 400)
+    ls = String[]
+    for p in (path * ".1", path)
+        isfile(p) || continue
+        try
+            append!(ls, readlines(p))
+        catch e
+            @debug "log not readable" path = p exception = e
+        end
+    end
+    return join(ls[max(1, end - lines + 1):end], "\n")
+end
+
+"""
 Logger of the program: writes warnings, errors and the events of [`logev`](@ref) to the log file
 and passes everything else on to the console logger `next` (events only go to the file).
 """

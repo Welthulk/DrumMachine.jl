@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2 (2026-12-23)
+
+- Changed the audio output on Windows: WASAPI instead of MME, with MME as a fallback if the device cannot be opened. The new menu *Treiber* in the window *Audio …* puts one of the two first (saved as `audio_api`) and switches at once, so you can compare them while a song plays. An output that only the other driver has gives way to the default output. The window shows which one is open.
+- Changed the audio thread on Windows: it always runs with the priority "time critical". *Hohe Priorität* raises the whole program in addition.
+- Added a report of audio dropouts: when the sound card got its audio too late while something plays, the status line says so, with the times that show where it was lost. The log gets the same and a summary of every played passage with load and level.
+- Added the buttons *Log kopieren* and *Log öffnen* to the info window: the first copies the last 400 lines of the log to the clipboard, the second opens the log file in the editor.
+- Changed the default audio buffer on Windows from 80 to 150 ms.
+
 ## 1.8.1 (2026-12-22)
 
 - Added the audio buffer and high priority to the window *Audio …*: *Puffer* from 20 to 500 ms and the switch *Hohe Priorität*. Both are saved and apply at once, a playing song goes on after a short gap. Until now this needed `audio_latency` in the settings file and a start with `--prio`. If it crackles, e.g. on Windows, try 150 ms and high priority.

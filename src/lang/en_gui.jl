@@ -277,6 +277,22 @@ add_translations!(Dict{String,String}(
     "Audio-Ausgang „{1}“ nicht gefunden, nehme den Standard." => "Audio output \"{1}\" not found, using the default.",
     "DrumMachine – Audio" => "DrumMachine – Audio",
     "Puffer" => "Buffer",
+    "   Treiber" => "   Driver",
+    "Automatisch" => "Automatic",
+    "{1} kann diesen Ausgang nicht öffnen (Grund im Log), der andere Treiber wurde genommen." =>
+        "{1} cannot open this output (reason in the log), the other driver was taken.",
+    "Der Audio-Ausgang nimmt die Daten ohne zu warten; das Tempo hält jetzt das Programm. Bitte unter Audio … einen anderen Treiber oder Ausgang wählen." =>
+        "The audio output takes the data without waiting; the program keeps the tempo now. Please choose another driver or output under Audio ….",
+    "Log kopieren" => "Copy log",
+    "Noch kein Log vorhanden: {1}" => "No log yet: {1}",
+    "Log kopiert: die letzten {1} Zeilen, einfügen mit Strg+V (nur auf diesem Rechner). Datei: {2}" =>
+        "Log copied: the last {1} lines, paste with Ctrl+V (on this computer only). File: {2}",
+    "Log öffnen" => "Open log",
+    "Log geöffnet: {1}" => "Log opened: {1}",
+    "Das Log lässt sich nicht öffnen, es liegt hier: {1}" => "The log cannot be opened, it is here: {1}",
+    "Zwischenablage nicht erreichbar. Das Log liegt hier: {1}" => "Clipboard not available. The log is here: {1}",
+    "Audio-Aussetzer: Auslastung {1} %, längste Zeiten: Pause {2}, Warten {3}, Rechnen {4}, Soundkarte {5} ms." =>
+        "Audio dropout: load {1} %, longest times: gap {2}, waiting {3}, computing {4}, sound card {5} ms.",
     "   Hohe Priorität" => "   High priority",
     "Knackt es? Größeren Puffer wählen (z. B. 150 ms) und die hohe Priorität einschalten, dazu im Hauptfenster die GC-Pause. Play/Stop und der Klick reagieren um den Puffer später. Beides wird gespeichert und gilt sofort." =>
         "Crackles? Choose a larger buffer (e.g. 150 ms) and switch on the high priority, and the GC pause in the main window. Play/stop and the click react later by the buffer. Both are saved and apply at once.",

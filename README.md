@@ -104,13 +104,15 @@ form, fills and track effects are in `songs/` (*Eigenen Song laden*).
 
 - **GC pause** (transport row): holds Julia's garbage collection (GC) during playback for
   2–20 min. It resumes on stop, when the time is up or below 1 GB of free memory.
-- **Audio buffer**: play/stop react with the buffer, 80 ms by default. If it crackles, choose a
+- **Audio buffer**: play/stop react with the buffer, 80 ms by default (Windows: 150 ms). If it crackles, choose a
   larger one under *Audio …* → *Puffer*, e.g. 150 ms (20 to 500 ms, saved as `audio_latency`
   in seconds in `~/.config/DrumMachine/settings.toml`). It applies at once.
+- **Driver (Windows)**: the sound goes through WASAPI, with MME as a fallback. *Audio …* →
+  *Treiber* puts one of the two first (saved as `audio_api`) and switches at once.
 - **High priority**: switch on *Audio …* → *Hohe Priorität* (saved as `prio = true`, applies at
   once and at every start), or start with `./start_drum.sh --prio` (`--player` includes it). On
   Linux the program then runs with `nice -15` and the audio thread with realtime priority 70, on
-  Windows the program gets the priority class "high". No value has to be
+  Windows the program gets the priority class "high" (the audio thread is always "time critical" there). No value has to be
   entered, the program uses what the system allows. On Linux a normal user needs the rights once; PipeWire
   provides them for the group `pipewire`: `sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER`
   (the first command only creates the group if it is missing), then log out and in
@@ -172,7 +174,9 @@ kits with sources, licenses and sizes, the gain per kit, the automatic download
 The main window and the setup player write `~/.local/state/DrumMachine/drummachine.log`:
 warnings and errors, and the start, audio, kit, MIDI, recording, calibration and export with
 time stamps. At 1 MB it becomes `drummachine.log.1` (an older one is deleted). The *Info* window
-shows the path. Please attach the log to bug reports.
+shows the path; *Log kopieren* there copies the last 400 lines to the clipboard, *Log öffnen* opens
+the file in the editor. Please attach
+the log to bug reports.
 
 ## License
 

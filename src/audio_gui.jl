@@ -5,15 +5,17 @@
 const LATENCY_OPTS = [20, 40, 60, 80, 100, 150, 200, 300, 500]   # audio buffer in ms
 
 """
-    audio_figure(names, current; latency, prio, choose!, rescan!, latency!, prio!) -> (fig, refresh!)
+    audio_figure(names, current; latency, prio, apis, api, choose!, rescan!, latency!, prio!, api!) -> (fig, refresh!)
 
 Figure of the audio window. `names`: outputs (see `audio_outputs`), `current`: the chosen one
 (`""` = system default), `latency`: the audio buffer in seconds, `prio`: high priority on.
-`choose!(name)`, `rescan!()`, `latency!(ms)` and `prio!(on)` return a status text;
-`refresh!(names, current, text)` shows a new device list.
+`apis`: the sound systems to choose from as `key => label` (Windows, see `WIN_APIS`; empty: no such
+menu), `api`: the key chosen. `choose!(name)`, `rescan!()`, `latency!(ms)`, `prio!(on)` and
+`api!(key)` return a status text; `refresh!(names, current, text)` shows a new device list.
 """
 function audio_figure(names::Vector{String}, current::AbstractString; latency::Real = 0.08, prio::Bool = false,
-                      choose! = _ -> "", rescan! = () -> "", latency! = _ -> "", prio! = _ -> "")
+                      apis::Vector{Pair{String,String}} = Pair{String,String}[], api::AbstractString = "",
+                      choose! = _ -> "", rescan! = () -> "", latency! = _ -> "", prio! = _ -> "", api! = _ -> "")
     std = L("Standard (System)")
     opts(ns, cur) = (o = vcat([std], ns); isempty(cur) || cur in o || push!(o, cur); o)
     fig = hold_layout!(Figure(size = (640, 460), backgroundcolor = C_BG, fontsize = 14, figure_padding = 18))
@@ -23,6 +25,7 @@ function audio_figure(names::Vector{String}, current::AbstractString; latency::R
     menu = Menu(g[1, 1], options = opts(names, current), default = isempty(current) ? std : current,
                 width = 420, direction = :down)
     rs = Button(g[1, 2], label = L("Neu suchen"), width = 130)
+    info = Label(g[3, 1:2], "", color = C_TEXT2, halign = :left, justification = :left, tellwidth = false)
     r2 = g[2, 1:2] = GridLayout(halign = :left, tellwidth = false)
     ms = round(Int, 1000latency)
     lat_ms = sort!(unique!(vcat(LATENCY_OPTS, ms)))               # a value typed into the settings file stays
@@ -30,7 +33,17 @@ function audio_figure(names::Vector{String}, current::AbstractString; latency::R
     lat_menu = Menu(r2[1, 2], options = ["$m ms" for m in lat_ms], default = "$ms ms", width = 100, direction = :down)
     Label(r2[1, 3], L("   Hohe Priorität"), halign = :right, color = C_TEXT2)
     prio_toggle = Toggle(r2[1, 4], active = prio)
-    info = Label(g[3, 1:2], "", color = C_TEXT2, halign = :left, justification = :left, tellwidth = false)
+    if !isempty(apis)                                             # Windows: which sound system opens the output
+        Label(r2[1, 5], L("   Treiber"), halign = :right, color = C_TEXT2)
+        k0 = something(findfirst(p -> first(p) == api, apis), 1)
+        api_menu = Menu(r2[1, 6], options = last.(apis), default = last(apis[k0]), width = 130, direction = :down)
+        api_now = Ref(k0)
+        on(api_menu.i_selected) do k
+            (k === nothing || k < 1 || k == api_now[]) && return
+            api_now[] = k
+            info.text[] = api!(first(apis[k]))
+        end
+    end
     Label(fig[3, 1], L("Knackt es? Größeren Puffer wählen (z. B. 150 ms) und die hohe Priorität einschalten, dazu im Hauptfenster die GC-Pause. Play/Stop und der Klick reagieren um den Puffer später. Beides wird gespeichert und gilt sofort."),
           color = C_TEXT2, fontsize = 13, halign = :left, justification = :left, word_wrap = true, tellwidth = false)
     Label(fig[4, 1], L("Kopfhörer oder Mischpult eingesteckt? „Neu suchen“ liest die Geräte neu ein, „Standard“ folgt dann dem Standardgerät des Systems. Ein MIDI-Ausgang wie „Microsoft GS Wavetable Synth“ ist ein Klangerzeuger von Windows: er klingt immer über das Standardgerät von Windows, nicht über diesen Ausgang."),
@@ -69,6 +82,7 @@ end
 function audio_state(eng::Engine)
     eng.running || return L("Kein Audio-Ausgang offen.")
     dev = isempty(AUDIO_OPEN[]) ? L("Standard (System)") : AUDIO_OPEN[]
+    isempty(AUDIO_API[]) || (dev *= " [" * AUDIO_API[] * "]")
     return L("Offen: {1}  ·  Latenz {2} ms", dev, round(Int, 1000eng.clock.latency))
 end
 
@@ -104,9 +118,21 @@ function show_audio(eng::Engine)
         # the audio thread takes its realtime priority when it starts (Linux); elsewhere nothing to reopen
         return prio_text(on, ok) * "\n" * (eng.running && eng.rt[] != rt_priority() ? apply!(false; keep = true) : audio_state(eng))
     end
+    # Windows: the sound system to try first; the device list belongs to it, so it is read again
+    function api!(key)
+        save_setting!("audio_api", key); logev("audio api chosen"; api = key)
+        msg = apply!(false; keep = true)
+        # an output only the old driver has (MME's "Sound Mapper"): the default was taken and stays chosen
+        eng.running && isempty(AUDIO_OPEN[]) && !isempty(audio_device_setting()) && save_setting!("audio_device", "")
+        k = findfirst(p -> first(p) == key, WIN_APIS)             # the chosen one could not open it: the next one was taken
+        k === nothing || AUDIO_API[] == last(WIN_APIS[k]) ||
+            (msg = L("{1} kann diesen Ausgang nicht öffnen (Grund im Log), der andere Treiber wurde genommen.", last(WIN_APIS[k])) * "\n" * msg)
+        @async refresh[](audio_outputs(), audio_device_setting(), msg)
+        return msg
+    end
     fig, refresh! = with_theme(DM_THEME) do
         audio_figure(audio_outputs(), audio_device_setting(); latency = audio_latency(), prio = prio_setting(),
-                     choose!, rescan!, latency!, prio!)
+                     apis = api_choices(), api = audio_api_setting(), choose!, rescan!, latency!, prio!, api!)
     end
     refresh[] = refresh!
     refresh!(audio_outputs(), audio_device_setting(), audio_state(eng))

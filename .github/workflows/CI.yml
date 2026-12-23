@@ -1,4 +1,4 @@
-# Tests: Pkg.test() on Linux with Julia 1.13 (the version the package is developed with).
+# Tests: Pkg.test() on Linux and Windows with Julia 1.13 (the version the package is developed with).
 name: CI
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ['1.13']
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, windows-latest]
     env:
       DRUMMACHINE_NO_KIT_DOWNLOAD: '1'      # tests use the kit in the repo and the synth kits
     steps:

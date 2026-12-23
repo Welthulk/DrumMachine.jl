@@ -61,6 +61,7 @@ function show_player(eng::Engine; standalone::Bool = false)
             # alone (no main window): follow a Windows output switch, about once a second
             if standalone && (n += 1) % 10 == 0
                 try follow_default!(eng) catch e; @warn "audio output not switched" exception = e end
+                audio_report!(eng)                       # dropouts and timing go to the log
             end
             sleep(1 / 10)
         end

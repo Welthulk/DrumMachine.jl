@@ -412,8 +412,11 @@ GRÜSSE
 """
 end
 
-"Figure of the info window: version, licenses, greetings; buttons for GitHub, changelog, update, desktop icon."
-info_figure() = with_theme(DM_THEME) do
+"""
+Figure of the info window: version, licenses, greetings; buttons for GitHub, changelog, update,
+desktop icon and for copying the log. `screen`: the window once it is shown (its clipboard is used).
+"""
+info_figure(; screen = Ref{Any}(nothing)) = with_theme(DM_THEME) do
     f = Figure(size = (820, 600), figure_padding = 16)
     panel!(f[1, 1])
     Label(f[1, 1], info_text(); font = "DejaVu Sans Mono", fontsize = 13, justification = :left,
@@ -426,7 +429,9 @@ info_figure() = with_theme(DM_THEME) do
     on(_ -> show_changelog(), log.clicks)
     upd = Button(row[1, 3], label = L("Update"))
     icon = Button(row[1, 4], label = L("Desktop-Symbol anlegen"))
-    msg = Label(row[2, 1:4], " ", color = C_TEXT2, halign = :left, justification = :left,     # own row: room for the buttons
+    logcopy = Button(row[1, 5], label = L("Log kopieren"))
+    logopen = Button(row[1, 6], label = L("Log öffnen"))
+    msg = Label(row[2, 1:6], " ", color = C_TEXT2, halign = :left, justification = :left,     # own row: room for the buttons
                 word_wrap = true, width = 760)
     busy = Ref(false)
     on(upd.clicks) do _
@@ -442,13 +447,47 @@ info_figure() = with_theme(DM_THEME) do
         end
     end
     on(_ -> (msg.text[] = create_desktop_icon()), icon.clicks)
+    on(_ -> (msg.text[] = copy_log(screen[])), logcopy.clicks)
+    on(_ -> (msg.text[] = open_log()), logopen.clicks)
     f
+end
+
+"""
+Copies the end of the log (see `log_tail`) to the clipboard and returns the status text. The
+clipboard of window `screen` is read back: "copied" is only said when the text is really in it;
+otherwise a program of the system is tried (see `set_clipboard_text`).
+"""
+function copy_log(screen; text::AbstractString = log_tail())
+    isempty(text) && return L("Noch kein Log vorhanden: {1}", home_path(log_path()))
+    n = count(==('\n'), text) + 1
+    ok = screen === nothing ? set_clipboard_text(nothing, text) :
+         (set_clipboard_text(screen, text) && clipboard_holds(screen, text)) || set_clipboard_text(nothing, text)
+    logev("log copied"; lines = n, ok)
+    return ok ? L("Log kopiert: die letzten {1} Zeilen, einfügen mit Strg+V (nur auf diesem Rechner). Datei: {2}", n, home_path(log_path())) :
+                L("Zwischenablage nicht erreichbar. Das Log liegt hier: {1}", home_path(log_path()))
+end
+
+"Opens the log file in an editor (Windows: Notepad, else the system's program for it); returns the status text."
+function open_log(path::AbstractString = log_path())
+    isfile(path) || return L("Noch kein Log vorhanden: {1}", home_path(path))
+    ok = if Sys.iswindows()
+        try
+            Base.run(`notepad $path`; wait = false); true
+        catch
+            false
+        end
+    else
+        open_url(path)
+    end
+    return ok ? L("Log geöffnet: {1}", home_path(path)) : L("Das Log lässt sich nicht öffnen, es liegt hier: {1}", home_path(path))
 end
 
 "Opens the info window."
 function show_info()
-    fig = info_figure()
+    ref = Ref{Any}(nothing)
+    fig = info_figure(screen = ref)
     screen = display(GLMakie.Screen(; title = L("DrumMachine – Info")), fig)
+    ref[] = screen
     set_icon!(screen)
     return screen
 end
@@ -756,11 +795,24 @@ function clipboard_text(screen)
     return ""
 end
 
-"Puts `txt` into the clipboard (GLFW of the window, else wl-copy / xclip); false if not possible."
+"""
+Puts `txt` into the clipboard: GLFW of the window `screen`, else (or with `screen = nothing`) a
+program of the system: wl-copy or xclip, on Windows clip.exe. `false` if not possible.
+"""
 function set_clipboard_text(screen, txt::AbstractString)
     try
         screen === nothing || (GLMakie.GLFW.SetClipboardString(screen.glscreen, txt); return true)
     catch
+    end
+    if Sys.iswindows()                       # clip.exe takes UTF-16 with a byte order mark
+        try
+            open(pipeline(`clip`; stderr = devnull), "w") do io
+                write(io, UInt8[0xff, 0xfe]); write(io, transcode(UInt16, String(txt)))
+            end
+            return true
+        catch
+            return false
+        end
     end
     for cmd in (`wl-copy`, `xclip -selection clipboard`)
         Sys.which(cmd.exec[1]) === nothing && continue
@@ -773,6 +825,15 @@ function set_clipboard_text(screen, txt::AbstractString)
         end
     end
     return false
+end
+
+"Does the clipboard of window `screen` hold `txt` (line ends aside)? Checked after copying something the user relies on."
+function clipboard_holds(screen, txt::AbstractString)
+    try
+        return replace(GLMakie.GLFW.GetClipboardString(screen.glscreen), "\r\n" => "\n") == replace(txt, "\r\n" => "\n")
+    catch
+        return false
+    end
 end
 
 "File dialog for loading a song (.toml)."
@@ -896,6 +957,8 @@ function run(; song::Union{Song,Nothing} = nothing, block::Bool = true, audio::B
                     catch err
                         @warn "audio output not switched" exception = err
                     end
+                    drop = audio_report!(eng)                 # dropouts of the last second: status line and log
+                    isempty(drop) || post(drop)
                 end
                 sleep(1 / 60)
             end

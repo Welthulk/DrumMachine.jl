@@ -68,6 +68,7 @@ exit /b 0
 set "launch="
 if "%prio%"=="1" (
     set "launch=start "" /b /wait /high"
+    set "DRUMMACHINE_RT=15"
     echo Hohe Priorität.
 )
 
