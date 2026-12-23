@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the DrumMachine GUI from the project directory, no matter where the script is called from.
 #   ./start_drum.sh            start (with build/drummachine.so, if present; asks to build it if not)
-#   ./start_drum.sh --build    build sysimage for faster startup (takes a few minutes), then start
+#   ./start_drum.sh --build    build sysimage for faster startup (takes 5 to 30 minutes), then start
 #   ./start_drum.sh --no-image start without sysimage (no questions; e.g. to rule out a stale image)
 #   ./start_drum.sh --player   only the setup player (for the stage), always with --prio
 #   ./start_drum.sh --prio     high priority: nice up to -15, realtime audio thread (if allowed)
@@ -38,7 +38,7 @@ image_state() {
 
 build_image() {
     state=
-    echo "Baue Sysimage $img (dauert einige Minuten) …"
+    echo "Baue Sysimage $img (dauert 5 bis 30 Minuten) …"
     local opt=(); [ "$gui" = 1 ] && opt=(--splash)      # icon: a window says that it is being built
     quiet_alsa "${julia_cmd[@]}" tools/build_sysimage.jl "${opt[@]}"
     case $? in
@@ -68,7 +68,7 @@ Aufruf: ./start_drum.sh [Optionen]
 
   (ohne)        Start mit Sysimage build/drummachine.so, falls vorhanden und aktuell;
                 fehlt es oder ist es veraltet, wird gefragt, ob es gebaut werden soll
-  --build       Sysimage neu bauen (einige Minuten), danach starten
+  --build       Sysimage neu bauen (5 bis 30 Minuten), danach starten
   --no-image    ohne Sysimage starten, keine Rückfragen (langsamerer Start)
   --player      nur den Setup-Player starten (für die Bühne), immer mit --prio
   --icon        Start über das Desktop-Symbol: Fragen und Hinweise als Fenster
@@ -140,7 +140,7 @@ if [ "$build" = 1 ]; then
     build_image
 elif [ ! -f "$img" ]; then
     echo "Kein Sysimage gefunden ($img). Ohne Image dauert jeder Start deutlich länger."
-    ask "Jetzt einmalig bauen (einige Minuten)?" missing && build_image
+    ask "Jetzt einmalig bauen (5 bis 30 Minuten)?" missing && build_image
 else
     image_state
     if [ "$state" != 0 ]; then
@@ -149,7 +149,7 @@ else
         else
             echo "Sysimage gefunden, aber veraltet: Julia oder Pakete wurden geändert, oder es stammt von einer Version vor 1.8.0."
         fi
-        if ask "Neu bauen (einige Minuten)?" "$([ "$state" = 2 ] && echo changed || echo stale)"; then
+        if ask "Neu bauen (5 bis 30 Minuten)?" "$([ "$state" = 2 ] && echo changed || echo stale)"; then
             build_image
         else
             echo "Start ohne Image (neu bauen mit ./start_drum.sh --build)."

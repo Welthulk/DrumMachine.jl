@@ -69,7 +69,9 @@ Start it from a regular terminal. Environments without OpenGL (e.g. VS Code as F
 cannot open the window.
 
 Faster start: if the sysimage `build/drummachine.so` (GLMakie, the audio packages and DrumMachine
-itself, compiled) is missing, `./start_drum.sh` asks whether to build it now (takes a few minutes).
+itself, compiled) is missing, `./start_drum.sh` asks whether to build it now (5 to 30 minutes,
+depending on the computer; the build shows its step and the time, and from the second build on a bar
+measured by the time the last one took).
 After that the script reports at every start whether it found the image, and offers a rebuild after
 an update of DrumMachine (`git pull`), package updates or a Julia update (e.g. by juliaup). Build directly: `./start_drum.sh --build`; start without the image:
 `./start_drum.sh --no-image`; only the setup player (for the stage, always with `--prio`):

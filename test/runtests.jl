@@ -734,6 +734,12 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         end
         ps = S.splash_script("lädt\nit's", "T", 7)
         @test occursin("\$l.Text = 'lädt' + [Environment]::NewLine + 'it''s'", ps) && occursin("-Id 7 ", ps)
+        # sysimage build: step, time and the share of the last build's time; the window reads them from a file
+        @test occursin("\$s = ''", ps) && occursin("\$s = 'C:\\t\\status.txt'", S.splash_script("a\nb\nc", "T", 7; status = "C:\\t\\status.txt"))
+        pc, tx = S.build_progress(3, 400, 0)
+        @test pc == -1 && length(split(tx, '\n')) == 3 && occursin(" 3 ", tx) && occursin(" 6 min", tx)
+        @test first(S.build_progress(2, 300, 600)) == 50 && first(S.build_progress(3, 900, 600)) == 99
+        @test S.splash_status!(nothing, 5, "x") === nothing
         # update of a git checkout: up to date, pulled, without git
         git = Sys.which("git")
         git === nothing || mktempdir() do dir

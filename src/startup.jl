@@ -153,13 +153,34 @@ function image_question(kind::AbstractString)
                                    "The sysimage is stale: DrumMachine was changed since it was built (update).") :
                               text("Das Sysimage ist veraltet: Julia oder Pakete wurden seit dem Bau geändert.",
                                    "The sysimage is stale: Julia or packages were changed since it was built.")
-    return why * "\n\n" * text("Jetzt bauen? Das dauert einige Minuten, danach startet DrumMachine.\nBei Nein startet DrumMachine sofort, ohne Sysimage (langsamer).",
-                               "Build it now? This takes a few minutes, then DrumMachine starts.\nWith No, DrumMachine starts at once, without the sysimage (slower).")
+    return why * "\n\n" * text("Jetzt bauen? Das dauert je nach Rechner 5 bis 30 Minuten, danach startet DrumMachine.\nBei Nein startet DrumMachine sofort, ohne Sysimage (langsamer).",
+                               "Build it now? This takes 5 to 30 minutes, depending on the computer, then DrumMachine starts.\nWith No, DrumMachine starts at once, without the sysimage (slower).")
 end
 
-"Text of the window shown while the sysimage is built."
-building_text() = text("Das Sysimage wird gebaut (einige Minuten) …\nDanach startet DrumMachine.",
-                       "The sysimage is being built (a few minutes) …\nThen DrumMachine starts.")
+"""
+    build_progress(step, elapsed, last) -> (percent, text)
+
+What the window shows while the sysimage is built: `step` 1 to 3 (preparing, trial run of the
+program, compiling), `elapsed` seconds since the start, `last` seconds the build took the last time
+on this computer (0 = not known). `percent` is the share of that time, at most 99, or -1 without
+it; the build itself reports no progress.
+"""
+function build_progress(step::Integer, elapsed::Real, last::Real)
+    name = step <= 1 ? text("Vorbereiten", "preparing") :
+           step == 2 ? text("Probelauf des Programms", "trial run of the program") :
+                       text("Übersetzen, der längste Teil", "compiling, the longest part")
+    m = floor(Int, elapsed / 60); l = max(1, round(Int, last / 60))
+    since = last <= 0 ? text("Läuft seit $m min. Je nach Rechner dauert das 5 bis 30 Minuten.",
+                            "Running for $m min. This takes 5 to 30 minutes, depending on the computer.") :
+           elapsed > last ? text("Läuft seit $m min, länger als beim letzten Mal ($l min).",
+                                 "Running for $m min, longer than the last time ($l min).") :
+                            text("Läuft seit $m min, beim letzten Mal waren es $l min.",
+                                 "Running for $m min, the last time it took $l min.")
+    percent = last > 0 ? clamp(round(Int, 100 * elapsed / last), 0, 99) : -1
+    return percent, text("Das Sysimage wird gebaut: Schritt $step von 3, $name.",
+                         "The sysimage is being built: step $step of 3, $name.") * "\n" * since * "\n" *
+                    text("Danach startet DrumMachine.", "Then DrumMachine starts.")
+end
 
 "Program mode (see the top of this file). Returns the exit code."
 function main(args)
@@ -171,8 +192,12 @@ function main(args)
     return ask(image_question(args[2])) ? 0 : 1
 end
 
-"PowerShell text of the loading window (Windows): `msg`, a running bar; closes when process `pid` is gone."
-function splash_script(msg::AbstractString, title::AbstractString, pid::Integer)
+"""
+PowerShell text of the loading window (Windows): `msg`, a running bar; closes when process `pid` is
+gone. Once a second it reads the file `status`, if there is one (see `splash_status!`): the first
+line is the percentage of the bar (below 0: running bar), the other lines are the new text.
+"""
+function splash_script(msg::AbstractString, title::AbstractString, pid::Integer; status::AbstractString = "")
     q(s) = "'" * replace(s, "'" => "''") * "'"
     text = join(q.(split(msg, '\n')), " + [Environment]::NewLine + ")
     return """
@@ -187,7 +212,7 @@ function splash_script(msg::AbstractString, title::AbstractString, pid::Integer)
         \$f.ShowInTaskbar = \$false
         \$f.StartPosition = 'CenterScreen'
         \$f.TopMost = \$true
-        \$f.ClientSize = New-Object System.Drawing.Size(480, 120)
+        \$f.ClientSize = New-Object System.Drawing.Size(480, $(max(120, 66 + 24 * (count('\n', msg) + 1))))
         \$f.BackColor = [System.Drawing.Color]::FromArgb(28, 28, 28)
         \$f.ForeColor = [System.Drawing.Color]::White
         \$l = New-Object System.Windows.Forms.Label
@@ -204,34 +229,80 @@ function splash_script(msg::AbstractString, title::AbstractString, pid::Integer)
         \$f.Controls.Add(\$p)
         \$t = New-Object System.Windows.Forms.Timer
         \$t.Interval = 1000
-        \$t.Add_Tick({ if (-not (Get-Process -Id $pid -ErrorAction SilentlyContinue)) { \$f.Close() } })
+        \$s = $(q(status))
+        \$t.Add_Tick({
+            if (-not (Get-Process -Id $pid -ErrorAction SilentlyContinue)) { \$f.Close(); return }
+            if (\$s -and (Test-Path -LiteralPath \$s)) {
+                try {
+                    \$x = [System.IO.File]::ReadAllLines(\$s, [System.Text.Encoding]::UTF8)
+                    if (\$x.Length -ge 2) {
+                        \$n = -1
+                        if ([int]::TryParse(\$x[0], [ref]\$n) -and \$n -ge 0) {
+                            \$p.Style = 'Continuous'
+                            \$p.Value = [Math]::Min(\$n, 100)
+                        } else {
+                            \$p.Style = 'Marquee'
+                        }
+                        \$l.Text = (\$x[1..(\$x.Length - 1)] -join [Environment]::NewLine)
+                    }
+                } catch { }
+            }
+        })
         \$t.Start()
         [System.Windows.Forms.Application]::Run(\$f)
         """
 end
 
+"Windows: the file the window of `splash` reads its text and bar from (see `splash_status!`)."
+const SPLASH_STATUS = Ref("")
+
 """
-    splash(msg; title = "DrumMachine") -> process or nothing
+    splash(msg; title = "DrumMachine", percent = false) -> process or nothing
 
 Opens a small window with `msg` and a running bar in a process of its own (Windows: PowerShell;
 elsewhere zenity, if installed), so it is drawn while Julia is busy loading. `close_splash` closes
 it; it also closes by itself when this process ends. `nothing` if no window could be opened.
+`splash_status!` changes text and bar later; with `percent` the bar starts as one that fills.
 """
-function splash(msg::AbstractString; title::AbstractString = "DrumMachine")
+function splash(msg::AbstractString; title::AbstractString = "DrumMachine", percent::Bool = false)
     try
         @static if Sys.iswindows()
-            ps1 = joinpath(mktempdir(), "loading.ps1")
-            write(ps1, "﻿" * splash_script(msg, title, getpid()))       # the mark makes PowerShell read UTF-8
+            dir = mktempdir()
+            ps1 = joinpath(dir, "loading.ps1")
+            SPLASH_STATUS[] = joinpath(dir, "status.txt")
+            write(ps1, "﻿" * splash_script(msg, title, getpid(); status = SPLASH_STATUS[]))   # the mark makes PowerShell read UTF-8
             cmd = `powershell -NoProfile -ExecutionPolicy Bypass -File $ps1`
             return run(pipeline(cmd; stdin = devnull, stdout = devnull, stderr = devnull); wait = false)
         else
             Sys.which("zenity") === nothing && return nothing
             # the pipe to its input stays open as long as this process lives: zenity closes at its end
-            return open(pipeline(`zenity --progress --pulsate --no-cancel --auto-close --title=$title --text=$msg`; stderr = devnull), "w")
+            bar = percent ? "--percentage=0" : "--pulsate"
+            return open(pipeline(`zenity --progress $bar --no-cancel --auto-close --title=$title --text=$msg`; stderr = devnull), "w")
         end
     catch
         return nothing
     end
+end
+
+"""
+    splash_status!(p, percent, msg)
+
+New text `msg` and bar for the window `p` opened by `splash`: `percent` 0 to 99, below 0 leaves the
+bar running. Windows: written to the file the window reads once a second; zenity: sent to its input.
+"""
+function splash_status!(p, percent::Integer, msg::AbstractString)
+    p === nothing && return
+    try
+        @static if Sys.iswindows()
+            isempty(SPLASH_STATUS[]) || write(SPLASH_STATUS[], string(percent, "\n", msg))
+        else
+            println(p, "# ", replace(msg, "\n" => "\\n"))
+            percent >= 0 && println(p, min(percent, 99))     # 100 would close the window (--auto-close)
+            flush(p)
+        end
+    catch                                                     # window closed by the user: nothing to update
+    end
+    return
 end
 
 "Closes the window opened by `splash`."

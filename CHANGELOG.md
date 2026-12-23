@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.3 (2026-12-23)
+
+- Added a progress display to the sysimage build: the terminal and the window of the icon start show the step (1 to 3) and the time the build runs. From the second build on the window has a bar measured by the time the last build took on this computer.
+- Changed the texts about the build time from "a few minutes" to 5 to 30 minutes, depending on the computer.
+
 ## 1.8.2 (2026-12-23)
 
 - Changed the audio output on Windows: WASAPI instead of MME, with MME as a fallback if the device cannot be opened. The new menu *Treiber* in the window *Audio …* puts one of the two first (saved as `audio_api`) and switches at once, so you can compare them while a song plays. An output that only the other driver has gives way to the default output. The window shows which one is open.

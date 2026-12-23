@@ -71,7 +71,8 @@ Flatpak) öffnet sich kein Fenster.
 
 Schneller Start: Fehlt das Sysimage `build/drummachine.so` (GLMakie, die Audio-Pakete und
 DrumMachine selbst, fertig übersetzt), fragt `./start_drum.sh`, ob es jetzt gebaut werden soll
-(dauert einige Minuten). Danach meldet das Skript bei jedem Start, ob es das Image gefunden hat,
+(je nach Rechner 5 bis 30 Minuten; der Bau zeigt Schritt und Laufzeit, ab dem zweiten Bau einen
+Balken, gemessen an der Dauer des letzten). Danach meldet das Skript bei jedem Start, ob es das Image gefunden hat,
 und fragt nach einem Update von DrumMachine (`git pull`), nach Paket-Updates oder einem
 Julia-Update (z. B. per juliaup) von selbst nach einem Neubau. Direkt bauen:
 `./start_drum.sh --build`; ohne Image starten: `./start_drum.sh --no-image`; nur den Setup-Player
