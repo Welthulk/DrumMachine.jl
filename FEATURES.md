@@ -94,6 +94,9 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Songs are plain TOML files, readable and editable by hand ([docs/song-format.md](docs/song-format.md)). Invalid values (tempo, grid, repeats, count-in) are corrected on load.
 - Songs and exports go to `~/.local/share/DrumMachine/songs` for a package installed with Pkg, to `songs/` for a git checkout or `Pkg.develop`. *Song-Ordner …* (or `song_dir` in the settings file, `DRUMMACHINE_SONG_DIR`) sets another folder; the example songs are listed as well. *Export-Ordner …* (or `export_dir`, `DRUMMACHINE_EXPORT_DIR`) sets an own folder for WAV and MIDI exports. A read-only song (e.g. an example song of an installed package) does not turn on edit mode; *Speichern* then writes a new file.
 - Edit mode: *Speichern* overwrites the loaded song without asking; an error shows in the status line.
+- MusicXML import (`.musicxml`, `.xml`, packed `.mxl`) from MuseScore and other notation programs: the drum part becomes a song, one pattern per bar, with repeats, endings, D.C., D.S. and Coda written out in the chain; accents, ghost notes, flam, drag, rolls, time signatures and tempo changes are taken over, and a report lists what was not.
+- Printing: the notation as a PDF in pages (A4 or US Letter), black on white, opened in the PDF viewer for printing; also from scripts with `export_notation_pdf`.
+- MusicXML export: the chain as a drum part with the note values of the notation window, also from scripts with `export_musicxml`.
 - Drum-JSON import from browser drum machines (OneMotion), several files at once or from the clipboard.
 - Links of the musicca.com drum machine become a song with Ctrl+V: tempo, meter (4/4, 3/4, 5/4, 6/8), swing, muted rows.
 - The last session is restored at start.

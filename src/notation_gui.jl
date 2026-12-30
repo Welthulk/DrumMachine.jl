@@ -98,7 +98,9 @@ the main window to song mode), a tempo slider in percent for practising (`eng.sp
 keeps its tempo) and a menu that sets the accents of hi-hat and ride in all patterns
 (`cymbal_accents!`, done by the main window so that its undo covers it). The button *Video*
 writes the sheet with the running cursor and the sound of the song as an .mp4 into the export
-folder (see [`notation_video`](@ref)).
+folder (see [`notation_video`](@ref)), the button *MusicXML* the notes for notation programs
+(see [`export_musicxml`](@ref)), the button *Drucken* a PDF for printing
+(see [`export_notation_pdf`](@ref)).
 The third return value is called when the window closes.
 """
 function notation_figure(eng::Engine, session)
@@ -114,18 +116,20 @@ function notation_figure(eng::Engine, session)
     playbtn = Button(top[1, 2], label = "▶  Play", width = 100, height = 34, buttoncolor = C_ACTIVE, labelcolor = C_BG,
                      buttoncolor_hover = C_LEVEL_H[2], labelcolor_hover = C_BG, labelcolor_active = C_BG, font = :bold)
     Label(top[1, 3], L("Tempo"), color = C_TEXT2, padding = (8, 0, 0, 0))
-    speed_sl = Slider(top[1, 4], range = 50:5:150, startvalue = clamp(round(Int, 100 * eng.speed / 5) * 5, 50, 150), width = 140)
+    speed_sl = Slider(top[1, 4], range = 50:5:150, startvalue = clamp(round(Int, 100 * eng.speed / 5) * 5, 50, 150), width = 110)
     speed_text() = string(round(Int, 100 * eng.speed), " %  ·  ", round(Int, eng.song.bpm * eng.speed), " BPM")
     speed_lb = Label(top[1, 5], speed_text(), color = C_TEXT, width = 120, halign = :left)
     Label(top[1, 6], "Hi-Hat/Ride", color = C_TEXT2)
     ACCENT_MODES = (:down, :up, :none)
     acc_opts = [L("Downbeat betont"), L("Upbeat betont"), L("gleich laut")]
-    acc_menu = Menu(top[1, 7], options = acc_opts, default = nothing, prompt = L("eigene Betonung"), width = 170)
+    acc_menu = Menu(top[1, 7], options = acc_opts, default = nothing, prompt = L("eigene Betonung"), width = 165)
     Label(top[1, 8], L("Größe"), color = C_TEXT2, padding = (8, 0, 0, 0))
     size_sl = Slider(top[1, 9], range = 7:1:16, startvalue = size0, width = 90)
     Label(top[1, 10], L("Mitlaufen"), color = C_TEXT2)
     follow = Toggle(top[1, 11], active = true)
-    vidbtn = Button(top[1, 12], label = "Video", width = 76, height = 30)
+    vidbtn = Button(top[1, 12], label = "Video", width = 70, height = 30)
+    xmlbtn = Button(top[1, 13], label = "MusicXML", width = 96, height = 30)
+    printbtn = Button(top[1, 14], label = L("Drucken"), width = 84, height = 30)
     colgap!(top, 12)
     Label(fig[3, 1], status, color = C_TEXT2, fontsize = 13, halign = :left, tellwidth = false)
 
@@ -305,6 +309,28 @@ function notation_figure(eng::Engine, session)
 
     on(size_sl.value) do v
         sp[] = Float32(v)
+    end
+    # Printing: the sheet as a PDF in the export folder, opened in the PDF viewer, which prints it.
+    # The notes get the size of the window (its staff space in pixels, halved, in points).
+    on(printbtn.clicks) do _
+        s = eng.song
+        try
+            paper = lowercase(string(get(load_settings(), "notation_paper", "a4"))) == "letter" ? :letter : :a4
+            path = export_notation_pdf(joinpath(export_dir(), safe_song_name(s.name) * ".pdf"), s; paper, sp = sp[] / 2)
+            status[] = open_file(path) ? L("Noten als PDF geschrieben und geöffnet: {1} – von dort drucken.", path) :
+                       L("Noten als PDF geschrieben: {1}", path)
+        catch e
+            status[] = L("Export fehlgeschlagen: {1}", sprint(showerror, e))
+        end
+    end
+    on(xmlbtn.clicks) do _
+        s = eng.song
+        try
+            path = export_musicxml(joinpath(export_dir(), safe_song_name(s.name) * ".musicxml"), s)
+            status[] = L("MusicXML geschrieben: {1}  ({2} Takte)", path, length(s.chain))
+        catch e
+            status[] = L("Export fehlgeschlagen: {1}", sprint(showerror, e))
+        end
     end
     # Video of the sheet with the sound of the song, next to the WAV exports. The pictures are
     # drawn in a hidden window of their own; the task yields after each, so the windows stay alive.

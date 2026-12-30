@@ -100,7 +100,10 @@ form, fills and track effects are in `songs/` (*Eigenen Song laden*).
   *Neu: …* adds a variation as a new pattern: ghost notes, extra bass drum, open hi-hat at the end,
   crash on 1, half the hi-hat.
 - **Grooves from the web**: copy a link of the musicca.com drum machine and press Ctrl+V, or import
-  Drum-JSON files (OneMotion) with *JSON-Import …*; each becomes a new song.
+  Drum-JSON files (OneMotion) with *Import …*; each becomes a new song.
+- **Scores**: *Import …* also reads the drum part of MusicXML files (`.musicxml`, `.mxl`) from MuseScore and
+  other notation programs, with repeats and endings written out. *MusicXML* in the notation window writes
+  a song as a score, *Drucken* prints the notation through a PDF ([docs/notation.md](docs/notation.md)).
 
 ### Against crackles and dropouts
 

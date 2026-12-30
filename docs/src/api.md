@@ -39,6 +39,8 @@ load_song
 song_seconds
 import_drum_json
 import_musicca
+import_musicxml
+export_musicxml
 ```
 
 ## Presets and fills
@@ -68,6 +70,7 @@ render_song
 export_wav
 export_midi
 notation_video
+export_notation_pdf
 ascii_filename
 Engine
 ```

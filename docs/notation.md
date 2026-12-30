@@ -67,6 +67,8 @@ and a 16th.
 | mouse wheel, Page up / down, Home, End | scroll |
 | *Größe* (size) | size of the notes; the rows are filled anew |
 | *Video* | writes the notation as a video into the export folder, see below |
+| *MusicXML* | writes the notation as a `.musicxml` file into the export folder, see below |
+| *Drucken* (print) | writes the notation as a PDF into the export folder and opens it for printing, see below |
 | *Mitlaufen* (follow) | scroll along while playing |
 
 The accent menu changes the song, as if the levels had been set in the grid; save the song to
@@ -76,6 +78,85 @@ the hi-hat (see above), the line under the title names the scheme instead. The p
 applies to playing only: exports, recordings and the calibration use the tempo of the song.
 
 The size is saved in the settings (`notation_size`). The window closes with the main window.
+
+## Printing
+
+*Drucken* writes `<song name>.pdf` into the export folder and opens it in the PDF viewer of the
+system; print it from there. The pages are black on white: the rows of the window broken into
+pages, the title on the first page, the song name and the page number at the foot. The notes
+have the size set in the window (*Größe* 11 gives about three bars of 16ths in a row). The file
+holds lines and text, no pictures, so it is sharp at any size and small (150 kB for 38 bars).
+
+The paper is A4. For US Letter put `notation_paper = "letter"` into the settings file.
+
+From a script:
+
+```julia
+using DrumMachine
+export_notation_pdf("groove.pdf", preset("Funk: Ghost Notes"); paper = :a4, sp = 5.5)
+```
+
+`sp` is the staff space in points (1/72 inch).
+
+## MusicXML
+
+MusicXML is the exchange format of notation programs (MuseScore, Sibelius, Dorico, Guitar Pro).
+The program reads the drum part of a score as a song and writes a song as a score.
+
+### Reading
+
+*Import …* in the main window takes `.musicxml`, `.xml` and the packed `.mxl`, several files at
+once; Ctrl+V takes MusicXML text from the clipboard. Each file becomes a song in the song folder.
+The status line lists what could not be taken over.
+
+| In the score | In the song |
+|---|---|
+| bar | one pattern; equal bars share a pattern |
+| repeat signs, endings (1., 2.), D.C., D.S., Fine, Coda | written out in the chain |
+| instrument of a note (its MIDI number, General MIDI) | track; without a number the name of the instrument decides, without an instrument the place on the staff and the note head (the usual drum key) |
+| accent | accent |
+| note head in parentheses | ghost note |
+| one small note before a note | flam |
+| two small notes before a note | drag |
+| buzz sign (`z`) on the stem | buzz roll |
+| three slashes on the stem | buzz roll on every step of the note |
+| one or two slashes on the stem | the note played in 8ths or 16ths |
+| two notes of half a step on one drum | double stroke |
+| time signature | number of steps of the pattern |
+| tempo mark at the start of a bar | tempo of the song, later ones the tempo of the pattern |
+| sign "repeat the bar before" | the bar again |
+
+The grid of the song is the coarsest one that holds all notes: 16ths, 32nds, 8th triplets or
+16th triplets. In 6/8, 9/8 and 12/8 the dotted quarter is the beat, so the song gets a triplet
+grid. Limits:
+
+- A song has one grid. A score that mixes 16ths and triplets fits none; the notes that do not fit
+  are moved to the nearest step, and the status line says how many.
+- A pattern has at most 32 steps. A longer bar (5/4 in 32nds) is split into several patterns.
+- Instruments without a track (cowbell, tambourine) are left out and named. Second crash, china
+  and splash go to the crash, a third tom to the nearest tom.
+- MusicXML counts the drum numbers from 1, but some programs write the MIDI note itself. The
+  names of the instruments show which is meant; the status line says when a file was read that way.
+- Only the drum part is read: the part with the most drum notes. Dynamics marks (*p*, *f*,
+  crescendo) and tempo changes inside a bar are not taken over.
+
+### Writing
+
+*MusicXML* in the notation window writes `<song name>.musicxml` into the export folder: the
+chain as one drum part in one voice, with the note values of the notation window. Accents, ghost
+notes, flam, drag, buzz roll, double strokes, triplets, time signatures and tempo changes are in
+the file. Not in the file: count-in, repeats of the chain, conditions and the sound settings. A
+triplet grid is written as quarter beats with triplets.
+
+A file written by the program reads back as the same bars, with the same grid and swing.
+
+From a script:
+
+```julia
+using DrumMachine
+song, notes = import_musicxml("score.mxl")
+export_musicxml("groove.musicxml", preset("Funk: Ghost Notes"))
+```
 
 ## Video
 

@@ -1419,7 +1419,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test_throws Exception import_drum_json("{\"a\": 1}")
         mktempdir() do dir
             src = joinpath(@__DIR__, "drum_json_example.json")
-            res = D.import_drum_json_files([src, src]; dir)
+            res = D.import_song_files([src, src]; dir)
             @test basename.(first.(res)) == ["drum_json_example.toml", "drum_json_example 2.toml"]
             @test load_song(res[2][1]).chain == [1, 2]
         end
@@ -1485,6 +1485,125 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         t, sq, st, total = D.step_times(song, syn; countin = 1, repeats = 1)
         @test length(t) == 16 + 16 + 16 + 8 && t[1] == 0 && (sq[17], st[17], sq[end], st[end]) == (2, 0, 4, 7)
         @test t[17] ≈ 4 * 60 / song.bpm && total ≈ 14 * 60 / song.bpm
+    end
+
+    @testset "MusicXML" begin
+        D = DrumMachine
+        bars(s) = [(p = s.patterns[c]; (p.steps, p.grid[:, 1:p.steps], p.orn[:, 1:p.steps], D.pattern_bpm(s, p))) for c in s.chain]
+        # written and read again: the same bars, grid, tempo and swing (ornaments, triplets, 7/4 with rolls)
+        for s in (preset("Funk: Ghost Notes"), preset("Blues: Jump / Swing"),
+                  load_song(joinpath(D.SONG_DIR, "Double-Time Swing (Whiplash-Stil).toml")))
+            s2, notes = import_musicxml(D.musicxml_string(s))
+            @test bars(s2) == bars(s) && (s2.steps_per_beat, s2.bpm, s2.swing, s2.name) == (s.steps_per_beat, s.bpm, s.swing, s.name)
+            @test isempty(notes)
+        end
+        # a score as notation programs write it: two parts, two voices, repeat with two endings
+        note(body; dur = 4, voice = 1) = "<note>$body<duration>$dur</duration><voice>$voice</voice></note>"
+        hit(id; dur = 4, voice = 1, pre = "", post = "") =
+            "<note>$pre<unpitched><display-step>C</display-step><display-octave>5</display-octave></unpitched>" *
+            "<duration>$dur</duration><instrument id='P2-I$id'/><voice>$voice</voice>$post</note>"
+        hats = join(hit(43; dur = 2, post = k == 1 ? "<notations><articulations><accent/></articulations></notations>" : "") for k in 1:8)
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+        <score-partwise version="3.1"><!-- a comment -->
+          <work><work-title>Rock &amp; Roll</work-title></work>
+          <part-list>
+            <score-part id="P1"><part-name>Piano</part-name></score-part>
+            <score-part id="P2"><part-name>Drums</part-name>
+              <score-instrument id="P2-I37"><instrument-name>Bass Drum</instrument-name></score-instrument>
+              <score-instrument id="P2-I57"><instrument-name>Cowbell</instrument-name></score-instrument>
+              <midi-instrument id="P2-I37"><midi-channel>10</midi-channel><midi-unpitched>37</midi-unpitched></midi-instrument>
+              <midi-instrument id="P2-I39"><midi-unpitched>39</midi-unpitched></midi-instrument>
+              <midi-instrument id="P2-I43"><midi-unpitched>43</midi-unpitched></midi-instrument>
+              <midi-instrument id="P2-I57"><midi-unpitched>57</midi-unpitched></midi-instrument>
+            </score-part>
+          </part-list>
+          <part id="P1"><measure number="1"><note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note></measure></part>
+          <part id="P2">
+            <measure number="1">
+              <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>percussion</sign></clef></attributes>
+              <barline location="left"><repeat direction="forward"/></barline>
+              <direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>96</per-minute></metronome></direction-type><sound tempo="96"/></direction>
+              $hats
+              <backup><duration>16</duration></backup>
+              $(hit(37; voice = 2))
+              $(hit(39; dur = 0, voice = 2, pre = "<grace slash='yes'/>") |> x -> replace(x, "<duration>0</duration>" => ""))
+              $(hit(39; voice = 2))
+              $(hit(37; dur = 1, voice = 2))$(hit(37; dur = 1, voice = 2))$(note("<rest/>"; dur = 2, voice = 2))
+              $(hit(39; dur = 3, voice = 2))
+              $(hit(39; dur = 1, voice = 2, post = "<notehead parentheses='yes'>normal</notehead>"))
+            </measure>
+            <measure number="2">
+              <barline location="left"><ending number="1" type="start"/></barline>
+              $(hit(37))$(hit(57))$(note("<rest/>"; dur = 8))
+              <barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>
+            </measure>
+            <measure number="3">
+              <barline location="left"><ending number="2" type="start"/></barline>
+              $(hit(39; dur = 16))
+              <barline location="right"><ending number="2" type="discontinue"/></barline>
+            </measure>
+          </part>
+        </score-partwise>"""
+        s, notes = import_musicxml(xml)
+        k, sn, hh = D.track_index.(("Kick", "Snare", "HiHat"))
+        @test (s.name, s.bpm, s.steps_per_beat, s.chain, length(s.patterns)) == ("Rock & Roll", 96, 4, [1, 2, 1, 3], 3)
+        p = s.patterns[1]
+        @test row_string(p, hh) == "X.x.x.x.x.x.x.x." && row_string(p, k) == "x.......xx......" && row_string(p, sn) == "....x.......x..o"
+        @test p.orn[sn, 5] == D.ORN_FLAM && count(!iszero, p.orn) == 1
+        @test row_string(s.patterns[2], k) == "x..............." && row_string(s.patterns[3], sn) == "x..............."
+        @test length(notes) == 2 && occursin("Cowbell", notes[2])              # two parts; the cowbell has no track
+        # no MIDI numbers: the place on the staff and the head decide (a pitched D2 is MIDI note 38); 6/8 counts in dotted quarters
+        head(step, oct, h) = "<note><unpitched><display-step>$step</display-step><display-octave>$oct</display-octave></unpitched>" *
+                             "<duration>1</duration>" * (h == "" ? "" : "<notehead>$h</notehead>") * "</note>"
+        xml = """<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1"><measure number="1">
+          <attributes><divisions>2</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes>
+          <direction><direction-type><metronome><beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>80</per-minute></metronome></direction-type></direction>
+          $(head("F", 4, ""))<note><chord/><unpitched><display-step>G</display-step><display-octave>5</display-octave></unpitched><duration>1</duration><notehead>x</notehead></note>
+          $(head("G", 5, "x"))$(head("G", 5, "circle-x"))<note><pitch><step>D</step><octave>2</octave></pitch><duration>1</duration></note>$(head("F", 5, "x"))$(head("F", 5, "diamond"))
+          </measure></part></score-partwise>"""
+        s, notes = import_musicxml(xml; name = "Sechs")
+        p = only(s.patterns)
+        @test (s.name, s.bpm, s.steps_per_beat, p.steps, isempty(notes)) == ("Sechs", 80, 3, 6, true)
+        @test [findfirst(>(0), p.grid[:, c]) for c in 2:6] == D.track_index.(["HiHat", "HHOpen", "Snare", "Ride", "RideBell"])
+        @test p.grid[D.track_index("Kick"), 1] == 2 && p.grid[hh, 1] == 2
+        # a file that writes MIDI notes as instrument numbers (38 = snare) instead of counting from 1: the names tell;
+        # an instrument without a number goes by its name
+        xml = """<score-partwise><part-list><score-part id="P1">
+          <score-instrument id="S"><instrument-name>Snare Drum</instrument-name></score-instrument>
+          <score-instrument id="H"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument>
+          <score-instrument id="T"><instrument-name>Floor Tom</instrument-name></score-instrument>
+          <midi-instrument id="S"><midi-unpitched>38</midi-unpitched></midi-instrument>
+          <midi-instrument id="H"><midi-unpitched>42</midi-unpitched></midi-instrument></score-part></part-list>
+          <part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>
+          $(join("<note><unpitched/><duration>1</duration><instrument id='$i'/></note>" for i in "SHTH"))</measure></part></score-partwise>"""
+        s, notes = import_musicxml(xml)
+        @test [findfirst(>(0), only(s.patterns).grid[:, c]) for c in 1:4:13] == D.track_index.(["Snare", "HiHat", "FloorTom", "HiHat"]) && length(notes) == 1
+        # the packed form, and the file written by the export
+        mktempdir() do d
+            f = export_musicxml(joinpath(d, "g.musicxml"), preset("Funk: Ghost Notes"))
+            mkpath(joinpath(d, "META-INF"))
+            write(joinpath(d, "META-INF", "container.xml"), """<container><rootfiles><rootfile full-path="g.musicxml"/></rootfiles></container>""")
+            run(pipeline(`$(D.bsdtar()) --format zip -cf $(joinpath(d, "g.mxl")) -C $d META-INF/container.xml g.musicxml`; stderr = devnull))
+            a, _ = import_musicxml(f); b, _ = import_musicxml(joinpath(d, "g.mxl"))
+            @test D.archive_names("META-INF/container.xml\r\ng.musicxml\r\n") == ["META-INF/container.xml", "g.musicxml"]   # listing on Windows
+            @test bars(a) == bars(b) == bars(preset("Funk: Ghost Notes")) && b.name == "Funk: Ghost Notes"
+        end
+        @test_throws ErrorException import_musicxml("<html><body/></html>")
+        # printing: a PDF in pages, with the table of its objects in order
+        long = Song(name = "Lang (ä)", patterns = [preset("Funk: Ghost Notes").patterns[1]], chain = fill(1, 60))
+        pdf = D.notation_pdf(long)
+        has(pat) = findfirst(Vector{UInt8}(pat), pdf) !== nothing
+        tail = String(pdf[first(findlast(Vector{UInt8}("startxref"), pdf)):end])
+        xref = parse(Int, split(tail, '\n')[2])
+        @test pdf[1:8] == Vector{UInt8}("%PDF-1.4") && pdf[xref+1:xref+4] == Vector{UInt8}("xref") && endswith(tail, "%%EOF\n")
+        @test has("/Count 3 ") && has("(1 / 3)") && has("(3 / 3)") && has(vcat(Vector{UInt8}("(Lang \\("), 0xe4))
+        obj1 = parse(Int, split(String(pdf[xref+1:xref+60]), '\n')[4][1:10])
+        @test pdf[obj1+1:obj1+7] == Vector{UInt8}("1 0 obj") && length(D.notation_pdf(long; paper = :letter, sp = 8)) > length(pdf) ÷ 2
+        # the order of the bars: three passes with endings 1, 2 and 3; D.S. al Coda
+        xbar(; kw...) = (b = D.XmlBar(); foreach(((k, v),) -> setfield!(b, k, v), pairs(kw)); b)
+        @test D.musicxml_order([xbar(forward = true), xbar(volta = [1, 2], times = 3), xbar(volta = [3]), xbar()]) == [1, 2, 1, 2, 1, 3, 4]
+        @test D.musicxml_order([xbar(), xbar(segno = true), xbar(tocoda = true), xbar(dalsegno = true), xbar(coda = true)]) == [1, 2, 3, 4, 2, 3, 5]
     end
 
     @testset "Beispiel-Songs" begin

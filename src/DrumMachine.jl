@@ -48,6 +48,8 @@ include("wavedit_gui.jl")
 include("metronome_gui.jl")
 include("notation_gui.jl")
 include("notation_video.jl")
+include("musicxml.jl")
+include("notation_pdf.jl")
 include("kits_gui.jl")
 include("audio_gui.jl")
 include("desktop.jl")
@@ -59,8 +61,8 @@ include("precompile.jl")
 export Song, Pattern, TrackParams, Kit, Engine,
        preset, PRESET_NAMES, pattern_from_rows, row_string, parse_chain,
        save_song, load_song, load_kit, synth_kit, available_kits, kit_entries, get_kit,
-       render_song, export_wav, export_midi, notation_video, ascii_filename, song_seconds,
-       make_fill, FILL_STYLES, import_drum_json, import_musicca,
+       render_song, export_wav, export_midi, notation_video, export_notation_pdf, ascii_filename, song_seconds,
+       make_fill, FILL_STYLES, import_drum_json, import_musicca, import_musicxml, export_musicxml,
        Wave, load_wave, save_wave
 
 end

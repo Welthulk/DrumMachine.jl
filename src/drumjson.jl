@@ -195,16 +195,19 @@ end
 is_drum_json(text::AbstractString) =
     startswith(lstrip(text), "{") && occursin("\"tracks\"", text) && occursin("slot_volume", text)
 
-"""
-    import_drum_json_files(paths; dir = song_dir()) -> Vector{(path, song, notes)}
+"File extensions read as MusicXML by [`import_song_files`](@ref); everything else is taken as Drum-JSON."
+const MUSICXML_EXTS = ("musicxml", "mxl", "xml")
 
-Imports several Drum-JSON files and saves each as `<name>.toml` in `dir` (an existing file is not
-overwritten, the name gets a number).
 """
-function import_drum_json_files(paths; dir::AbstractString = song_dir())
+    import_song_files(paths; dir = song_dir()) -> Vector{(path, song, notes)}
+
+Imports several files, MusicXML (`.musicxml`, `.mxl`, `.xml`) or Drum-JSON, and saves each as
+`<name>.toml` in `dir` (an existing file is not overwritten, the name gets a number).
+"""
+function import_song_files(paths; dir::AbstractString = song_dir())
     res = []
     for p in paths
-        song, notes = import_drum_json(p)
+        song, notes = lowercase(lstrip(splitext(p)[2], '.')) in MUSICXML_EXTS ? import_musicxml(p) : import_drum_json(p)
         push!(res, (save_song(free_song_path(dir, song), song), song, notes))
     end
     return res

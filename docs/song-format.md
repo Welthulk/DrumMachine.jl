@@ -286,9 +286,14 @@ vol = 0.9
 pan = 0.15
 ```
 
+## MusicXML import
+
+*Import …* also reads scores in MusicXML (`.musicxml`, `.mxl`) from notation programs; see the
+page *Notation*.
+
 ## Drum-JSON import
 
-*JSON-Import …* (or pasting JSON text from the clipboard) converts compositions from browser drum
+*Import …* (or pasting JSON text from the clipboard) converts compositions from browser drum
 machines (OneMotion format) into a song and saves it as `<name>.toml` in the song folder. One
 pattern per bar, identical bars share a pattern. The status line lists what could not be taken
 over (unknown sounds, merged tracks, delays).

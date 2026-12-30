@@ -184,7 +184,9 @@ NOTEN, WAV-EDITOR, METRONOM, PLAYER & DOCS
                         Klick auf einen Takt: Pattern im Raster, Play im Song-Modus startet dort;
                         eigener Play-Knopf, Tempo 50–150 % zum Üben (der Song behält sein Tempo),
                         Betonung von Hi-Hat und Ride: Downbeat, Upbeat oder gleich laut;
-                        Video: Noten mit laufender Marke und Ton als .mp4 in den Export-Ordner
+                        Video: Noten mit laufender Marke und Ton als .mp4 in den Export-Ordner;
+                        MusicXML: die Noten als .musicxml für MuseScore und andere Notenprogramme;
+                        Drucken: die Noten als PDF (A4, mehrere Seiten), geöffnet zum Drucken
   WAV-Editor            exportierte WAVs schneiden, Fades, Effekte, Einzähler (eigenes Fenster)
   Docs                  Dokumentation: Song-Dateiformat, Noten, WAV-Editor, Metronom, Player, MIDI
   Metronom              Klick mit Taktart, Unterteilung, Betonung, Klang, Lücken- und Tempo-Trainer
@@ -200,8 +202,10 @@ DATEI
   Bearbeiten            an: „Speichern“ überschreibt die geladene Datei ohne Rückfrage
   Preset / Song laden   Groove-Bibliothek bzw. eigene Songs
   Datei öffnen …        Song (.toml) aus einem beliebigen Verzeichnis laden
-  JSON-Import …         Drum-JSON aus Browser-Drum-Machines als Songs übernehmen, mehrere Dateien
-                        auf einmal; Strg+V importiert aus der Zwischenablage, auch einen musicca-Link
+  Import …              Noten aus MusicXML (.musicxml, .mxl; MuseScore und andere Notenprogramme)
+                        oder Drum-JSON aus Browser-Drum-Machines als Songs übernehmen, mehrere
+                        Dateien auf einmal; Strg+V importiert aus der Zwischenablage, auch einen
+                        musicca-Link
   Song-Ordner …         Ordner für eigene Songs wählen
   Export-Ordner …       Ordner für WAV und MIDI wählen (sonst der Song-Ordner)
 
@@ -294,7 +298,9 @@ NOTATION, WAV EDITOR, METRONOME, PLAYER & DOCS
                         click on a bar: its pattern in the grid, Play in song mode starts there;
                         own Play button, tempo 50–150 % for practising (the song keeps its tempo),
                         accents of hi-hat and ride: downbeat, upbeat or even;
-                        Video: the notation with running cursor and sound as .mp4 in the export folder
+                        Video: the notation with running cursor and sound as .mp4 in the export folder;
+                        MusicXML: the notation as .musicxml for MuseScore and other notation programs;
+                        Print: the notation as a PDF (A4, in pages), opened for printing
   WAV Editor            cut exported WAVs, fades, effects, count-in (own window)
   Docs                  documentation: song file format, notation, WAV editor, metronome, player, MIDI
   Metronome             click with time signature, subdivision, accents, sound, gap and tempo trainer
@@ -309,7 +315,8 @@ FILE
   Edit                  on: “Save” overwrites the loaded file without asking
   Load preset / song    groove library or your own songs
   Open file …           load a song (.toml) from any folder
-  JSON import …         take over compositions from browser drum machines (Drum-JSON) as songs,
+  Import …              take over scores in MusicXML (.musicxml, .mxl; MuseScore and other notation
+                        programs) or compositions from browser drum machines (Drum-JSON) as songs,
                         several files at once; Ctrl+V imports from the clipboard, also a link
                         of the musicca drum machine
   Song folder …         choose the folder for your songs
@@ -1496,7 +1503,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     load_menu = Menu(lbox[1, 3], options = vcat(["—"], list_songs()), default = nothing, prompt = L("Eigenen Song laden …"),
                      width = 260)
     filebtn = Button(lbox[1, 4], label = L("Datei öffnen …"))
-    impbtn = Button(lbox[1, 5], label = L("JSON-Import …"))
+    impbtn = Button(lbox[1, 5], label = L("Import …"))
     sdirbtn = Button(lbox[1, 6], label = L("Song-Ordner …"))
     edirbtn = Button(lbox[1, 7], label = L("Export-Ordner …"))
     # re-read the song list when the menu opens (files may be added outside the program)
@@ -2499,7 +2506,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function paste!()
         txt = clipboard_text(session.screen[])
         q = pattern_from_text(txt)
-        q === nothing && (is_drum_json(txt) || is_musicca_link(txt)) && return paste_import!()
+        q === nothing && (is_drum_json(txt) || is_musicca_link(txt) || is_musicxml(txt)) && return paste_import!()
         q === nothing && (q = pattern_from_text(PATTERN_CLIP[]))   # no pattern in the system clipboard
         q === nothing && return paste_import!()
         remember!(); set_pattern!(q)
@@ -2815,7 +2822,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
     end
 
-    # Drum-JSON import: several files at once, each saved as a song; the first one is loaded
+    # import (MusicXML, Drum-JSON): several files at once, each saved as a song; the first one is loaded
     function show_import!(res, src)
         isempty(res) && return
         path, song, _ = res[1]
@@ -2831,15 +2838,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         dialog_open[] = true
         status[] = L("Datei-Dialog geöffnet …")
         @async try
-            paths = pick_files(last_dir[]; title = L("Drum-JSON importieren"), exts = ("json", "txt"),
-                               kind = "Drum-JSON")
+            paths = pick_files(last_dir[]; title = L("MusicXML oder Drum-JSON importieren"),
+                               exts = (MUSICXML_EXTS..., "json", "txt"), kind = "MusicXML, Drum-JSON")
             if paths === nothing
                 status[] = L("Kein Datei-Dialog gefunden – bitte zenity oder kdialog installieren.")
             elseif isempty(paths)
                 status[] = L("Import abgebrochen.")
             else
                 last_dir[] = dirname(paths[1])
-                show_import!(import_drum_json_files(paths), length(paths) == 1 ? basename(paths[1]) :
+                show_import!(import_song_files(paths), length(paths) == 1 ? basename(paths[1]) :
                              L("{1} Dateien", length(paths)))
             end
         catch e
@@ -2851,12 +2858,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function paste_import!()
         txt = clipboard_text(session.screen[])
         link = is_musicca_link(txt)
-        if !link && !is_drum_json(txt)
-            status[] = L("Zwischenablage enthält weder ein Pattern noch eine Drum-JSON-Komposition oder einen musicca-Link.")
+        xml = is_musicxml(txt)
+        if !link && !xml && !is_drum_json(txt)
+            status[] = L("Zwischenablage enthält weder ein Pattern noch MusicXML, eine Drum-JSON-Komposition oder einen musicca-Link.")
             return
         end
         try
-            song, notes = link ? import_musicca(txt) : import_drum_json(txt)
+            song, notes = link ? import_musicca(txt) : xml ? import_musicxml(txt) : import_drum_json(txt)
             path = save_song(free_song_path(song_dir(), song), song)
             show_import!([(path, song, notes)], link ? L("musicca-Link") : L("Zwischenablage"))
         catch e

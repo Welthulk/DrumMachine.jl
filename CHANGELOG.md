@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 (2026-12-30)
+
+- Added MusicXML import: `Import …` reads the drum part of `.musicxml`, `.xml` and `.mxl` files from MuseScore and other notation programs as a song. Repeats, endings, D.C., D.S. and Coda are written out in the chain. Accents, ghost notes, flam, drag, rolls, time signatures and tempo changes are taken over; the status line lists what was not. See `docs/notation.md`.
+- Added MusicXML export: the button `MusicXML` in the notation window writes the song as a drum part for notation programs. Scripts can use `import_musicxml` and `export_musicxml`.
+- Added printing: the button `Drucken` in the notation window writes the notation as a PDF (A4, in pages, black on white) and opens it for printing. `notation_paper = "letter"` in the settings switches to US Letter. Scripts can use `export_notation_pdf`.
+- Changed the button `JSON-Import …` to `Import …`. It takes MusicXML and Drum-JSON files.
+
 ## 2.0.0 (2026-12-30)
 
 - Added a notation window (button `Noten`): the song as drum notation, made from the grid, the whole song on one scrolling sheet with bar numbers. It shows accents, ghost notes, flam, drag, buzz roll, double strokes, triplets, conditions and the time signatures of odd bars. A cursor follows the playback. See `docs/notation.md`.
