@@ -115,6 +115,7 @@ mutable struct Engine
     passes::Vector{Int}              # how often each pattern has started since `start_seq!`
     pass::Int                        # pass of the playing pattern (for conditions `n:m`)
     condseed::UInt                   # seed of the probability conditions, new at each start
+    speed::Float64                   # live tempo factor for practising (1 = as written); exports use new engines
 end
 
 function Engine(song::Song, kit::Kit)
@@ -128,7 +129,7 @@ function Engine(song::Song, kit::Kit)
                  Channel{Tuple{Int,Int}}(64), ReentrantLock(), false, nothing, Preview(), Metronome(),
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], 64), false,
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], NTRACKS), HumanState(), Player(), SeqOut(), HitClock(), nothing,
-                 Threads.Atomic{Int}(0), zeros(Int, 32), 0, UInt(0))
+                 Threads.Atomic{Int}(0), zeros(Int, 32), 0, UInt(0), 1.0)
     apply_fx!(eng)
     return eng
 end
@@ -381,7 +382,7 @@ function do_step!(eng::Engine)
         e = min(s + song.steps_per_beat, steps)
         d = 0.0
         for j in s:e-1
-            d += step_samples(song, j, p)
+            d += step_samples(song, j, p) / eng.speed
         end
         seq_beat!(eng.seqout, eng.next_step_at, d, 24 * (e - s) ÷ song.steps_per_beat)
     end
@@ -392,7 +393,7 @@ function do_step!(eng::Engine)
                 lv > 0 && hit_plays(eng, p, t, s + 1) || continue
                 eng.humsched || trigger!(eng, t, Int(lv))     # else scheduled by `schedule_human!`
                 o = p.orn[t, s+1]
-                o in (ORN_DOUBLE, ORN_BUZZ) && add_roll!(eng, t, Int(lv), o, step_samples(song, s, p))
+                o in (ORN_DOUBLE, ORN_BUZZ) && add_roll!(eng, t, Int(lv), o, step_samples(song, s, p) / eng.speed)
             end
         end
         if song.click && s % song.steps_per_beat == 0
@@ -402,7 +403,7 @@ function do_step!(eng::Engine)
     eng.shown_step[] = s
     eng.shown_pat[] = eng.pat
     eng.shown_seqpos[] = eng.seqpos
-    eng.next_step_at += step_samples(song, s, p)
+    eng.next_step_at += step_samples(song, s, p) / eng.speed
     eng.step += 1
     if eng.step >= steps
         eng.step = 0
@@ -593,12 +594,17 @@ function start_seq!(eng::Engine, seq::Vector{Int}, loop_from::Int)
     return eng
 end
 
-"Live: pattern mode (current edit pattern looped) or song mode (chain looped)."
-function play!(eng::Engine)
+"""
+    play!(eng; from = 1)
+
+Live: pattern mode (current edit pattern looped) or song mode (chain looped). In song mode `from`
+is the chain position to start at; the repeats start at the beginning of the chain.
+"""
+function play!(eng::Engine; from::Int = 1)
     lock(eng.lock) do
-        ci = eng.live_countin ? fill(0, eng.song.countin) : Int[]
-        body = eng.songmode ? copy(eng.song.chain) : [-1]
-        start_seq!(eng, vcat(ci, body), length(ci) + 1)
+        ci = eng.live_countin ? eng.song.countin : 0
+        seq, loop_from = eng.songmode ? song_seq(copy(eng.song.chain), ci, from) : (vcat(fill(0, ci), -1), ci + 1)
+        start_seq!(eng, seq, loop_from)
     end
 end
 

@@ -2,7 +2,7 @@
 # Main window (src/gui.jl) and documentation viewer (src/docs_view.jl).
 add_translations!(Dict{String,String}(
     # header, help, file dialog
-    "Groove  ·  Vorhören  ·  WAV-Export" => "Groove  ·  Preview  ·  WAV export",
+    "Groove  ·  Noten  ·  Export" => "Groove  ·  Notes  ·  Export",
     "WAV-Editor" => "WAV Editor",
     "DrumMachine – Hilfe" => "DrumMachine – Help",
     "Alle Dateien" => "All files",
@@ -210,8 +210,42 @@ add_translations!(Dict{String,String}(
     "Delays von „{1}“ nicht übernommen" => "Delays of \"{1}\" not taken over",
     "Verschiebung von „{1}“ nicht übernommen" => "Shift of \"{1}\" not taken over",
     "{1} zusammengelegt auf {2}" => "{1} merged into {2}",
-    "{1} verschiedene Takte – im Programm sind nur 24 Patterns bearbeitbar" =>
-        "{1} different bars – only 24 patterns can be edited in the program",
+    "{1} verschiedene Takte – im Programm sind nur {2} Patterns bearbeitbar" =>
+        "{1} different bars – only {2} patterns can be edited in the program",
+    # notation window
+    "Noten" => "Notation",
+    "NOTEN" => "NOTATION",
+    "DrumMachine – Noten" => "DrumMachine – Notation",
+    "Größe" => "Size",
+    "Mitlaufen" => "Follow",
+    "16tel" => "16ths",
+    "8tel" => "8ths",
+    "8tel-Triolen" => "8th triplets",
+    "16tel-Triolen" => "16th triplets",
+    "32tel" => "32nds",
+    "Klick: Takt wählen (Pattern im Raster, Start für Play im Song-Modus) · Leertaste: Play/Stop · Mausrad: blättern" =>
+        "Click: select a bar (pattern in the grid, start for Play in song mode) · Space: play/stop · Mouse wheel: scroll",
+    "Takt {1} gewählt (Pattern {2}): Play im Song-Modus startet hier. Esc hebt die Wahl auf." =>
+        "Bar {1} selected (pattern {2}): Play in song mode starts here. Esc clears the selection.",
+    "1 Takt" => "1 bar",
+    "Video: der Ton wird gerendert …" => "Video: rendering the sound …",
+    "Video: {1} % (das Fenster bleibt bedienbar)" => "Video: {1} % (the window can still be used)",
+    "Video geschrieben: {1}  ({2} s)" => "Video written: {1}  ({2} s)",
+    "Video fehlgeschlagen: {1}" => "Video failed: {1}",
+    "Downbeat betont" => "Downbeat accented",
+    "Upbeat betont" => "Upbeat accented",
+    "gleich laut" => "even",
+    "eigene Betonung" => "own accents",
+    "Hi-Hat/Ride: Downbeat betont" => "Hi-hat/ride: downbeat accented",
+    "Hi-Hat/Ride: Upbeat betont" => "Hi-hat/ride: upbeat accented",
+    "Hi-Hat und Ride: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "Hi-hat and ride: beats accented, normal between them (all patterns). Ctrl+Z takes it back.",
+    "Hi-Hat und Ride: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "Hi-hat and ride: off-beats accented, normal otherwise (all patterns). Ctrl+Z takes it back.",
+    "Hi-Hat und Ride: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "Hi-hat and ride: all hits normal (all patterns). Ctrl+Z takes it back.",
+    "Noten geöffnet: der Song als Schlagzeugnoten, die Marke läuft beim Spielen mit." =>
+        "Notation opened: the song as drum notation, the cursor follows the playback.",
     "DrumMachine – Info" => "DrumMachine – Info",
     "Sprache wird umgestellt …" => "Switching language …",
     "Gain für Kit {1}: {2} dB" => "Gain for kit {1}: {2} dB",

@@ -52,7 +52,8 @@ still plays and exports. A minimal song is just:
 ## Patterns
 
 Each `[[pattern]]` table is one pattern; their order gives the pattern numbers 1, 2, 3, … used in
-`chain`. Up to 24 patterns can be edited in the program.
+`chain`. Up to 96 patterns can be edited in the program; the pattern buttons come in rows of 24, as
+many rows as the song needs.
 
 ```toml
 [[pattern]]

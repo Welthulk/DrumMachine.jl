@@ -10,7 +10,7 @@ using Documenter, DrumMachine
 
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 const REPO = "https://github.com/Welthulk/DrumMachine.jl"
-const DOCS = ["song-format.md", "wav-editor.md", "metronome.md", "player.md", "midi.md", "td27.md"]
+const DOCS = ["song-format.md", "notation.md", "wav-editor.md", "metronome.md", "player.md", "midi.md", "td27.md"]
 const TOP = ["FEATURES.md", "PLATFORMS.md", "KITS.md", "CHANGELOG.md", "SUPPORT.md"]
 
 "Relative links that point outside the website go to GitHub, docs/x becomes x."
@@ -36,6 +36,7 @@ The program shows a short help (**?**) and these pages (*Docs*) itself. Installa
 |---|---|
 | [Features](FEATURES.md) | everything the program can do |
 | [Song format](song-format.md) | the TOML song files, all keys |
+| [Notation](notation.md) | the song as drum notation |
 | [WAV editor](wav-editor.md) | editing exported WAV files |
 | [Metronome](metronome.md) | the metronome window |
 | [Setup player](player.md) | playing songs on stage |
@@ -75,6 +76,7 @@ makedocs(;
         "Home" => "index.md",
         "Features" => "FEATURES.md",
         "Song format" => "song-format.md",
+        "Notation" => "notation.md",
         "WAV editor" => "wav-editor.md",
         "Metronome" => "metronome.md",
         "Setup player" => "player.md",

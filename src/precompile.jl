@@ -15,6 +15,8 @@ function precompile_windows(song, kit; show = (fig, tick!) -> tick!())
     fig, eng, tick! = build_gui(song; audio = false)
     show(fig, tick!)
     build_gui(song; audio = false, eng)                     # rebuild on language switch
+    nfig, ntick!, _ = with_theme(() -> notation_figure(eng, new_session()), DM_THEME)   # notation window
+    show(nfig, ntick!)
     metro_start!(eng.metro)
     mfig, mtick! = with_theme(() -> metronome_figure(eng), DM_THEME)
     render!(eng, zeros(Float32, BLOCK, 2))

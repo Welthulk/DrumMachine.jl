@@ -144,10 +144,16 @@ Der Setup-Player spielt MIDI-Dateien über einen MIDI-Ausgang ab, z. B. zurück 
 
 Alle Funktionen stehen in [FEATURES.md](FEATURES.md), die Änderungen je Version in
 [CHANGELOG.md](CHANGELOG.md) (beide englisch). Die Bedienung erklärt der **?**-Button im Programm,
-*Docs* zeigt die Dokumentation ([docs/](docs), englisch): Song-Format, WAV-Editor, Metronom,
+*Docs* zeigt die Dokumentation ([docs/](docs), englisch): Song-Format, Noten, WAV-Editor, Metronom,
 Setup-Player, MIDI-Aufnahme und -Export. Dieselben Seiten gibt es online:
 [welthulk.github.io/DrumMachine.jl](https://welthulk.github.io/DrumMachine.jl/dev/).
 *Info* zeigt Version, Autor, Datum der letzten Änderung und die Lizenzen der Kits.
+
+*Noten* zeigt den Song als Schlagzeugnoten, die Marke läuft beim Spielen mit. Das Fenster hat einen eigenen Play-Knopf,
+ein Übungstempo von 50 bis 150 % und ein Menü für die Betonung von Hi-Hat und Ride. *Video* schreibt die Noten mit
+laufender Marke und Ton als .mp4 ([docs/notation.md](docs/notation.md), englisch).
+
+![Noten](docs/notation-de.png)
 
 ![Metronom](docs/metronome-de.png)
 

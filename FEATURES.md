@@ -12,7 +12,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Ornaments per note: double stroke, buzz roll, flam, drag. Timing per song in ms, volume of the grace notes adjustable.
 - Swing from straight to dotted (50 to 80 %), on 8ths or 16ths or automatic. The bar length stays the same: an incomplete swing pair or triplet group at the end of an odd bar is played straight.
 - Conditions per note: plays with a probability (10 to 90 %) or only in pass n of m (`4:4` = every 4th time, `1:2`, `3:3` …). WAV and MIDI export make the same choices, live playback chooses anew at each start.
-- Up to 24 patterns per song, played in a chain (`1x3 2` = 1 1 1 2).
+- Up to 96 patterns per song, played in a chain (`1x3 2` = 1 1 1 2). The pattern buttons come in rows of 24, as many rows as the song needs.
 - Undo and redo in the pattern editor (Ctrl+Z, Ctrl+Y, 100 steps): notes, ornaments, conditions, steps, pattern tempo, chain, new and deleted patterns.
 - Copy and paste a pattern (Ctrl+C, Ctrl+V), also between songs; the clipboard holds the pattern as text in the song format.
 - Double a pattern (16 to 32 steps, the second bar a copy to vary), shift it by one step.
@@ -35,6 +35,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 ## Playing and practicing
 
 - Pattern mode (loops the pattern being edited) and song mode (plays the chain).
+- Notation window: the song as drum notation, made from the grid, the whole song on one scrolling sheet with bar numbers. Shows accents, ghost notes, flam, drag, buzz roll, double strokes, triplets, conditions and time signatures of odd bars. The cursor follows the playback. A click on a bar shows its pattern in the grid and makes song mode start there. Own Play button, practice tempo from 50 to 150 % (the song keeps its tempo) and a menu that sets the accents of hi-hat and ride in all patterns: on the downbeats, on the upbeats or even. Video export: the sheet with the running cursor and the sound of the song as .mp4 (1280×720, H.264 with AAC), also from scripts with `notation_video`.
 - Count-in, click, tempo 30 to 400 BPM by slider or input field.
 - Metronome in its own window: time signatures up to 12/8 with accent groups, subdivisions, accents, 9 sounds (click, beep, woodblock, cowbell, claves, sticks and three kit sounds), gap trainer (play n bars, mute m bars), tempo trainer (+x BPM every n bars).
 

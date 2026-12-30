@@ -167,7 +167,8 @@ function import_drum_json(src::AbstractString; name::AbstractString = "")
         end
         push!(chain, k)
     end
-    length(pats) > 24 && push!(notes, L("{1} verschiedene Takte – im Programm sind nur 24 Patterns bearbeitbar", length(pats)))
+    length(pats) > MAXPATTERNS &&
+        push!(notes, L("{1} verschiedene Takte – im Programm sind nur {2} Patterns bearbeitbar", length(pats), MAXPATTERNS))
 
     sh = get(d, "shuffle", 0.5)
     # Bool: triplet feel on/off; integer codes 0-3 (straight, triplet, light, dotted); otherwise the ratio

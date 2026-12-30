@@ -170,7 +170,7 @@ RASTER & SWING
                         das Timing wandert langsam, HiHat und Ride betonen die Zählzeiten
 
 PATTERNS & KETTE
-  1 … 24                Pattern bearbeiten   + Kopie / + Leer / Löschen
+  1 … 96                Pattern bearbeiten   + Kopie / + Leer / Löschen
   Bearbeiten …          Strg+Z / Strg+Y rückgängig / wiederholen, Strg+C / Strg+V Pattern kopieren /
                         einfügen (auch in andere Songs), verdoppeln, verschieben; „Neu: …“ = Variation
   + Fill                neues Pattern: Groove mit Fill am Ende, nochmal klicken = anderer Fill
@@ -179,9 +179,14 @@ PATTERNS & KETTE
                         leer = Song-Tempo; der BPM-Regler oben ändert nur das Song-Tempo
   Kette                 Reihenfolge für Song-Modus und Export, z. B. „1x3 2“ = 1 1 1 2
 
-WAV-EDITOR, METRONOM, PLAYER & DOCS
+NOTEN, WAV-EDITOR, METRONOM, PLAYER & DOCS
+  Noten                 der Song als Schlagzeugnoten (eigenes Fenster), die Marke läuft mit;
+                        Klick auf einen Takt: Pattern im Raster, Play im Song-Modus startet dort;
+                        eigener Play-Knopf, Tempo 50–150 % zum Üben (der Song behält sein Tempo),
+                        Betonung von Hi-Hat und Ride: Downbeat, Upbeat oder gleich laut;
+                        Video: Noten mit laufender Marke und Ton als .mp4 in den Export-Ordner
   WAV-Editor            exportierte WAVs schneiden, Fades, Effekte, Einzähler (eigenes Fenster)
-  Docs                  Dokumentation: Song-Dateiformat, WAV-Editor, Metronom, Player, MIDI
+  Docs                  Dokumentation: Song-Dateiformat, Noten, WAV-Editor, Metronom, Player, MIDI
   Metronom              Klick mit Taktart, Unterteilung, Betonung, Klang, Lücken- und Tempo-Trainer
   Player, Setup-Editor  Setup-Player für die Bühne: Songs, WAVs und MIDI-Dateien der Reihe nach
                         abspielen, Auto mit Pausen und Countdown-Beeps oder Manuell per Klick,
@@ -275,7 +280,7 @@ GRID & SWING
                         the timing drifts slowly, hi-hat and ride accent the beats
 
 PATTERNS & CHAIN
-  1 … 24                edit pattern   + Copy / + Empty / Delete: new copy, new empty, delete
+  1 … 96                edit pattern   + Copy / + Empty / Delete: new copy, new empty, delete
   Edit …                Ctrl+Z / Ctrl+Y undo / redo, Ctrl+C / Ctrl+V copy / paste the pattern
                         (also into another song), double, shift, clear; “New: …” = variation
   + Fill                new pattern: groove with a fill at the end, click again = other fill
@@ -284,9 +289,14 @@ PATTERNS & CHAIN
                         empty = song tempo; the BPM slider at the top changes the song tempo
   Chain                 order for song mode and export, e.g. “1x3 2” = 1 1 1 2
 
-WAV EDITOR, METRONOME, PLAYER & DOCS
+NOTATION, WAV EDITOR, METRONOME, PLAYER & DOCS
+  Notation              the song as drum notation (own window), the cursor follows the playback;
+                        click on a bar: its pattern in the grid, Play in song mode starts there;
+                        own Play button, tempo 50–150 % for practising (the song keeps its tempo),
+                        accents of hi-hat and ride: downbeat, upbeat or even;
+                        Video: the notation with running cursor and sound as .mp4 in the export folder
   WAV Editor            cut exported WAVs, fades, effects, count-in (own window)
-  Docs                  documentation: song file format, WAV editor, metronome, player, MIDI
+  Docs                  documentation: song file format, notation, WAV editor, metronome, player, MIDI
   Metronome             click with time signature, subdivision, accents, sound, gap and tempo trainer
   Player, Setup editor  setup player for the stage: songs, WAVs and MIDI files in order, auto
                         with pauses and countdown beeps or manual by click, own master (volume,
@@ -677,7 +687,12 @@ const EDIT_ACTIONS = [("Rückgängig (Strg+Z)", :undo), ("Wiederholen (Strg+Y)",
                       ("Verdoppeln (2 Takte)", :double), ("◀ 1 Schritt früher", :left),   # i18n-ok: shown via Ls()
                       ("▶ 1 Schritt später", :right), ("Leeren", :clear)]   # i18n-ok: shown via Ls()
 const STEP_OPTS = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 28, 30, 32]
-const MAXPATTERNS = 24
+const MAXPATTERNS = 96
+const PATROW = 24                                        # pattern buttons per row
+const PATROW_H = 36                                      # height of one row of pattern buttons (with gap)
+
+"Number of pattern buttons shown for a song with `n` patterns: whole rows of `PATROW`, at least one."
+pattern_buttons(n::Integer) = PATROW * clamp(cld(n, PATROW), 1, cld(MAXPATTERNS, PATROW))
 
 "Count syllables for the header row: 1 e + a / 1 + a / 1 la li + la li / 1 + (32nds: 1 e + a on every other step)."
 function count_labels(steps::Int, spb::Int)
@@ -996,7 +1011,7 @@ editor's playback is stopped.
 """
 function close_children!(session, eng::Engine)
     preview_stop!(eng)
-    wins = [w for w in (session.player_win[], session.metro_win[]) if w !== nothing && isopen(w)]
+    wins = [w for w in (session.player_win[], session.metro_win[], session.notes_win[]) if w !== nothing && isopen(w)]
     isempty(wins) && return
     foreach(close, wins)
     sleep(0.3)                                            # their loops tick every 1/60 to 0.1 s
@@ -1061,6 +1076,12 @@ new_session() = (last_export = Ref(""), wave_win = Ref{Any}(nothing), rebuild = 
                  metro_win = Ref{Any}(nothing), player_win = Ref{Any}(nothing), setup_win = Ref{Any}(nothing), screen = Ref{Any}(nothing),
                  kits_win = Ref{Any}(nothing),            # kit window (download and build)
                  audio_win = Ref{Any}(nothing),           # audio window (sound card output)
+                 notes_win = Ref{Any}(nothing),           # notation window
+                 from_bar = Ref(1),                       # chain position Play starts at in song mode (bar chosen in the notation)
+                 goto_pat = Ref(0),                       # pattern the notation window asks the grid to show
+                 toggle_play = Ref{Any}(nothing),         # Play/Stop of the main window, for the keys of other windows
+                 song_mode = Ref{Any}(nothing),           # switches the main window to song mode (notation window)
+                 cymbals = Ref(:keep),                    # accent scheme the notation window asks for (see `cymbal_accents!`)
                  kitmsg = Channel{String}(64),            # messages of the background kit download
                  kits_changed = Threads.Atomic{Bool}(false),
                  edit_path = Ref(""), edit_name = Ref(""),  # edit mode ("Bearbeiten"): file and its song name
@@ -1178,26 +1199,27 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     # ---------------------------------------------------------------- Header
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], "DRUM MACHINE", font = :bold, fontsize = 22, color = C_TEXT)
-    Label(hdr[1, 2], L("Groove  ·  Vorhören  ·  WAV-Export"), fontsize = 14, color = C_TEXT2, padding = (14, 0, 0, 0))
+    Label(hdr[1, 2], L("Groove  ·  Noten  ·  Export"), fontsize = 14, color = C_TEXT2, padding = (14, 0, 0, 0))
     hdr_r = fig[1, 1] = GridLayout(tellwidth = false, halign = :right)
     Label(hdr_r[1, 1], app_version(), fontsize = 13, color = C_TEXT2, padding = (0, 8, 0, 0))
     ghbtn = Button(hdr_r[1, 2], label = "GitHub ↗", height = 34, fontsize = 13)
-    metbtn = Button(hdr_r[1, 3], label = L("Metronom"), height = 34, fontsize = 13)
-    wavbtn = Button(hdr_r[1, 4], label = L("WAV-Editor"), height = 34, fontsize = 13)
-    plybtn = Button(hdr_r[1, 5], label = "Player", height = 34, fontsize = 13)
-    setbtn = Button(hdr_r[1, 6], label = L("Setup-Editor"), height = 34, fontsize = 13)
-    docsbtn = Button(hdr_r[1, 7], label = "Docs", height = 34, fontsize = 13)
-    infobtn = Button(hdr_r[1, 8], label = "Info", height = 34, fontsize = 13)
-    helpbtn = Button(hdr_r[1, 9], label = "?", width = 34, height = 34, cornerradius = 17,
+    notebtn = Button(hdr_r[1, 3], label = L("Noten"), height = 34, fontsize = 13)
+    metbtn = Button(hdr_r[1, 4], label = L("Metronom"), height = 34, fontsize = 13)
+    wavbtn = Button(hdr_r[1, 5], label = L("WAV-Editor"), height = 34, fontsize = 13)
+    plybtn = Button(hdr_r[1, 6], label = "Player", height = 34, fontsize = 13)
+    setbtn = Button(hdr_r[1, 7], label = L("Setup-Editor"), height = 34, fontsize = 13)
+    docsbtn = Button(hdr_r[1, 8], label = "Docs", height = 34, fontsize = 13)
+    infobtn = Button(hdr_r[1, 9], label = "Info", height = 34, fontsize = 13)
+    helpbtn = Button(hdr_r[1, 10], label = "?", width = 34, height = 34, cornerradius = 17,
                      fontsize = 17, font = :bold)
-    langbtns = [Button(hdr_r[1, 9+k], label = uppercase(String(l)), width = 40, height = 34, fontsize = 13,
+    langbtns = [Button(hdr_r[1, 10+k], label = uppercase(String(l)), width = 40, height = 34, fontsize = 13,
                        buttoncolor = LANG[] == l ? C_ACTIVE : C_BTN, labelcolor = LANG[] == l ? C_BG : C_TEXT)
                 for (k, l) in enumerate(LANGS)]
-    quitbtn = Button(hdr_r[1, 10+length(LANGS)], label = L("STOPP"), width = 120, height = 34, fontsize = 18,
+    quitbtn = Button(hdr_r[1, 11+length(LANGS)], label = L("STOPP"), width = 120, height = 34, fontsize = 18,
                      font = :bold, buttoncolor = C_MUTE, labelcolor = C_TEXT, buttoncolor_hover = Makie.to_color("#e0645a"),
                      labelcolor_hover = C_TEXT, buttoncolor_active = C_TEXT, labelcolor_active = C_BG)
-    colgap!(hdr_r, 10)                            # room for STOPP next to the subtitle on the left
-    colgap!(hdr_r, 9 + length(LANGS), 16)
+    colgap!(hdr_r, 8)                             # room for STOPP next to the subtitle on the left
+    colgap!(hdr_r, 10 + length(LANGS), 16)
     for (b, l) in zip(langbtns, LANGS)
         on(b.clicks) do _
             LANG[] == l && return
@@ -1285,15 +1307,16 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     pbox = fig[3, 1] = GridLayout(tellwidth = false, halign = :left, alignmode = Outside(14))
     pbar = pbox[1, 1] = GridLayout(halign = :left)
     Label(pbar[1, 1], "PATTERN", font = :bold, color = C_TEXT2, width = 70, halign = :left)
-    patbtns = [Button(pbar[1, 1+i], label = string(i), width = 27) for i in 1:MAXPATTERNS]
-    addcopy = Button(pbar[1, MAXPATTERNS+2], label = L("+ Kopie"))
-    addempty = Button(pbar[1, MAXPATTERNS+3], label = L("+ Leer"))
-    fillbtn = Button(pbar[1, MAXPATTERNS+4], label = "+ Fill")
-    delbtn = Button(pbar[1, MAXPATTERNS+5], label = L("Löschen"))
+    # one row of PATROW buttons; a song with more patterns gets further rows below (pattern_rows!)
+    patbtns = [Button(pbar[1, 1+i], label = string(i), width = 27) for i in 1:PATROW]
+    addcopy = Button(pbar[1, PATROW+2], label = L("+ Kopie"))
+    addempty = Button(pbar[1, PATROW+3], label = L("+ Leer"))
+    fillbtn = Button(pbar[1, PATROW+4], label = "+ Fill")
+    delbtn = Button(pbar[1, PATROW+5], label = L("Löschen"))
     edit_opts = vcat(Ls(first.(EDIT_ACTIONS)), [L("Neu: {1}", L(v[1])) for v in VARIATIONS])
-    edit_menu = Menu(pbar[1, MAXPATTERNS+6], options = edit_opts, default = nothing, prompt = L("Bearbeiten …"), width = 150)
+    edit_menu = Menu(pbar[1, PATROW+6], options = edit_opts, default = nothing, prompt = L("Bearbeiten …"), width = 150)
     colgap!(pbar, 4)
-    colgap!(pbar, MAXPATTERNS + 1, 16)       # gap between pattern numbers and actions
+    colgap!(pbar, PATROW + 1, 16)       # gap between pattern numbers and actions
     pbar2 = pbox[2, 1] = GridLayout(halign = :left)
     Label(pbar2[1, 1], "Steps", halign = :left, color = C_TEXT2, width = 70)
     steps_menu = Menu(pbar2[1, 2], options = string.(STEP_OPTS), width = 60)
@@ -1564,6 +1587,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             status[] = L("Kit-Fenster geöffnet: Kits einzeln laden und bauen, mit Fortschritt.")
         end
     end
+    on(notebtn.clicks) do _
+        win = session.notes_win[]
+        if win !== nothing && isopen(win)
+            raise_window!(win)
+        else
+            session.notes_win[] = show_notation(eng, session)
+            status[] = L("Noten geöffnet: der Song als Schlagzeugnoten, die Marke läuft beim Spielen mit.")
+        end
+    end
     on(metbtn.clicks) do _
         win = session.metro_win[]
         if win !== nothing && isopen(win)
@@ -1687,8 +1719,38 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
     end
 
+    function pick_pattern!(i)
+        i <= length(eng.song.patterns) || return
+        eng.edit_pat = i
+        refresh_grid!(); refresh_patbtns!()
+    end
+    # As many rows of pattern buttons as the song needs (at least one): rows are added below the
+    # first and removed again when a song with fewer patterns is loaded.
+    function pattern_rows!(n)
+        want = pattern_buttons(n)
+        have = length(patbtns)
+        want == have && return
+        with_theme(DM_THEME) do
+            while length(patbtns) < want
+                i = length(patbtns) + 1
+                b = Button(pbar[cld(i, PATROW), 1+mod1(i, PATROW)], label = string(i), width = 27)
+                on(_ -> pick_pattern!(i), b.clicks)
+                push!(patbtns, b)
+            end
+        end
+        while length(patbtns) > want
+            delete!(pop!(patbtns))
+        end
+        trim!(pbar)
+        want > PATROW && rowgap!(pbar, 4)
+        # the content of the window has a fixed height: the window grows and shrinks with the rows
+        w, h = size(fig.scene)
+        resize!(fig, w, h + PATROW_H * (want - have) ÷ PATROW)
+        return
+    end
     function refresh_patbtns!()
         n = length(eng.song.patterns)
+        pattern_rows!(n)
         playing = eng.playing ? eng.shown_pat[] : 0
         for (i, b) in enumerate(patbtns)       # only write what changed: every write relayouts the button
             set_if_changed!(b.buttoncolor, i == eng.edit_pat ? C_ACTIVE : i <= n ? C_BTN : C_PANEL)
@@ -1792,9 +1854,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         else
             audio_ok!() || return
             eng.live_countin = ci_toggle.active[]
-            play!(eng)
+            play!(eng; from = session.from_bar[])
             playbtn.label[] = "■  Stop"
         end
+    end
+    session.toggle_play[] = toggle_play
+    session.song_mode[] = () -> begin
+        eng.songmode && return
+        eng.songmode = true
+        modebtn.label[] = L("Modus: Song")
     end
 
     # Transport
@@ -1802,7 +1870,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     on(modebtn.clicks) do _
         eng.songmode = !eng.songmode
         modebtn.label[] = eng.songmode ? L("Modus: Song") : L("Modus: Pattern")
-        eng.playing && play!(eng)
+        eng.playing && play!(eng; from = session.from_bar[])
     end
     on(gc_menu.selection) do sel
         k = findfirst(==(sel), gc_opts)
@@ -2087,6 +2155,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         session.cal_prev[] = (eng.song, eng.edit_pat, rs)        # put aside, back after the take
         set_song!(rs)
         t0 = lock(eng.lock) do
+            eng.speed = 1.0                                      # a take runs at its own tempo, not at a practice tempo
             start_seq!(eng, [-1], 1)
             eng.next_step_at
         end
@@ -2234,6 +2303,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         cs.kit = eng.song.kit
         session.cal_prev[] = (eng.song, eng.edit_pat, cs)
         set_song!(cs)
+        lock(() -> (eng.speed = 1.0), eng.lock)                  # measured at the written tempo
         p = cs.patterns[1]
         c = CalTake(time(), CAL_WARMUP_BARS * bar_seconds(cs, p))
         session.cal_take[] = c
@@ -2371,11 +2441,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
 
     # Patterns
     for (i, b) in enumerate(patbtns)
-        on(b.clicks) do _
-            i <= length(eng.song.patterns) || return
-            eng.edit_pat = i
-            refresh_grid!(); refresh_patbtns!()
-        end
+        on(_ -> pick_pattern!(i), b.clicks)
     end
     # Undo/redo of the pattern editor: snapshots of patterns, chain and edit pattern, taken before
     # each change. Loading a song or preset starts a new history.
@@ -2943,6 +3009,22 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             k = findfirst(==(eng.song.kit), kitnames)
             k !== nothing && (kit_menu.i_selected[] = k)
         end
+        if session.cymbals[] !== :keep                       # accents of hi-hat and ride, set in the notation window
+            mode = session.cymbals[]; session.cymbals[] = :keep
+            remember!()
+            lock(() -> cymbal_accents!(eng.song, mode), eng.lock)
+            refresh_grid!()
+            status[] = mode === :down ? L("Hi-Hat und Ride: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück.") :
+                       mode === :up ? L("Hi-Hat und Ride: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück.") :
+                       L("Hi-Hat und Ride: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück.")
+        end
+        if session.goto_pat[] > 0                            # a bar was clicked in the notation window
+            k = session.goto_pat[]; session.goto_pat[] = 0
+            if k <= length(eng.song.patterns) && k != eng.edit_pat && !(eng.playing && eng.songmode)
+                eng.edit_pat = k
+                refresh_grid!(); refresh_patbtns!()
+            end
+        end
         gc = gcpause_update!(eng.playing || metro_active(eng.metro))      # runs in the GUI task
         gc === :paused && (status[] = L("Speicherbereinigung angehalten für {1} min.", GCPAUSE.minutes))
         gc === :time && (status[] = L("GC-Pause abgelaufen – Speicherbereinigung läuft wieder."))
@@ -2990,9 +3072,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                 refresh_grid!()
             end
             if sp != last[][4] && !rec[] && !cal[] && any(>(0), eng.seq)   # recording: keep the hit messages
-                seq = eng.seq
-                k = count(>(0), @view seq[1:min(sp, length(seq))])
-                status[] = L("Song: Takt {1} von {2} · Pattern {3}   (Kette: {4})", k, count(>(0), seq), pt, chain_string(eng.song.chain))
+                nbars = length(eng.song.chain)
+                status[] = L("Song: Takt {1} von {2} · Pattern {3}   (Kette: {4})", seq_bar(eng.seq, sp, nbars), nbars, pt, chain_string(eng.song.chain))
             end
         end
         playhead[] = pt == eng.edit_pat ? st : -1

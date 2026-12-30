@@ -67,6 +67,7 @@ synth_kit
 render_song
 export_wav
 export_midi
+notation_video
 ascii_filename
 Engine
 ```

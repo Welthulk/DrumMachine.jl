@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 (2026-12-30)
+
+- Added a notation window (button `Noten`): the song as drum notation, made from the grid, the whole song on one scrolling sheet with bar numbers. It shows accents, ghost notes, flam, drag, buzz roll, double strokes, triplets, conditions and the time signatures of odd bars. A cursor follows the playback. See `docs/notation.md`.
+- Added bar selection in the notation window: a click on a bar shows its pattern in the grid, and `Play` in song mode starts at that bar. While the song plays, the click jumps there.
+- Added a `Play` button and a `Tempo` slider to the notation window. The slider plays the song at 50 to 150 % of its tempo for practising; the song itself keeps its tempo.
+- Added a menu `Hi-Hat/Ride` to the notation window. It sets the accents of hi-hat and ride in all patterns: loud on the downbeats, loud on the upbeats, or all hits even. Ghost notes stay, and `Ctrl+Z` takes the change back.
+- Added a `Video` button to the notation window. It writes the notation with the running cursor and the sound of the song as an `.mp4` (1280×720, AAC sound) into the export folder, for phones and messengers. Scripts can use `notation_video`.
+- Changed the number of patterns per song from 24 to 96. The pattern buttons come in rows of 24; a song with more than 24 patterns gets a second, third or fourth row, and the window grows with them. Breaking: versions before 2.0.0 show only the first 24 patterns of such a song.
+
 ## 1.8.4 (2026-12-23)
 
 - Changed the sysimage: it contains the packages only and no longer DrumMachine itself, so it stays valid after an update of DrumMachine. Since 1.8.0 every update asked for a rebuild, which can take more than 25 minutes on Windows. After an update Julia compiles DrumMachine once at the start, as it does without the image. `julia tools/build_sysimage.jl --full` still builds an image with DrumMachine in it.

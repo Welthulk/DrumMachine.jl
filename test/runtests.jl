@@ -496,6 +496,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test length(hb.undo) == 1                                                  # newest step always kept
         @test D.fmt_secs(65.0) == "1:05.000" && D.fmt_secs(119.9996) == "2:00.000"
         @test (D.fmt_time(59.7), D.fmt_time(119.6), D.fmt_time(61)) == ("1:00", "2:00", "1:01")
+        # pattern buttons: whole rows of 24, one row at least, 96 at most
+        @test D.pattern_buttons.((0, 24, 25, 54, 96, 200)) == (24, 24, 48, 72, 96, 96)
         @test D.undo!(h, v) == "Schritt 3" && D.nframes(v) == fs - 20
         @test D.redo!(h, v) == "Schritt 3" && D.nframes(v) == fs - 30
         mn, mx = D.wave_peaks(w, 1, 1, fs, 500); @test length(mn) == 500 && isapprox(maximum(mx), 0.5; atol = 1e-3)
@@ -1432,6 +1434,57 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test o.bpm == 95 && o.patterns[1].steps == 12 && row_string(o.patterns[1], D.track_index("HHOpen")) == "....x......."
         @test import_musicca("musicca.com/drum-machine#data=150-n-68-a--7ag-")[1].bpm == 50    # 6/8: dotted quarter
         @test !D.is_musicca_link("https://www.musicca.com/drum-machine") && !D.is_musicca_link("#data=90-n-44-a--")
+    end
+
+    @testset "Noten" begin
+        D = DrumMachine
+        # one beat in half steps (a quarter = 8 in the 16th grid): (start, length, rest, beams, dotted)
+        figs(on, n = 8, q = 8) = [(f.at, f.value.len, f.rest, f.value.beams, f.value.dotted) for f in D.beat_figures(on, n, q)]
+        @test figs([0, 6]) == [(0, 6, false, 1, true), (6, 2, false, 2, false)]      # x..x: dotted 8th, 16th
+        @test figs([6]) == [(0, 4, true, 1, false), (4, 2, true, 2, false), (6, 2, false, 2, false)]   # ...x: two rests
+        @test figs(Int[]) == [(0, 8, true, 0, false)]                                # empty beat: quarter rest
+        @test figs([0, 1, 2]) == [(0, 1, false, 3, false), (1, 1, false, 3, false), (2, 6, false, 1, true)]   # double stroke: two 32nds
+        @test figs([0, 2], 4) == [(0, 2, false, 2, false), (2, 2, false, 2, false)]  # cut beat of an odd bar
+        tri = D.beat_figures([0, 4], 6, 6)                                           # x.x in 8th triplets
+        @test [(f.value.len, f.value.beams, f.value.tuplet) for f in tri] == [(4, 0, true), (2, 1, true)]
+        @test D.time_signature.((16, 8, 12, 14, 3), 4) == ((4, 4), (2, 4), (3, 4), (7, 8), (3, 16))
+        # accents that only mark the beats are left out, others stay
+        p1 = pattern_from_rows(Dict("HiHat" => "X.x.X.x.X.x.X.x.", "Snare" => "....X..o....X...", "Kick" => "x.......x.x....."))
+        @test D.beat_accents(p1, (4, 5), 4) && !D.beat_accents(pattern_from_rows(Dict("HiHat" => "X.x.x.X.")), (4, 5), 4)
+        p2 = pattern_from_rows(Dict("Ride" => "x.x.x.x.", "RideBell" => "x.......", "Snare" => "....x.xx"); steps = 8)
+        p2.orn[2, 7] = D.ORN_DOUBLE
+        @test D.chord(p2, 1) == ([10, 11], [false, true])                             # ride and bell on one line: bell aside
+        @test D.chord(p2, 7; second = true)[1] == [2]                                # second stroke: only the snare
+        song = Song(name = "Noten", patterns = [p1, p2], chain = [1, 1, 2])
+        sh = D.sheet(song; width = 1200, sp = 10)
+        @test [(b.pos, b.pat, b.row) for b in sh.bars] == [(1, 1, 1), (2, 1, 1), (3, 2, 1)]
+        @test length.(getfield.(sh.bars, :stepx)) == [17, 17, 9] && all(b -> issorted(b.stepx) && b.x0 < b.stepx[1] && b.stepx[end] < b.x1, sh.bars)
+        @test last.(sh.texts[:timesig]) == ["4", "4", "2", "4"]                      # 4/4, and 2/4 at the third bar
+        @test length(sh.texts[:paren]) == 4 && length(sh.diamonds) == 1              # ghost note in two bars, one bell
+        @test length(sh.heads) == 2 * 6 + 4                                          # snare and kick, the double stroke twice
+        @test length(D.sheet(song; width = 500).rows) == 3 && length(sh.rows) == 1   # rows follow the width
+        @test isempty(D.sheet(Song(patterns = [Pattern(16)], chain = [1])).heads)    # empty bar: only a rest
+        # playing from a bar: count-in, the rest of the chain, then the whole chain repeats
+        seq, loop_from = D.song_seq([1, 2, 3, 2], 1, 3)
+        @test (seq, loop_from) == ([0, 3, 2, 1, 2, 3, 2], 4)
+        @test [D.seq_bar(seq, i, 4) for i in 1:7] == [0, 3, 4, 1, 2, 3, 4]
+        @test D.song_seq([1, 2], 0, 1) == ([1, 2], 1) && D.seq_bar([0, -1], 2, 4) == 0
+        # accents of hi-hat and ride in all patterns: on the off-beats, on the beats, none; ghost notes stay
+        p1.grid[4, 3] = 0x01
+        @test D.cymbal_accent_mode(song) === :mixed                                  # hi-hat on the beats, ride even
+        D.cymbal_accents!(song, :up)
+        @test p1.grid[4, 1:8] == [2, 0, 1, 0, 2, 0, 3, 0] && p2.grid[10, 1:4] == [2, 0, 3, 0] && D.cymbal_accent_mode(song) === :up
+        @test D.cymbal_accent_mode(D.cymbal_accents!(song, :down)) === :down && p2.grid[10, 1:4] == [3, 0, 2, 0]
+        @test D.cymbal_accent_mode(D.cymbal_accents!(song, :none)) === :none && p1.grid[4, 1:5] == [2, 0, 1, 0, 2]
+        # practice tempo: the live engine steps faster or slower, the song keeps its tempo
+        eng = D.Engine(song, syn)
+        D.start_seq!(eng, [1], 0); t0 = eng.next_step_at; eng.speed = 0.5
+        D.do_step!(eng)
+        @test eng.next_step_at - t0 ≈ 2 * D.step_samples(song, 0, p1)
+        # video: when each step of the export starts (one bar of count-in, then the chain)
+        t, sq, st, total = D.step_times(song, syn; countin = 1, repeats = 1)
+        @test length(t) == 16 + 16 + 16 + 8 && t[1] == 0 && (sq[17], st[17], sq[end], st[end]) == (2, 0, 4, 7)
+        @test t[17] ≈ 4 * 60 / song.bpm && total ≈ 14 * 60 / song.bpm
     end
 
     @testset "Beispiel-Songs" begin

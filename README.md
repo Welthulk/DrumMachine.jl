@@ -140,9 +140,15 @@ output, e.g. back to the drum module ([docs/player.md](docs/player.md)).
 
 All features are listed in [FEATURES.md](FEATURES.md), the changes per version in
 [CHANGELOG.md](CHANGELOG.md). The **?** button in the program explains the controls, *Docs* shows
-the documentation ([docs/](docs)): song format, WAV editor, metronome, setup player, MIDI recording and export. The same pages
+the documentation ([docs/](docs)): song format, notation, WAV editor, metronome, setup player, MIDI recording and export. The same pages
 are online: [welthulk.github.io/DrumMachine.jl](https://welthulk.github.io/DrumMachine.jl/dev/).
 *Info* shows the version, author, date of the last change and the kit licenses.
+
+*Noten* shows the song as drum notation, with a cursor that follows the playback. The window has its own Play button,
+a practice tempo from 50 to 150 % and a menu for the accents of hi-hat and ride. *Video* writes the notation with the
+running cursor and the sound as an .mp4 ([docs/notation.md](docs/notation.md)).
+
+![Notation](docs/notation.png)
 
 ![Metronome](docs/metronome.png)
 
