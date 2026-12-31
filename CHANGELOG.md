@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 (2026-12-31)
+
+- Fixed the main window disappearing after a video export from the notation window. The program kept running without a window and could not be started again.
+
 ## 2.1.0 (2026-12-30)
 
 - Added MusicXML import: `Import …` reads the drum part of `.musicxml`, `.xml` and `.mxl` files from MuseScore and other notation programs as a song. Repeats, endings, D.C., D.S. and Coda are written out in the chain. Accents, ghost notes, flam, drag, rolls, time signatures and tempo changes are taken over; the status line lists what was not. See `docs/notation.md`.

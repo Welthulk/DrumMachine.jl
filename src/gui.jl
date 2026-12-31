@@ -941,7 +941,9 @@ function run(; song::Union{Song,Nothing} = nothing, block::Bool = true, audio::B
     gcpause_set!(gcpause_setting())
     firststart = session.restore[] === nothing && isempty(load_settings())
     fig, eng, tick! = build_gui(song; audio, session)
-    screen = display(fig)
+    # a window of its own: `display(fig)` would take GLMakie's shared one, which `save` and the
+    # video of the notation (`notation_video`) also use; they would empty and hide the main window
+    screen = display(GLMakie.Screen(), fig)
     session.screen[] = screen
     set_icon!(screen)
     cur_tick = Ref{Function}(tick!)
