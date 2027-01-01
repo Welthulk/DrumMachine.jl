@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0 (2027-01-01)
+
+- Added taiko songs: the menu `Schlagzeug / Taiko` in the notation window turns a song into a taiko piece. The 12 tracks are then O-Daiko, Chu-Daiko, Shime, Ko-Daiko (skin and rim), Kane, Chappa and Suzu, and the notation is a score with one line per drum and the spoken syllables (don, do ko, ka) above the notes. It works in the window, in the video and in print. See `docs/notation.md`.
+- Added three taiko kits: `Taiko` (recordings from two sample libraries, 14 MB) and `Taiko 2` (own recordings of a taiko group, 8 MB) in the kit menu, and `Taiko (Synth)`, which needs no download.
+- Added the taiko example song `Taiko Echo`.
+- Added calls to taiko songs: a right click on a line of the taiko score sets Su, Hey, Tscha or Klack (the sticks struck together) for this drum or removes it. The calls stand above the notes and are heard in the playback. Other words can be set in the song file, see `docs/song-format.md`.
+- Added the import of taiko pieces typed as syllables: a text file with lines like `Shime+Chu: ||: Don doko Don ka :||` becomes a song, with `Import …` or `Ctrl+V`. See `docs/notation.md`.
+- Added marks for the arms to the taiko score: red discs with R or L above the notes tell which arm swings. They are typed as a line `Arme: R - L -` or set in the song file.
+- Added `yo ka ta` for the syncopated figure short, long, short: typed with the other syllables, and shown in the score with `taiko_sync = "yokata"` in the settings file.
+- Added the way from the notation to the step sequencer: a double click on a bar, or `Enter` with a bar selected, brings the main window to the front with the pattern of this bar and marks the clicked step. The status line names the other bars with the same pattern.
+- Added the sign `l` (left hand) to the ornaments. It changes the syllable in the taiko score.
+- Added the sound of the left hand to taiko songs: the short ko in "don do ko" is played lighter, a long kon a little softer and lower than don. The switch `Kon klingt etwas anders` in the notation window turns it off.
+
 ## 2.1.1 (2026-12-31)
 
 - Fixed the main window disappearing after a video export from the notation window. The program kept running without a window and could not be started again.

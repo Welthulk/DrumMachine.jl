@@ -59,4 +59,6 @@ add_translations!(Dict{String,String}(
         "Kit {1} is already being built by another DrumMachine process.",
     "Kit-Ordner {1} wird ignoriert, {2} hat Vorrang" => "Kit folder {1} is ignored, {2} takes precedence",
     "Kit {1} konnte nicht geladen werden: {2}" => "Kit {1} could not be loaded: {2}",
+    "Ungültiger Ruf {1} ignoriert" => "Invalid call {1} ignored",
+    "Aufnahme {1} nicht lesbar" => "Recording {1} is not readable",
 ))

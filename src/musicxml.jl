@@ -556,11 +556,7 @@ function import_musicxml(src::AbstractString; name::AbstractString = "")
                 r = a:min(a + chunk - 1, steps)
                 g = zeros(UInt8, NTRACKS, MAXSTEPS); o = zeros(UInt8, NTRACKS, MAXSTEPS)
                 g[:, 1:length(r)] .= grid[:, r]; o[:, 1:length(r)] .= orn[:, r]
-                id = findfirst(p -> p.steps == length(r) && p.grid == g && p.orn == o && p.bpm == tempo, pats)
-                if id === nothing
-                    push!(pats, Pattern(length(r), g, o, tempo)); id = length(pats)
-                end
-                push!(ids, id)
+                push!(ids, pattern_id!(pats, Pattern(length(r), g, o, tempo)))
             end
             length(ids) > 1 && (nsplit += 1)
             made[k] = ids
@@ -575,7 +571,8 @@ function import_musicxml(src::AbstractString; name::AbstractString = "")
     nm = !isempty(name) ? String(name) : !isempty(title) ? title : isxml ? "MusicXML-Import" : splitext(basename(src))[1]
     swing = something(tryparse(Float64, get(hints, "drummachine-swing", "")), default_swing(spb))
     song = Song(name = nm, bpm = bpm(qpm0), steps_per_beat = spb, swing = clamp(swing, 0.5, 0.8),
-                patterns = pats, chain = chain, repeats = 1)
+                patterns = pats, chain = chain, repeats = 1,
+                style = get(hints, "drummachine-style", "") == "taiko" ? "taiko" : "drums")
     return song, unique(notes)
 end
 
@@ -610,13 +607,14 @@ function musicxml_string(song::Song)
     w("    <miscellaneous>")
     w("""      <miscellaneous-field name="drummachine-steps-per-beat">""", spb, "</miscellaneous-field>")
     w("""      <miscellaneous-field name="drummachine-swing">""", song.swing, "</miscellaneous-field>")
+    is_taiko(song) && w("""      <miscellaneous-field name="drummachine-style">taiko</miscellaneous-field>""")
     w("    </miscellaneous>")
     w("  </identification>")
     w("  <part-list>")
     w("""    <score-part id="P1">""")
     w("      <part-name>Drumset</part-name>")
     for t in used
-        w("""      <score-instrument id=\"""", inst(t), "\"><instrument-name>", xml_escape(L(TRACKS[t][2])), "</instrument-name></score-instrument>")
+        w("""      <score-instrument id=\"""", inst(t), "\"><instrument-name>", xml_escape(track_label(song, t)), "</instrument-name></score-instrument>")
     end
     for t in used
         w("""      <midi-instrument id=\"""", inst(t), "\"><midi-channel>10</midi-channel><midi-program>1</midi-program><midi-unpitched>",

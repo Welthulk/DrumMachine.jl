@@ -4,8 +4,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
 @testset "DrumMachine" begin
     es = kit_entries([DrumMachine.KIT_DIR])           # package kits only, no user downloads
     @test any(e -> e.name == "BlackPearl", es)
-    @test [e.name for e in es[end-1:end]] == ["808 (Synth)", "909 (Synth)"]
-    syns = get_kit.(es[end-1:end])
+    @test [e.name for e in es[end-2:end]] == ["808 (Synth)", "909 (Synth)", "Taiko (Synth)"]
+    syns = get_kit.(es[end-2:end])
     for k in syns
         y = render_song(preset("Pop: Disco"), k; repeats = 1)
         @test 0.2 < maximum(abs, y) < 0.98
@@ -650,7 +650,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
                 @test joinpath(dir, "kits") in D.kit_dirs()
                 # listing reads no samples; a kit is loaded once and then taken from the cache
                 es = kit_entries([joinpath(dir, "kits")])
-                @test [e.name for e in es] == ["CrocellKit", "808 (Synth)", "909 (Synth)"]   # .building ignored
+                @test [e.name for e in es] == ["CrocellKit", "808 (Synth)", "909 (Synth)", "Taiko (Synth)"]   # .building ignored
                 k1 = get_kit(es[1]); @test get_kit(es[1]) === k1
                 @test k1.name == "CrocellKit" && all(length(l) == 5 for l in k1.layers)
                 touch(joinpath(dest, "kit.toml")); sleep(0.01)
@@ -671,6 +671,14 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
             # a Windows path as pattern (backslash) must still find the file (kit builds on Windows)
             @test read(joinpath(D.extract(zip, joinpath(dir, "x"), ["sub\\blob.bin"]), "sub", "blob.bin")) == read(blob)
             @test isfile(joinpath(dir, "x", "extra"))                          # merged into the folder
+            # a finished kit from a zip ("Taiko 2"): replaces an older one, a zip without kit.toml leaves it alone
+            kz = joinpath(dir, "kit.zip")
+            cd(() -> Base.run(`$(D.bsdtar()) -a -cf $kz kit.toml LICENSE.txt Kick`), joinpath(dir, "kits", "CrocellKit"))
+            t2 = joinpath(dir, "kits", "Taiko2"); mkpath(t2); touch(joinpath(t2, "old"))
+            D.build_taiko2(; src = kz, dest = t2, log = _ -> nothing)
+            @test sort(readdir(t2)) == ["Kick", "LICENSE.txt", "kit.toml"]
+            @test_throws ErrorException D.build_taiko2(; src = zip, dest = t2, log = _ -> nothing)
+            @test isfile(joinpath(t2, "kit.toml")) && !isdir(t2 * ".building")
             bad = joinpath(dir, "bad.zip"); write(bad, "no zip")
             @test_throws Exception D.extract(bad, joinpath(dir, "y"))
             @test isempty(readdir(joinpath(dir, "y")))                         # nothing half-written left
@@ -1460,6 +1468,9 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test [(b.pos, b.pat, b.row) for b in sh.bars] == [(1, 1, 1), (2, 1, 1), (3, 2, 1)]
         @test length.(getfield.(sh.bars, :stepx)) == [17, 17, 9] && all(b -> issorted(b.stepx) && b.x0 < b.stepx[1] && b.stepx[end] < b.x1, sh.bars)
         @test last.(sh.texts[:timesig]) == ["4", "4", "2", "4"]                      # 4/4, and 2/4 at the third bar
+        b3 = sh.bars[3]                                                              # bar and step under the mouse
+        @test D.bar_step(sh.bars, (b3.stepx[4] + b3.stepx[5]) / 2, b3.cbot) == (3, 3) && D.bar_step(sh.bars, b3.x0, b3.cbot) == (3, 0)
+        @test D.bar_step(sh.bars, b3.x1 - 0.01, b3.cbot) == (3, 7) && D.bar_step(sh.bars, b3.x0, b3.ytop + 1) == (0, -1)
         @test length(sh.texts[:paren]) == 4 && length(sh.diamonds) == 1              # ghost note in two bars, one bell
         @test length(sh.heads) == 2 * 6 + 4                                          # snare and kick, the double stroke twice
         @test length(D.sheet(song; width = 500).rows) == 3 && length(sh.rows) == 1   # rows follow the width
@@ -1485,6 +1496,181 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         t, sq, st, total = D.step_times(song, syn; countin = 1, repeats = 1)
         @test length(t) == 16 + 16 + 16 + 8 && t[1] == 0 && (sq[17], st[17], sq[end], st[end]) == (2, 0, 4, 7)
         @test t[17] ≈ 4 * 60 / song.bpm && total ≈ 14 * 60 / song.bpm
+    end
+
+    @testset "Taiko" begin
+        D = DrumMachine
+        rows = Dict("Chu" => "X...x.x.xxx.o...", "ChuKa" => "...........x..x.", "ODaiko" => "X.......X.......")
+        p = pattern_from_rows(rows; steps = 16)
+        song = Song(name = "Taiko", patterns = [p], chain = [1, 1], style = "taiko", kit = "Taiko")
+        chu = only(st for st in D.TAIKO_STAVES if st.name == "Chu-Daiko")
+        say(p, st, spb = 4; kw...) = join(last.(D.kuchi_shoga(p, st, spb; kw...)), ' ')
+        # long, 8ths, faster strokes, rim, ghost note; the hands follow from the rhythm
+        @test say(p, chu) == "DON do ko do go do ra tsu ra"
+        @test say(p, chu; rim = :taka) == "DON do ko do go do ka tsu ka"
+        @test say(pattern_from_rows(Dict("Chu" => "....x.....x.....")), chu) == "su don su don"       # rests counted aloud
+        q = pattern_from_rows(Dict("Shime" => "x...x...x.x.x...", "Kane" => "x..............."))
+        q.orn[D.track_index("Shime"), 5] = D.ORN_LEFT                                               # left hand by the ornament l
+        @test say(q, only(st for st in D.TAIKO_STAVES if st.name == "Shime")) == "ten ken te ke ten"
+        @test say(q, D.TAIKO_STAVES[2]; shime = :don) == "don kon do ko don"                        # groups that speak all drums alike
+        @test last.(D.sheet(Song(patterns = [q], chain = [1], style = "taiko"); shime = :don).texts[:syll]) == ["chan", "don", "kon", "do", "ko", "don"]
+        @test say(pattern_from_rows(Dict("Shime" => "x.xx.xx.xx.x")), D.TAIKO_STAVES[2], 3) == "te ke te ke te ke te ke"
+        # the left hand: a long kon a little softer and lower (less on the o-daiko, not on the shime), the short
+        # ko between two strokes of the right hand light on every drum; human timing too, unless switched off
+        ids = ("ODaiko", "Chu", "Shime")
+        k = pattern_from_rows(Dict(id => "x...x.x.x.x...x." for id in ids))                          # don do ko do kon ko
+        for id in ids; k.orn[D.track_index(id), 11] = k.orn[D.track_index(id), 15] = D.ORN_LEFT; end
+        hands = D.left_hands!(fill(0x09, D.NTRACKS, D.MAXSTEPS), k, 4)
+        @test all(id -> hands[D.track_index(id), 1:16] == [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0], ids) && count(>(0), hands) == 9
+        k.grid[D.track_index("Shime"), 7] = 0x03
+        @test D.left_hands!(hands, k, 4)[D.track_index("Shime"), 7] == 1                              # an accent is not light
+        k.grid[D.track_index("Shime"), 7] = 0x02
+        function strokes(kon, human, id)                                                             # rate and level of the first four, against the first
+            e = D.Engine(Song(patterns = [k], chain = [1], style = "taiko", human = human), D.kit_808()); e.kon = kon
+            D.start_seq!(e, [1], 0); while e.step < 12; D.fire_event!(e, D.next_event(e)[2]); end
+            v = [v for v in e.voices if v.track == D.track_index(id) && v.rate > 0 && v.gl > 0][1:5]
+            [x.rate for x in v], [round(20log10(x.gl / v[1].gl); digits = 2) for x in v]
+        end
+        low(c) = 2^(c * D.KON_PITCH / 12)
+        @test all(strokes(true, 0.0, "Chu") .≈ ([1, 1, low(1), 1, low(1)], [0, 0, D.KO_DB, 0, D.KON_DB]))
+        @test all(strokes(true, 0.0, "ODaiko") .≈ ([1, 1, low(0.8), 1, low(0.8)], [0, 0, D.KO_DB, 0, 0.8D.KON_DB]))
+        @test all(strokes(true, 0.0, "Shime") .≈ ([1, 1, 1, 1, 1], [0, 0, D.KO_DB, 0, 0]))
+        @test strokes(true, 1.0, "Chu")[1] ≈ [1, 1, low(1), 1, low(1)] && strokes(false, 0.0, "Chu") == (ones(5), zeros(5))
+        # one line per drum that plays, from high to low; metal under the name of its instrument
+        @test [st.name for st in D.score_staves(song)] == ["Chu-Daiko", "O-Daiko"]
+        @test [st.name for st in D.score_staves(Song(patterns = [q], chain = [1], style = "taiko"))] == ["Kane", "Shime"]
+        @test D.score_staves(Song(patterns = [p], chain = [1])) == [D.DRUM_STAFF]
+        sh = D.sheet(song; width = 1200, sp = 10, rim = :kara)
+        @test last.(sh.texts[:staffname]) == ["Chu-Daiko", "O-Daiko"] && length(sh.bars) == 2
+        @test length(sh.texts[:syll]) == 2 * (9 + 2) && length(sh.heads) == 2 * (7 + 2)            # crosses on the rim are lines
+        @test D.track_label(song, 1) == "O-Daiko" && D.track_label(Song(), 1) == "Kick"
+        # file and MusicXML keep the style; drum songs have no style in the file
+        d = D.song_to_dict(song)
+        @test d["style"] == "taiko" && haskey(d["pattern"][1]["rows"], "Chu") && !haskey(D.song_to_dict(Song()), "style")
+        s2 = D.song_from_dict(d)
+        @test D.is_taiko(s2) && s2.patterns[1].grid == p.grid
+        @test D.is_taiko(first(import_musicxml(D.musicxml_string(song))))
+        # a taiko song whose kit is missing plays with the taiko synth, a drum song keeps the kit
+        @test D.kit_index(song, ["808 (Synth)", D.TAIKO_KIT]) == 2 && D.kit_index(Song(kit = "x"), ["808 (Synth)", D.TAIKO_KIT]) === nothing
+        # calls: in the file, over the rest of the lowest drum instead of the counted su, moved with the pattern, heard
+        c = D.set_calls!(pattern_from_rows(Dict("Shime" => "x...x...x...x...", "Chu" => "....x.......x...")), ["1 Su", "9 Da Da"])
+        cs = Song(patterns = [c, q], chain = [1, 2], style = "taiko", repeats = 1, countin = 0)
+        @test D.song_to_dict(cs)["pattern"][1]["calls"] == ["1 Su", "9 Da Da"] && !haskey(D.pattern_to_dict(q), "calls")
+        @test D.song_from_dict(D.song_to_dict(cs)).patterns[1].calls == [(1, 0, "Su"), (9, 0, "Da Da")]
+        @test isempty(@test_logs (:warn,) (:warn,) D.set_calls!(Pattern(16), ["17 Su", "1 Foo: Su"]).calls)
+        csh = D.sheet(cs; width = 1200, sp = 10, rim = :kara)
+        @test last.(csh.texts[:call]) == ["\"Su\"", "\"Da Da\""] && !("su" in last.(csh.texts[:syll]))
+        @test allunique(first.(csh.texts[:call])) && isempty(D.calls_on(c, D.score_staves(cs), 2)) && length(D.calls_on(c, D.score_staves(cs), 3)) == 2
+        @test D.shift_pattern(c, 1).calls == [(2, 0, "Su"), (10, 0, "Da Da")] && D.double_pattern(c).calls[3] == (17, 0, "Su")
+        # right click in the score: a call that is there, else the nearest half beat; the words on offer
+        cb = csh.bars[1]
+        @test [D.call_step(cb, c, 4, cb.stepx[s] - 1) for s in (1, 3, 6, 9, 10)] == [1, 3, 5, 9, 9] && D.call_step(cb, Pattern(12), 3, cb.stepx[6]) == 6
+        @test D.call_words(cs) == ["Su", "Hey", "Tscha", "Klack", "Da Da"]
+        @test length(D.call_sound("Hey").l) < length(D.call_sound("Ho").l) && D.call_sound("Hey").l != D.call_sound("He").l
+        # a call on the line of a drum: Klack beside a word, a word takes the place of a word, again = away
+        sts = D.score_staves(cs); chu = D.track_index("Chu"); e = copy(c)
+        kc = findfirst(st -> st.name == "Chu-Daiko", sts); @test D.staff_track(sts[kc]) == chu
+        e.calls = D.edited_calls(e, sts, kc, 5, "Klack"); e.calls = D.edited_calls(e, sts, kc, 5, "Su"); e.calls = D.edited_calls(e, sts, kc, 5, "Hey")
+        @test e.calls == [(1, 0, "Su"), (5, chu, "Hey"), (5, chu, "Klack"), (9, 0, "Da Da")] && (8, "\"Hey\" \"Klack\"") in D.calls_on(e, sts, kc)
+        @test D.edited_calls(e, sts, kc, 5, "Klack") == filter(!=((5, chu, "Klack")), e.calls) && D.edited_calls(e, sts, kc, 5, "") == c.calls
+        es = Song(patterns = [e, q], chain = [1, 2], style = "taiko", repeats = 1, countin = 0)
+        @test "5 Chu: Klack" in D.song_to_dict(es)["pattern"][1]["calls"] && D.song_from_dict(D.song_to_dict(es)).patterns[1].calls == e.calls
+        esh = D.sheet(es; width = 1200, sp = 10, rim = :kara)                         # over a stroke: call above, syllable stays
+        @test length(esh.texts[:syll]) == length(csh.texts[:syll]) && length(esh.texts[:call]) == 3
+        quiet = deepcopy(cs); empty!(quiet.patterns[1].calls)
+        tk = D.kit_taiko()
+        @test maximum(abs, render_song(cs, tk) .- render_song(quiet, tk)) > 0.05
+        es.tracks[chu].mute = true; cs.tracks[chu].mute = true                        # silent with its drum
+        @test maximum(abs, render_song(es, tk) .- render_song(cs, tk)) < 1e-6
+        # recorded kit: every track has a source; silence cut, level set, tuned by the sample rate
+        @test sort(first.(D.TAIKO_RECIPE)) == sort(D.TRACK_IDS)
+        @test D.url_escape("Clash Cymbals, 2.wav") == "Clash%20Cymbals%2C%202.wav"
+        mktempdir() do dir
+            f = joinpath(dir, "a.wav")
+            WAV.wavwrite([zeros(1000); 0.5 .* sinpi.((0:999) ./ 20)], f; Fs = 44100, nbits = 16, compression = WAV.WAVE_FORMAT_PCM)
+            y, fs = D.taiko_recording(f, -20.0, 12, 0.0)
+            @test maximum(abs, y) ≈ 0.1 rtol = 0.01
+            @test fs == 88200 && 1000 <= size(y, 1) <= 1100
+            WAV.wavwrite(0.4 .* (sinpi.((0:22049) .* (120 / 44100)) .+ sinpi.((0:22049) .* (8000 / 44100))), f; Fs = 44100, nbits = 16, compression = WAV.WAVE_FORMAT_PCM)
+            y, _ = D.taiko_recording(f, NaN, 0, 0.0, 0.02)                                # dry: the highs die away, the tone stays
+            @test sum(abs2, diff(y[1:1000, 1])) > 100 * sum(abs2, diff(y[end-999:end, 1])) && maximum(abs, y[end-999:end]) > 0.35
+        end
+    end
+
+    @testset "Taiko-Silben" begin
+        D = DrumMachine
+        row(s, bar, id) = row_string(s.patterns[s.chain[bar]], D.track_index(id))
+        # a piece as people type it: headers, headings, drums below each other, repeats, calls, a second section
+        s, notes = import_syllables("""
+            Titel: Probe
+            Tempo: 138   # wie im Video
+            Shime: don doko don doko x2
+
+            Strophe 1:
+            Shime+Chu: ||: DON kara ka | - KON don :|| x3
+                       "Su" don doko >kon
+
+            Tempo: 90
+            Shime: ten teke | ten
+            Chu:   DON""")
+        @test (s.name, s.bpm, s.style, s.steps_per_beat, s.repeats) == ("Probe", 138, "taiko", 4, 1) && isempty(notes)
+        @test s.chain == [1, 1, 2, 3, 2, 3, 2, 3, 4, 5, 6]                     # equal bars share a pattern
+        @test row(s, 1, "Shime") == "x...x.x.x...x.x." && row(s, 1, "Chu") == "."^16
+        @test row(s, 3, "Chu") == row(s, 3, "Shime") == "X..............." && row(s, 3, "ChuKa") == "....x.x.x......."
+        @test row(s, 4, "Chu") == "....X...x......." && s.patterns[3].orn[D.track_index("Chu"), 5] == D.ORN_LEFT
+        @test row(s, 9, "Chu") == "....x...x.x.X..." && first.(s.patterns[4].calls) == [1]
+        @test row(s, 10, "Chu") == "X..............." && row(s, 11, "Shime") == "x..............." && D.pattern_bpm(s, s.patterns[5]) == 90
+        # lengths: until the next beat, half a beat, twice as fast in parentheses; hands and accents
+        one(t) = (s = first(import_syllables(t)); (row(s, 1, "Chu"), row(s, 1, "ChuKa")))
+        @test one("don ka dokon takatak") == ("x.......x.x.....", "....x.......x.x.")         # takatak runs into the next bar
+        @test one("ka ra ta ka tsu ku do . don") == ("........o.o.x...", "x.x.x.x.........")
+        @test one("do(doko) (doko)don su ko doKon") == ("x.xxxxx...x.x.X.", "."^16)
+        @test one("do don do don -") == one("dodon dodon") == ("x.x...x.x.......", "."^16)     # short, long, short, long
+        @test one("kodon doko dokon don") == ("x.x.x.x.x.x.x...", "."^16)                      # but not before two short ones
+        @test one("Yo taka doku DOKO") == ("........x.x.X.X.", "....x.x.........")
+        @test one("yo ka ta doko don") == one("jo-ga-da doko don") == ("x.x...x.x.x.x...", "."^16)  # a figure of its own, yo alone is a call
+        @test one(">yo KA ta <yokata") == ("X.X...x.o.o...o.", "."^16)
+        @test first(import_syllables("Takt: 3/4\ndon dongo don")).steps_per_beat == 3 && one("dongo don") == ("x.xx........", "."^12)
+        sh = D.sheet(first(import_syllables("don kon doko don | ta ka don tak kon")); rim = :taka)
+        @test last.(sh.texts[:syll]) == split("don kon do ko don ta ka don tak kon")                 # the score says what was typed
+        s, _ = import_syllables("don yo ka ta doko | YO KA TA <yo ka ta")
+        says(sync) = join(last.(D.sheet(s; sync).texts[:syll]), ' ')
+        @test says(:yokata) == "don yo ka ta do ko YO KA TA tsu ku su ku"                             # not for ghost notes
+        @test says(:dokon) == "don do kon su ko do ko DO KON su KO tsu ku su ku"
+        p = Pattern(16); p.grid[D.track_index("Chu"), [1, 3, 7, 11, 15]] .= 0x02                      # a chain off the beat is none
+        @test !occursin("yo", join(last.(D.kuchi_shoga(p, D.TAIKO_STAVES[4], 4; sync = :yokata))))
+        # the arms: a line of their own, marks above the chu-daiko, no sound; kept in the file, moved with the pattern
+        s, notes = import_syllables("Arme: (R L) - - R | . L R don -\nShime: don kon\nChu: don\n\nkon")
+        p = s.patterns[1]
+        @test p.arms == Dict(1 => "R", 3 => "L", 13 => "R") && s.patterns[2].arms == Dict(3 => "L", 5 => "R") && length(notes) == 1
+        @test row(s, 1, "Chu") == row(s, 3, "Chu") == "x..............."                       # the drum of a new section is not the arms
+        @test D.pattern_to_dict(p, D.TAIKO_IDS)["arms"] == ["1 R", "3 L", "13 R"] && D.song_from_dict(D.song_to_dict(s)).patterns[1].arms == p.arms
+        @test D.shift_pattern(p, 1).arms == Dict(2 => "R", 4 => "L", 14 => "R") && D.double_pattern(p).arms[17] == "R"
+        @test isempty(@test_logs (:warn,) (:warn,) D.set_arms!(Pattern(16), ["17 R", "1 X"]).arms)
+        sh = D.sheet(s; width = 1200, sp = 10)
+        plain = deepcopy(s); foreach(q -> empty!(q.arms), plain.patterns); sh0 = D.sheet(plain; width = 1200, sp = 10)
+        @test sort(last.(sh.texts[:arm])) == ["L", "L", "R", "R", "R"] && length(sh.arms) == 5 && isempty(sh0.arms)
+        @test sh.height[] > sh0.height[] && count(a -> any(t -> abs(t[1][1] - a[1]) < 0.1, sh.texts[:syll]), sh.arms) == 1     # R above the first stroke, the others over rests
+        # soft strokes and the sticks, which sound and stand in the score like a call
+        s, _ = import_syllables("don <doko <kon >don klack Klack -")
+        @test row(s, 1, "Chu") == "x...o.o.o...X..." && last.(s.patterns[2].calls) == ["Klack", "Klack"]
+        @test D.call_sound("Klack").l == D.sticks_sound().l != D.call_sound("Hey").l
+        # what is not understood is named and does not move the rest
+        s, notes = import_syllables("Hier beginnt das Stück\nSchime: don hallo don 7\nKane: chan chiki \"zu langer Ruf hier\" | don don don don don | kon")
+        @test row(s, 1, "Chu") == "x.......x......." && row(s, 1, "Kane") == "x..............." && row(s, 1, "KaneChi") == "....x.x........." && length(notes) == 4
+        @test_throws Exception import_syllables("Ein Satz ohne Trommel")
+        @test_throws Exception import_syllables("||: ||: don :|| x99 :|| x99")
+        # clipboard and files: a text of syllables, not any text; a .txt can still hold Drum-JSON
+        @test all(D.is_syllables, ("Don kara ka", "Don hallo kara ka", "Tempo: 120\nShime: doko doko"))
+        @test !any(D.is_syllables, ("don", "Do it again, do it now, do so", "x.x.x.x.", "{\"tracks\": 1}", "https://example.org/don/don/don", "don doko don kon der Text ist das nicht"))
+        mktempdir() do dir
+            f = joinpath(dir, "Übung 1.txt"); j = joinpath(dir, "b.txt")
+            write(f, vcat(codeunits("Kit: B"), 0xfc, codeunits("hne\r\nDon kara ka\r\n")))      # old Windows encoding
+            cp(joinpath(@__DIR__, "drum_json_example.json"), j)
+            res = D.import_song_files([f, j]; dir)
+            @test (res[1][2].name, res[1][2].kit, res[2][2].style) == ("Übung 1", "Bühne", "drums")
+            @test load_song(res[1][1]).patterns[1].grid == res[1][2].patterns[1].grid
+        end
     end
 
     @testset "MusicXML" begin

@@ -54,14 +54,146 @@ The note values come from the hits: a note lasts until the next hit or the end o
 fill the remainder. With the steps `x..x` of a beat in the 16th grid the page shows a dotted 8th
 and a 16th.
 
+## Taiko
+
+The first menu in the window sets the song to *Schlagzeug* (drum kit) or *Taiko*. In a taiko song
+the 12 tracks are the drums of an ensemble, and the notation is a score with one line per drum:
+
+| Line | Tracks in the grid | Notes |
+|---|---|---|
+| Kane, Chappa, Suzu (together: Narimono) | *Kane chan*, *Kane chi*, *Chappa*, *Suzu* | diamond: ringing kane, cross: damped kane, bold cross above the line: chappa, cross below: suzu |
+| Shime | *Shime*, *Shime Ka* | head on the line: skin, cross above: rim |
+| Ko-Daiko (small drum) | *Ko-Daiko*, *Ko-Daiko Ka* | the same |
+| Chu-Daiko (middle drum) | *Chu-Daiko*, *Chu-Daiko Ka* | the same |
+| O-Daiko (large drum) | *O-Daiko*, *O-Daiko Ka* | the same |
+
+![Taiko score](notation-taiko.png)
+
+Only drums that play somewhere in the song get a line. *Taiko Echo* in `songs/`
+is an example.
+
+Above the notes stand the syllables the strokes are spoken with (kuchi shoga):
+
+| Stroke | right hand | left hand |
+|---|---|---|
+| skin, a quarter or longer | don | kon |
+| skin, an 8th | do | ko |
+| skin, shorter | do | go |
+| skin, ghost note | tsu | ku |
+| rim | ka | ra |
+| shime, a quarter or longer | ten | ken |
+| shime, shorter | te | ke |
+
+The kane is *chan* (ringing, short: *cha*) and *chi*, *ki* (damped), the chappa *jan*, the suzu
+*shan*. Accents are in capitals. *su* marks a rest that is counted: a beat that starts with a rest
+before a stroke, and an empty first or third beat before a stroke on the next.
+
+Words the players call out, such as *Su*, *Hey* or *Tscha*, and the sticks struck together
+(*Klack*) are set with a right click in the score. The line you click is the drum whose player
+calls; a small menu opens for this place (the nearest half beat). A click on a word sets it, the
+same word again or *kein Ruf* (no call) removes it. *Klack* can stand together with a word, and
+each line can have its own call at the same time. The calls stand in quotation marks above the
+line, over a stroke above its syllable. They sound from where the drum stands and are silent when
+its skin track is muted. Other words can be set in the song file (`calls`, see
+[Song format](song-format.md)) and are then in the menu, too. In a song with calls the counted
+*su* is left out.
+
+The arm that swings can be marked, also on a rest: red discs with *R* or *L* above the chu-daiko
+(or the lowest drum if none plays). They are set in the song file (`arms`, see
+[Song format](song-format.md)) or typed as a line of their own, see below. They are shown in the
+window, in the video and in print and make no sound.
+
+Groups speak differently. With `taiko_rim = "taka"` in the settings file the rim is *ta* and *ka*,
+and *tak* for a long stroke. With `taiko_shime = "don"` the shime is spoken like the other drums
+(*don*, *do ko*). With `taiko_sync = "yokata"` the figure short, long, short (an 8th, a quarter, an
+8th, starting on the beat) is *yo ka ta* instead of *do kon ko*.
+
+The song does not say which hand plays; the program works it out from the rhythm. A stroke is
+played with the right hand unless it comes less than a quarter after the one before, then the
+hands alternate; a group of faster strokes within a beat starts with the right hand again
+(*do do go*). In swung rhythms the right hand stays on the beats. Where a
+piece wants the left hand, put the ornament `l` on the note (menu *Verzierung*).
+
+The left hand sounds a little different. The short *ko* between two strokes of the right hand is light
+(3 dB softer) on every drum, so that *don do ko* is heard as an even pulse of the right hand with a
+stroke in between, not as a stroke and a double stroke. A long or accented *kon* is only a little
+softer and lower than *don*, less on the o-daiko and not at all on the shime. The switch *Kon klingt etwas anders* at the
+bottom right of the notation window turns that off (`taiko_kon = false` in the settings file); it
+also applies to WAV and video exports.
+
+### Typing a piece as syllables
+
+A taiko piece can be typed in any text editor the way it is spoken. *Import …* in the main window
+reads the text file (`.txt`); Ctrl+V takes the text from the clipboard. Both make a new song.
+
+```
+Titel: Übung
+Tempo: 110
+
+Shime:     ten teke ten teke x2
+
+Teil 1:
+Shime:     ten teke ten teke x4
+O-Daiko:   DON - don - x4
+Chu:       ||: don ka don ka | don doko kara ka :||
+
+Teil 2:
+Shime+Chu: DOKO doko DOKO doko | "Hey" doko DON -
+```
+
+| Typed | Plays |
+|---|---|
+| `don` `kon` `ten` `ken`, `tak` | skin (`kon`, `ken` left hand) and rim, until the next beat |
+| `do` `ko` `te` `ke`, `ta` `ka` `ra` | the same for half a beat: `doko`, `teke`, `taka` and `kara` fill one beat |
+| `do don do don` | syncopated: half a beat, a beat, half a beat, a beat |
+| `ka` alone (`don ka don ka`) | rim, until the next beat |
+| `tsu` `ku` | ghost note |
+| `chan`, `chi` `ki`, `jan`, `shan` | kane ringing, kane damped, chappa, suzu |
+| `-` | rest until the next beat, also `su`, `yo`, `da`, `hup`; `sore` and `iya` are two beats |
+| `.` | rest of half a beat: `do . ko` |
+| `"Su"` | rest until the next beat with the word called out |
+| `(doko)` | twice as fast, `do(doko)` is an 8th and two 16ths |
+| `dongo`, `kakka` | swung pair (triplet, long and short) |
+| `DON`, `doKon`, `>don` | accent |
+| `yo ka ta` | the figure short, long, short on the skin, two beats together (also `jo ga da`); `yo` alone is a rest |
+| `<don`, `<doko` | soft (ghost note, in the score *tsu*, *ku*) |
+| `klack`, `kachi` | the sticks struck together, until the next beat |
+
+Words can be joined (`dokodon`, `dondoko`), capitals inside a line only matter for accents.
+
+- `|` is the bar line. It fills the bar with rests, and so does the end of a line: `don doko don |`
+  is a bar of four beats. A line without bar lines is cut into bars.
+- `||: … :||` is played twice, `||: … :|| x3` three times. `x3` at the end of a line without repeat
+  signs repeats the line.
+- `Shime:`, `Chu:`, `Ko:`, `O:`, `Kane:`, `Chappa:`, `Suzu:` name the drum, `Shime+Chu:` two that
+  play the same. Lines of different drums below each other sound together. A line without a name
+  belongs to the drum before it, at the start to the chu-daiko.
+- `Arme:` (or `Arms:`) is a line for the arms: `Arme: R - L -` tells which arm swings on which beat.
+  It makes no sound, see below.
+- An empty line or a heading (`Teil 2:`) starts the next section; there all drums begin together.
+- `Titel:` (or `Title:`), `Tempo:`, `Takt: 3/4` and `Kit:` stand at the top. `Tempo:` and `Takt:`
+  can change further down. Everything after `#` is a comment.
+
+The status line names words that were not understood; each counts as a rest until the next beat. A
+line without any syllable is skipped. To change a piece, edit the text and import it again; the
+song from before stays, the new one gets a number behind its name.
+
+*Taiko* also chooses a taiko kit: *Taiko* if it is installed, otherwise *Taiko (Synth)*. The
+recordings of *Taiko* are downloaded from the kit menu (14 MB, see [KITS.md](https://github.com/Welthulk/DrumMachine.jl/blob/main/KITS.md)).
+*Taiko 2* (8 MB) in the same menu has own recordings of a taiko group; choose it in the kit menu. The
+menu *Shime/Kane* sets the accents of shime and kane, as *Hi-Hat/Ride* does in a drum song.
+
 ## Using it
 
 | Action | Effect |
 |---|---|
 | *Play* | plays the song from the selected bar, or from the beginning. The main window switches to song mode |
 | *Tempo* | practice tempo, 50 to 150 % of the tempo of the song. The song keeps its tempo; the slider is back at 100 % when the window closes |
+| *Schlagzeug / Taiko* | drum notation or taiko score, saved with the song, see above |
 | *Hi-Hat/Ride* | accents of hi-hat and ride in all patterns: *Downbeat betont* (loud on the beats, normal between), *Upbeat betont* (loud on the off-beats) or *gleich laut* (all hits normal). Ghost notes stay. Ctrl+Z in the main window takes the change back |
 | click on a bar | selects the bar: the main window shows its pattern, and *Play* in song mode starts at this bar. While the song plays it jumps there |
+| double click on a bar, or Enter with a bar selected | opens the pattern of the bar in the step sequencer: the main window comes to the front, the clicked step is marked in the grid, a playing song stops. The status line names the other bars that play the same pattern, as an edit changes them too |
+| right click on a line of the score (taiko only) | menu of the calls (*Su*, *Hey*, *Tscha*, *Klack* ...) for this drum and place. Ctrl+Z in the main window takes the change back |
 | click on the selected bar, Esc | clears the selection, *Play* starts at the beginning |
 | space bar | play / stop, as the *Play* button |
 | mouse wheel, Page up / down, Home, End | scroll |
@@ -148,7 +280,9 @@ notes, flam, drag, buzz roll, double strokes, triplets, time signatures and temp
 the file. Not in the file: count-in, repeats of the chain, conditions and the sound settings. A
 triplet grid is written as quarter beats with triplets.
 
-A file written by the program reads back as the same bars, with the same grid and swing.
+A file written by the program reads back as the same bars, with the same grid and swing. A taiko
+song is written as one part with the names of the drums, without the syllables, and reads back as
+a taiko song.
 
 From a script:
 

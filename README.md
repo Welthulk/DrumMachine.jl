@@ -88,7 +88,7 @@ checkout the icon uses the sysimage and asks in a window whether to build it whe
 
 58 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
 bass, jungle, march, odd meters, one for *Einmessen*) are available under *Preset laden*. Worked-out example songs with
-form, fills and track effects are in `songs/` (*Eigenen Song laden*).
+form, fills and track effects are in `songs/` (*Eigenen Song laden*), one of them for taiko.
 
 ### Editing patterns
 
@@ -153,6 +153,13 @@ running cursor and the sound as an .mp4 ([docs/notation.md](docs/notation.md)).
 
 ![Notation](docs/notation.png)
 
+The menu *Schlagzeug / Taiko* in that window makes a song a taiko piece: the tracks are o-daiko, chu-daiko, ko-daiko,
+shime, kane, chappa and suzu, and the notation becomes a score with one line per drum and the spoken syllables
+(don, do ko, ka) above the notes. *Taiko Echo* in `songs/` is an example. A piece can also be typed as syllables
+(`Don doko Don ka`) in a text file and read with *Import …* or Ctrl+V.
+
+![Taiko score](docs/notation-taiko.png)
+
 ![Metronome](docs/metronome.png)
 
 ![WAV editor](docs/wav-editor.png)
@@ -188,6 +195,26 @@ time stamps. At 1 MB it becomes `drummachine.log.1` (an older one is deleted). T
 shows the path; *Log kopieren* there copies the last 400 lines to the clipboard, *Log öffnen* opens
 the file in the editor. Please attach
 the log to bug reports.
+
+## Citing
+
+If you use DrumMachine.jl for a recording, a video, a lesson or a paper, a mention is welcome, for example:
+
+> Drums made with DrumMachine.jl, https://github.com/Welthulk/DrumMachine.jl
+
+For papers, with the version you used (shown in the *Info* window):
+
+```bibtex
+@software{drummachine_jl,
+  author = {Schmitz, Udo},
+  title  = {DrumMachine.jl: step sequencer, drum notation and sample kits in Julia},
+  year   = {2026},
+  url    = {https://github.com/Welthulk/DrumMachine.jl}
+}
+```
+
+This is a request, not a condition of the license. The sample kits have licenses of their own, and most of them
+ask for the name of their author: [KITS.md](KITS.md).
 
 ## License
 

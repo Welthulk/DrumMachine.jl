@@ -105,7 +105,7 @@ mutable struct Engine
     metro::Metronome
     pending::Vector{Tuple{Float64,Int,Int,Float32}}   # ornament strokes: (sample time, track, level, gain)
     humsched::Bool                   # hits of the next step are already in `humpend` (human timing)
-    humpend::Vector{Tuple{Float64,Int,Int,Float32}}   # hits shifted by `song.human`, like `pending`
+    humpend::Vector{Tuple{Float64,Int,Int,Float32,UInt8}}   # hits shifted by `song.human`, like `pending`; last: left hand
     hum::HumanState                  # slowly wandering part of the human timing and level
     player::Player                   # setup player (prepared songs), mixed in last
     seqout::SeqOut                   # MIDI output of the main window: hits go to a drum module
@@ -116,6 +116,9 @@ mutable struct Engine
     pass::Int                        # pass of the playing pattern (for conditions `n:m`)
     condseed::UInt                   # seed of the probability conditions, new at each start
     speed::Float64                   # live tempo factor for practising (1 = as written); exports use new engines
+    calls::Dict{String,Sample}       # sounds of the words called out in the song (see `call_samples`)
+    kon::Bool                        # taiko: the left hand sounds a little different (setting `taiko_kon`)
+    left::Matrix{UInt8}              # taiko: strokes of the playing bar with the left hand (track × step, see `left_hands!`)
 end
 
 function Engine(song::Song, kit::Kit)
@@ -128,8 +131,9 @@ function Engine(song::Song, kit::Kit)
                  Threads.Atomic{Int}(-1), Threads.Atomic{Int}(1), Threads.Atomic{Int}(0),
                  Channel{Tuple{Int,Int}}(64), ReentrantLock(), false, nothing, Preview(), Metronome(),
                  sizehint!(Tuple{Float64,Int,Int,Float32}[], 64), false,
-                 sizehint!(Tuple{Float64,Int,Int,Float32}[], NTRACKS), HumanState(), Player(), SeqOut(), HitClock(), nothing,
-                 Threads.Atomic{Int}(0), zeros(Int, 32), 0, UInt(0), 1.0)
+                 sizehint!(Tuple{Float64,Int,Int,Float32,UInt8}[], NTRACKS), HumanState(), Player(), SeqOut(), HitClock(), nothing,
+                 Threads.Atomic{Int}(0), zeros(Int, 32), 0, UInt(0), 1.0, call_samples(song),
+                 kon_setting(), zeros(UInt8, NTRACKS, MAXSTEPS))
     apply_fx!(eng)
     return eng
 end
@@ -191,8 +195,12 @@ function set_kit_gain!(name::AbstractString, g::Real)
     save_setting!("kit_gain", d)
 end
 
-"Plays track `t` at velocity level `level` (1–3), scaled by `gain`. `seq=true` honors mute/solo."
-function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float32 = 1f0)
+"""
+Plays track `t` at velocity level `level` (1–3), scaled by `gain`. `seq=true` honors mute/solo.
+`left`: taiko stroke with the left hand, a little softer and lower (0 = right hand, see `kon_sound`); only the
+sound of the kit, not the notes of the MIDI file or output.
+"""
+function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float32 = 1f0, left::UInt8 = 0x00)
     tp = eng.song.tracks[t]
     if seq
         tp.mute && return
@@ -208,7 +216,9 @@ function trigger!(eng::Engine, t::Int, level::Int; seq::Bool = true, gain::Float
     smp, g = pick_sample(eng.rng, kit.pools[t][level], eng.last[t], gain == 1f0 ? 0f0 : 20log10(max(gain, 1f-3)))
     eng.last[t] = smp
     gain *= g * kit.gain[t] * tp.vol * eng.kitgain
-    rate = 2.0^(tp.pitch / 12)
+    db, pitch = left > 0 ? kon_sound(t, left) : (0.0, 0.0)
+    left > 0 && (gain *= Float32(10^(db / 20)))
+    rate = 2.0^((tp.pitch + pitch) / 12)
     start_voice!(eng, smp, gain, kit.pan[t] + tp.pan, rate, t, kit.choke[t]; swap = tp.swap)
     return
 end
@@ -254,6 +264,25 @@ const PICK_DB = 1.5                    # dB: width of the preference for recordi
 function click!(eng::Engine, accent::Bool)
     eng.hits === nothing || (push!(eng.hits, (eng.samplepos, 0, accent ? 3 : 2, 1f0)); return)
     start_voice!(eng, accent ? eng.click_hi : eng.click_lo, accent ? 0.7f0 : 0.5f0, 0f0, 1.0, 0, 0)
+end
+
+"""
+A word called out by the players. No stroke, so it is not in the MIDI file and not sent to a drum
+module. With the track of a drum it comes from where the drum stands and is silent with it (mute,
+solo). `n` players who call the same at the same time are louder than one, but not `n` times.
+"""
+function call!(eng::Engine, word::String, track::Int = 0, n::Int = 1)
+    eng.hits === nothing || return
+    smp = get(eng.calls, word, nothing)
+    smp === nothing && return
+    pan = 0f0
+    if track > 0
+        tp = eng.song.tracks[track]
+        (tp.mute || !tp.solo && any(x -> x.solo, eng.song.tracks)) && return
+        pan = Float32(eng.kit.pan[track] + tp.pan)
+    end
+    start_voice!(eng, smp, CALL_GAIN / sqrt(Float32(n)), pan, 1.0, 0, 0)
+    return
 end
 
 @inline function mix_voices!(eng::Engine, main::Matrix{Float32}, i0::Int, n::Int)
@@ -347,8 +376,12 @@ function begin_bar!(eng::Engine)
     k > 0 || return
     length(eng.passes) < k && append!(eng.passes, zeros(Int, k - length(eng.passes)))
     eng.pass = (eng.passes[k] += 1)
+    is_taiko(eng.song) && left_hands!(eng.left, eng.song.patterns[k], eng.song.steps_per_beat)
     return
 end
+
+"Left hand (see `left_hands!`) of the hit on track `t`, step `s` (1-based) of the playing bar, 0 = sounds as usual."
+left_stroke(eng::Engine, t::Int, s::Int) = eng.kon && is_taiko(eng.song) ? eng.left[t, s] : 0x00
 
 """
 Whether the hit on track `t`, step `s` (1-based) of the playing pattern `p` plays in this pass:
@@ -391,9 +424,14 @@ function do_step!(eng::Engine)
             for t in 1:NTRACKS
                 lv = p.grid[t, s+1]
                 lv > 0 && hit_plays(eng, p, t, s + 1) || continue
-                eng.humsched || trigger!(eng, t, Int(lv))     # else scheduled by `schedule_human!`
+                eng.humsched || trigger!(eng, t, Int(lv); left = left_stroke(eng, t, s + 1))     # else scheduled by `schedule_human!`
                 o = p.orn[t, s+1]
                 o in (ORN_DOUBLE, ORN_BUZZ) && add_roll!(eng, t, Int(lv), o, step_samples(song, s, p) / eng.speed)
+            end
+            if !isempty(p.calls) && is_taiko(song)
+                for (at, t, w) in p.calls
+                    at == s + 1 && call!(eng, w, t, count(c -> c[1] == at && c[3] == w, p.calls))
+                end
             end
         end
         if song.click && s % song.steps_per_beat == 0
@@ -559,7 +597,7 @@ function schedule_human!(eng::Engine; early::Bool = true)
         end
         at = T + dt + feel_samples(eng, t)
         early || (at = max(at, T))
-        push!(eng.humpend, (max(at, Float64(eng.samplepos)), t, Int(lv), Float32(10^(db / 20))))
+        push!(eng.humpend, (max(at, Float64(eng.samplepos)), t, Int(lv), Float32(10^(db / 20)), left_stroke(eng, t, s)))
     end
     eng.humsched = true
     return
@@ -574,6 +612,7 @@ function start_seq!(eng::Engine, seq::Vector{Int}, loop_from::Int)
         seq_write!(o, Int32(0xfc), o.t0 + (eng.samplepos - o.pos0) * (1000 / SR))
         o.started = false; o.clk_left = 0
     end
+    call_samples(eng.song, eng.calls)                # only what is new since the song was loaded
     eng.seq = seq
     eng.loop_from = loop_from
     eng.seqpos = 1
@@ -638,9 +677,12 @@ end
 
 "Plays event `k` from [`next_event`](@ref): an ornament stroke, a human-shifted hit or the next step."
 function fire_event!(eng::Engine, k::Int)
-    if k != 0
-        ev = k > 0 ? popat!(eng.pending, k) : popat!(eng.humpend, -k)
+    if k > 0
+        ev = popat!(eng.pending, k)
         trigger!(eng, ev[2], ev[3]; gain = ev[4])
+    elseif k < 0
+        hit = popat!(eng.humpend, -k)
+        trigger!(eng, hit[2], hit[3]; gain = hit[4], left = hit[5])
     else
         do_step!(eng)
     end

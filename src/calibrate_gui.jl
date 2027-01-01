@@ -15,13 +15,13 @@ _signed_ms(x) = (ms = round(Int, x); ms > 0 ? "+$ms" : string(ms))
 cal_color(l) = C_LEVEL_H[clamp(l, 1, 3)]
 
 """
-    cal_live_figure(take, tracks, cfg; title) -> (fig, tick!)
+    cal_live_figure(take, tracks, cfg; title, label) -> (fig, tick!)
 
 Live view of a calibration take: phase in large letters (readable from the drum kit), the last hits
 per track (velocity, colored by the programmed level, grey during the warm-up) with the current
-thresholds, hits measured so far and the typical timing. `tick!()` reads `take` again.
+thresholds, hits measured so far and the typical timing. `label(t)` names track `t`. `tick!()` reads `take` again.
 """
-function cal_live_figure(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; title::AbstractString = "")
+function cal_live_figure(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; title::AbstractString = "", label = t -> L(TRACKS[t][2]))
     fig = hold_layout!(Figure(size = (1000, 640), backgroundcolor = C_BG, fontsize = 16, figure_padding = 20))
     hdr = fig[1, 1] = GridLayout(tellwidth = false, halign = :left)
     Label(hdr[1, 1], L("EINMESSEN"), font = :bold, fontsize = 24, color = C_TEXT)
@@ -88,7 +88,7 @@ function cal_live_figure(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; ti
             last_ = ts[max(1, end - CAL_LIVE_N + 1):end]
             p = [Point2f(i, h.vel) for (i, h) in enumerate(last_)]
             pts[k][] == p || (pts[k][] = p; cols[k][] = [h.measured ? RGBAf(cal_color(h.level)) : RGBAf(C_DIM) for h in last_])
-            set_if_changed!(heads[k], "$(L(TRACKS[t][2])) · $(count(h -> h.measured, ts))")
+            set_if_changed!(heads[k], "$(label(t)) · $(count(h -> h.measured, ts))")
         end
         ms = [h.ms for h in hs if h.measured]
         set_if_changed!(foot_txt, isempty(ms) ? L("Stop im Hauptfenster bricht ab.") :
@@ -108,7 +108,7 @@ would get another level with the new thresholds), the new thresholds (solid) and
 (dashed), the share of hits recognized before and after; the timing as a histogram. The buttons
 call `apply!()` or `discard!()`.
 """
-function cal_result_figure(res::CalResult; apply! = () -> nothing, discard! = () -> nothing)
+function cal_result_figure(res::CalResult; apply! = () -> nothing, discard! = () -> nothing, label = t -> L(TRACKS[t][2]))
     tracks = sort!(unique([h.track for h in res.hits]))
     nt = max(length(tracks), 1)
     fig = hold_layout!(Figure(size = (1150, 260 + 150nt + 170), backgroundcolor = C_BG, fontsize = 15, figure_padding = 20))
@@ -145,7 +145,7 @@ function cal_result_figure(res::CalResult; apply! = () -> nothing, discard! = ()
             L("Ghost unter {1}, Akzent ab {2}\nbisher {3} / {4}\nrichtig erkannt: {5} % (bisher {6} %)",
               g, a, old[1], old[2], round(Int, 100r1), round(Int, 100r0)) :
             L("zu wenig Schläge ({1}), bleibt {2} / {3}", length(hs), old[1], old[2])
-        Label(box[k, 1], L(TRACKS[t][2]), font = :bold, fontsize = 18, color = C_TEXT, halign = :left, width = 90)
+        Label(box[k, 1], label(t), font = :bold, fontsize = 18, color = C_TEXT, halign = :left, width = 90)
         Label(box[k, 3], info, fontsize = 15, color = haskey(res.levels, t) ? C_TEXT : C_TEXT2, halign = :left,
               justification = :left, width = 300)
     end
@@ -196,8 +196,8 @@ end
 
 Opens the live window of a take; it updates itself until it is closed.
 """
-function show_cal_live(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; title::AbstractString = "")
-    fig, tick! = with_theme(() -> cal_live_figure(take, tracks, cfg; title), DM_THEME)
+function show_cal_live(take::CalTake, tracks::Vector{Int}, cfg::MidiConfig; title::AbstractString = "", label = t -> L(TRACKS[t][2]))
+    fig, tick! = with_theme(() -> cal_live_figure(take, tracks, cfg; title, label), DM_THEME)
     screen = display(GLMakie.Screen(; title = L("DrumMachine – Einmessen")), fig)
     set_icon!(screen)
     @async while isopen(screen)
@@ -213,11 +213,11 @@ end
 Opens the result window. A button calls `apply!` or `discard!` and closes the window; closing it
 otherwise counts as discard.
 """
-function show_cal_result(res::CalResult; apply! = () -> nothing, discard! = () -> nothing)
+function show_cal_result(res::CalResult; apply! = () -> nothing, discard! = () -> nothing, label = t -> L(TRACKS[t][2]))
     decided = Ref(false)
     screen = Ref{Any}(nothing)
     done(f) = () -> (decided[] || (decided[] = true; f()); screen[] === nothing || close(screen[]))
-    fig, _ = with_theme(() -> cal_result_figure(res; apply! = done(apply!), discard! = done(discard!)), DM_THEME)
+    fig, _ = with_theme(() -> cal_result_figure(res; apply! = done(apply!), discard! = done(discard!), label), DM_THEME)
     screen[] = display(GLMakie.Screen(; title = L("DrumMachine – Einmessen: Ergebnis")), fig)
     set_icon!(screen[])
     @async begin

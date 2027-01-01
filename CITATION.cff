@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use DrumMachine.jl for a recording, a video, a lesson or a paper, a mention is welcome."
+type: software
+title: "DrumMachine.jl: step sequencer, drum notation and sample kits in Julia"
+authors:
+  - family-names: Schmitz
+    given-names: Udo
+repository-code: "https://github.com/Welthulk/DrumMachine.jl"
+license: AGPL-3.0
+keywords:
+  - drum machine
+  - step sequencer
+  - drum notation
+  - taiko
+  - MIDI
+  - Julia

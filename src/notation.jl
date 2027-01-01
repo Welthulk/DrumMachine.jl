@@ -13,6 +13,34 @@ const NOTE_HEADS = ((1, :dot), (5, :dot), (5, :x), (9, :x), (9, :ox), (-1, :x), 
 # accents are left out of the score when they only mark the beats (see `beat_accents`).
 const TIMEKEEPERS = ((4, 5), (10,))
 
+"""
+One staff of a score: its name, per track the position and shape of the note head (`:none` = the
+track is not on this staff), the number of lines (5, or 1 with the line at position 4), and per
+track how its stroke is spoken (`:none` everywhere = no syllables above this staff, see
+`kuchi_shoga`).
+"""
+struct StaffDef
+    name::String
+    heads::NTuple{NTRACKS,Tuple{Int,Symbol}}
+    lines::Int
+    says::NTuple{NTRACKS,Symbol}
+end
+const DRUM_STAFF = StaffDef("", NOTE_HEADS, 5, ntuple(_ -> :none, NTRACKS))
+has_syllables(st::StaffDef) = any(!=(:none), st.says)
+
+"Where a staff is in its row, in pixels: top and bottom line, position 0, beam line, middle, ends of the bar lines."
+struct StaffGeo
+    ytop::Float32
+    ybot::Float32
+    y0::Float32
+    ybeam::Float32
+    ymid::Float32
+    bartop::Float32
+    barbot::Float32
+end
+five_lines(ytop, sp) = StaffGeo(ytop, ytop - 4sp, ytop - 4sp, ytop - 6.6f0sp, ytop - 2sp, ytop, ytop - 4sp)
+one_line(y, sp) = StaffGeo(y, y, y - 2sp, y - 3.0f0sp, y, y + 1.5f0sp, y - 1.5f0sp)
+
 "A note value: length in half steps, number of beams (0 = quarter, 1 = 8th, 2 = 16th …), dotted, inside a tuplet."
 struct NoteValue
     len::Int
@@ -172,14 +200,19 @@ struct BarBox
     x1::Float32
     ytop::Float32                # top and bottom of the row band
     ybot::Float32
+    ctop::Float32                # top and bottom of the cursor: the staves of the row
+    cbot::Float32
     stepx::Vector{Float32}       # x where each step starts, and the end of the last one
+    staffy::Vector{Float32}      # middle of each staff
 end
 
 """
 The drawing elements of a score, see [`sheet`](@ref). Line kinds are lists of point pairs
 (`staff`, `barlines`, `stems`, `beams`, `flags`, `xheads`, `xbold`, `strokes`), `heads`, `graces`,
-`dots`, `rings` and `diamonds` are centres, `texts` holds `(position, string)` per kind
-(`:barno`, `:pat`, `:timesig`, `:tuplet`, `:cond`, `:paren`, `:buzz`, `:title`, `:info`).
+`dots`, `rings`, `diamonds` and `arms` are centres, `texts` holds `(position, string)` per kind
+(`:barno`, `:pat`, `:timesig`, `:tuplet`, `:cond`, `:paren`, `:buzz`, `:title`, `:info`, and in a
+score with several staves `:staffname`, `:syll`, the spoken syllables, `:call`, the words called out,
+and `:arm`, the letters on the discs of the arms).
 """
 struct Sheet
     sp::Float32
@@ -198,28 +231,30 @@ struct Sheet
     dots::Vector{Point2f}        # dots of dotted notes and of rests
     rings::Vector{Point2f}       # circle of the open hi-hat
     diamonds::Vector{Point2f}    # ride bell
+    arms::Vector{Point2f}        # discs of the arms that swing in a taiko score, the letter is in `texts`
     texts::Dict{Symbol,Vector{Tuple{Point2f,String}}}
     bars::Vector{BarBox}
     rows::Vector{NTuple{2,Float32}}   # top and bottom of each row band
 end
-Sheet(sp, width) = Sheet(sp, width, Ref(0.0f0), (Point2f[] for _ in 1:13)..., Dict{Symbol,Vector{Tuple{Point2f,String}}}(),
+Sheet(sp, width) = Sheet(sp, width, Ref(0.0f0), (Point2f[] for _ in 1:14)..., Dict{Symbol,Vector{Tuple{Point2f,String}}}(),
                          BarBox[], NTuple{2,Float32}[])
 
 """
-    chord(p, s; second = false) -> (tracks, aside)
+    chord(p, s; second = false, heads = NOTE_HEADS) -> (tracks, aside)
 
 The hits of step `s` of pattern `p` as one chord: the tracks from the lowest head up, and for each
 whether its head stands on the other side of the stem. Heads a second apart or on the same line
 do not fit above each other, so the upper one moves aside. `second` gives the second stroke of a
-double stroke (only the tracks that have one).
+double stroke (only the tracks that have one). `heads` are the heads of the staff (see `StaffDef`),
+tracks that are not on it are left out.
 """
-function chord(p::Pattern, s::Int; second::Bool = false)
-    tracks = sort!([t for t in 1:NTRACKS if p.grid[t, s] > 0 && !(second && p.orn[t, s] != ORN_DOUBLE)];
-                   by = t -> NOTE_HEADS[t][1])
+function chord(p::Pattern, s::Int; second::Bool = false, heads = NOTE_HEADS)
+    tracks = sort!([t for t in 1:NTRACKS if heads[t][2] !== :none && p.grid[t, s] > 0 && !(second && p.orn[t, s] != ORN_DOUBLE)];
+                   by = t -> heads[t][1])
     aside = falses(length(tracks))
     last = -100
     for (i, t) in enumerate(tracks)
-        pos = NOTE_HEADS[t][1]
+        pos = heads[t][1]
         aside[i] = pos - last <= 1
         aside[i] || (last = pos)
     end
@@ -231,8 +266,11 @@ label!(sh::Sheet, kind::Symbol, x, y, str) = (push!(get!(sh.texts, kind, Tuple{P
 
 # Width of the steps of a pattern in staff spaces, and the room left of each note for grace
 # notes. A step with a double stroke holds two notes, flam and drag need room before the note.
-function step_widths(p::Pattern, spb::Int)
+# The staves of a score share the widths, so their steps stand below each other; syllables need
+# more room than notes.
+function step_widths(p::Pattern, spb::Int, staves = (DRUM_STAFF,))
     base = spb <= 2 ? 2.6f0 : spb == 3 ? 2.0f0 : spb == 4 ? 1.55f0 : spb <= 6 ? 1.4f0 : 1.35f0
+    any(has_syllables, staves) && (base *= 1.3f0)
     w = fill(base, p.steps); pad = zeros(Float32, p.steps)
     for s in 1:p.steps
         hit = false; dbl = false; ghost = false; grace = 0.0f0
@@ -247,7 +285,7 @@ function step_widths(p::Pattern, spb::Int)
         hit || continue
         dbl && (w[s] = max(1.8f0 * base, 2.9f0))
         ghost && (w[s] += 0.45f0)
-        any(chord(p, s)[2]) && (grace += 1.1f0)            # a head on the other side of the stem
+        any(st -> any(chord(p, s; heads = st.heads)[2]), staves) && (grace += 1.1f0)   # a head on the other side of the stem
         pad[s] = grace
         w[s] += grace
     end
@@ -286,29 +324,55 @@ One voice with the stems down. Accents get the accent sign above the notes (left
 ride when they only mark the beats), ghost notes stand in parentheses, a double stroke is written
 out as two notes of half the length, flam and drag as small notes before the note, the buzz roll
 as a z on the stem. Conditions (`50%`, `1:4`) stand below the beam.
+
+A taiko song (`song.style == "taiko"`) is set as a score: one line per instrument that plays,
+the strokes on the skin on the line, the strokes on the rim as crosses above it, and above each
+staff the syllables the strokes are spoken with (see `kuchi_shoga`; `rim` chooses the syllables
+of the rim, `:kara` or `:taka`, `shime` those of the shime, `:ten` or `:don`, `sync` those of the
+figure short, long, short, `:dokon` or `:yokata`). Where the song has
+marks for the arms (`Pattern.arms`), they stand as discs with R or L above the syllables of the
+chu-daiko, or of the lowest drum if none plays.
 """
-function sheet(song::Song; width::Real = 1200, sp::Real = 10)
+function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_syllables(),
+               shime::Symbol = shime_syllables(), sync::Symbol = sync_syllables())
     sp = Float32(sp); W = Float32(width)
     sh = Sheet(sp, W)
     spb = song.steps_per_beat; q = 2spb
     npat = length(song.patterns)
     chain = [p for p in song.chain if 1 <= p <= npat]
-    margin = 1.6f0sp; clefw = 2.6f0sp; tsw = 2.3f0sp; padl = 0.9f0sp; padr = 0.35f0sp
-    rowh = 13.7f0sp; titleh = 4.4f0sp
+    staves = score_staves(song)
+    score = is_taiko(song)                                 # a score: one-line staves with their names
+    counted = !has_calls(song)                             # rests counted aloud; not if the piece says what is called
+    margin = 1.6f0sp; tsw = 2.3f0sp; padl = 0.9f0sp; padr = 0.35f0sp
+    clefw = score ? (0.62f0 * maximum(length(st.name) for st in staves) + 1.6f0) * sp : 2.6f0sp
+    head = score ? 6.2f0sp : 4.7f0sp                       # from the top of a row to its first staff line
+    # a call over a stroke of the top staff stands a line higher: room below the bar numbers
+    score && any(p -> any(c -> c[1] <= p.steps && call_staff(p, staves, c) == 1 && plays_at(staves[1], p, c[1]), p.calls), song.patterns[unique(chain)]) &&
+        (head += 1.5f0sp)
+    pitch = 9.4f0sp                                        # from staff to staff in a score
+    armk = !score || all(p -> isempty(song.patterns[p].arms), chain) ? 0 :       # staff with the arms above it, 0 = none
+           something(findfirst(st -> st.name == "Chu-Daiko", staves), length(staves))
+    armh = armk > 0 ? 2.1f0sp : 0.0f0                      # their room above that staff
+    rowh = score ? head + (length(staves) - 1) * pitch + armh + 5.4f0sp : 13.7f0sp
+    titleh = 4.4f0sp
     hw = 1.25f0sp                                          # width of a note head
 
     label!(sh, :title, margin, -1.9f0sp, song.name)
     grid = spb == 4 ? L("16tel") : spb == 2 ? L("8tel") : spb == 3 ? L("8tel-Triolen") : spb == 6 ? L("16tel-Triolen") : L("32tel")
     info = string(round(Int, song.bpm), " BPM  ·  ", grid, "  ·  ", length(chain) == 1 ? L("1 Takt") : L("{1} Takte", length(chain)))
     abs(song.swing - default_swing(spb)) > 0.005 && (info *= string("  ·  Swing ", round(Int, 100 * song.swing), " %"))
-    # the accents of a steady pulse are not drawn (see `beat_accents`), so the header names the scheme
-    mode = cymbal_accent_mode(song)
-    mode === :down && (info *= "  ·  " * L("Hi-Hat/Ride: Downbeat betont"))
-    mode === :up && (info *= "  ·  " * L("Hi-Hat/Ride: Upbeat betont"))
+    if score
+        info *= "  ·  Taiko"
+    else
+        # the accents of a steady pulse are not drawn (see `beat_accents`), so the header names the scheme
+        mode = cymbal_accent_mode(song)
+        mode === :down && (info *= "  ·  " * L("Hi-Hat/Ride: Downbeat betont"))
+        mode === :up && (info *= "  ·  " * L("Hi-Hat/Ride: Upbeat betont"))
+    end
     label!(sh, :info, margin, -3.5f0sp, info)
 
     # pass 1: widths of the bars, rows filled from the left
-    plans = Dict(p => step_widths(song.patterns[p], spb) for p in unique(chain))
+    plans = Dict(p => step_widths(song.patterns[p], spb, staves) for p in unique(chain))
     sigs = [time_signature(song.patterns[p].steps, spb) for p in chain]
     showsig = [i == 1 || sigs[i] != sigs[i-1] for i in eachindex(chain)]
     fixed = [padl + padr + (showsig[i] ? tsw : 0.0f0) for i in eachindex(chain)]
@@ -333,26 +397,34 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10)
         # the last row is not stretched to the full width, it keeps the density of the row before
         scale = r == length(rows) && f > 1 ? min(f, r == 1 ? 1.0f0 : scale) : clamp(f, 0.5f0, 1.6f0)
         rowtop = -(titleh + (r - 1) * rowh)
-        ytop = rowtop - 4.7f0sp                            # top staff line
-        ybot = ytop - 4sp                                  # bottom staff line
-        ybeam = ybot - 2.6f0sp
-        ymid = ybot + 2sp
-        ypos(pos) = ybot + pos * sp / 2
+        geos = [score ? one_line(rowtop - head - (k - 1) * pitch - (k >= armk ? armh : 0.0f0), sp) : five_lines(rowtop - head, sp) for k in eachindex(staves)]
+        ctop = score ? geos[1].ytop + 2.0f0sp : rowtop - 3.4f0sp          # the cursor covers the staves
+        cbot = score ? geos[end].ybot - 3.4f0sp : rowtop - 12.1f0sp
         push!(sh.rows, (rowtop, rowtop - rowh))
-        seg!(sh.beams, margin + 0.75f0sp, ypos(2), margin + 0.75f0sp, ypos(6))     # percussion clef
-        seg!(sh.beams, margin + 1.45f0sp, ypos(2), margin + 1.45f0sp, ypos(6))
+        left = score ? margin + clefw - 0.5f0sp : margin                   # where the staff lines start
+        if score
+            for (st, g) in zip(staves, geos)
+                label!(sh, :staffname, margin, g.ytop - 0.38f0sp, st.name)
+            end
+            armk > 0 && label!(sh, :staffname, margin, geos[armk].ytop + 5.65f0sp, L("Arme"))
+        else
+            seg!(sh.beams, margin + 0.75f0sp, geos[1].y0 + sp, margin + 0.75f0sp, geos[1].y0 + 3sp)     # percussion clef
+            seg!(sh.beams, margin + 1.45f0sp, geos[1].y0 + sp, margin + 1.45f0sp, geos[1].y0 + 3sp)
+        end
         x = margin + clefw
         for i in range
             pnum = chain[i]; p = song.patterns[pnum]
             widths, pads = plans[pnum]
             x0 = x
-            label!(sh, :barno, x0 + 0.15f0sp, ytop + 3.8f0sp, string(i))
+            label!(sh, :barno, x0 + 0.15f0sp, rowtop - 0.9f0sp, string(i))
             pl = string("P", pnum)
             p.bpm > 0 && (pl *= string("  ·  ", round(Int, p.bpm), " BPM"))
-            label!(sh, :pat, x0 + (0.75f0 * ndigits(i) + 0.9f0) * sp, ytop + 3.8f0sp, pl)
+            label!(sh, :pat, x0 + (0.75f0 * ndigits(i) + 0.9f0) * sp, rowtop - 0.9f0sp, pl)
             if showsig[i]
-                label!(sh, :timesig, x + 1.15f0sp, ypos(6), string(sigs[i][1]))
-                label!(sh, :timesig, x + 1.15f0sp, ypos(2), string(sigs[i][2]))
+                for g in geos
+                    label!(sh, :timesig, x + 1.15f0sp, g.y0 + 3sp, string(sigs[i][1]))
+                    label!(sh, :timesig, x + 1.15f0sp, g.y0 + sp, string(sigs[i][2]))
+                end
                 x += tsw
             end
             x += padl
@@ -363,17 +435,25 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10)
             end
             stepx[end] = x
             x += padr
-            push!(sh.bars, BarBox(i, pnum, r, x0, x, rowtop, rowtop - rowh, stepx))
-            seg!(sh.barlines, x, ybot, x, ytop)
-            if i == length(chain)                          # final bar line
-                seg!(sh.beams, x + 0.45f0sp, ybot, x + 0.45f0sp, ytop)
+            push!(sh.bars, BarBox(i, pnum, r, x0, x, rowtop, rowtop - rowh, ctop, cbot, stepx, [g.ymid for g in geos]))
+            if armk > 0
+                for (s, arm) in p.arms
+                    s <= p.steps || continue
+                    xa = stepx[s] + (pads[s] + 0.15f0) * sp + hw / 2                 # above the note of the step
+                    push!(sh.arms, Point2f(xa, geos[armk].ytop + 6.0f0sp))
+                    label!(sh, :arm, xa, geos[armk].ytop + 6.0f0sp, arm)
+                end
             end
-            draw_bar!(sh, p, spb, q, stepx, pads, hw, ypos, ybeam, ymid, ytop)
+            for (k, (st, g)) in enumerate(zip(staves, geos))
+                seg!(sh.barlines, x, g.barbot, x, g.bartop)
+                i == length(chain) && seg!(sh.beams, x + 0.45f0sp, g.barbot, x + 0.45f0sp, g.bartop)   # final bar line
+                draw_bar!(sh, p, spb, q, stepx, pads, hw, st, g, rim, shime, sync, score ? calls_on(p, staves, k) : Tuple{Int,String}[]; counted)
+            end
         end
         xend = r == length(rows) ? x + 0.45f0sp : x      # the last row ends with the final bar line
-        seg!(sh.barlines, margin, ybot, margin, ytop)
-        for k in 0:4
-            seg!(sh.staff, margin, ybot + k * sp, xend, ybot + k * sp)
+        seg!(sh.barlines, left, geos[end].barbot, left, geos[1].bartop)       # joins the staves of a score
+        for g in geos, k in 0:round(Int, (g.ytop - g.ybot) / sp)
+            seg!(sh.staff, left, g.ybot + k * sp, xend, g.ybot + k * sp)
         end
     end
     sh.height[] = titleh + length(rows) * rowh + 2sp
@@ -381,21 +461,43 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10)
 end
 
 # Notes, rests, beams and signs of one bar.
-function draw_bar!(sh::Sheet, p::Pattern, spb::Int, q::Int, stepx, pads, hw, ypos, ybeam, ymid, ytop)
+function draw_bar!(sh::Sheet, p::Pattern, spb::Int, q::Int, stepx, pads, hw, st::StaffDef, g::StaffGeo, rim::Symbol, shime::Symbol, sync::Symbol,
+                   calls = Tuple{Int,String}[]; counted::Bool = true)
     sp = sh.sp
-    quiet = Tuple(ts for ts in TIMEKEEPERS if beat_accents(p, ts, spb))       # accents left out
+    ypos(pos) = g.y0 + pos * sp / 2
+    ybeam = g.ybeam; ymid = g.ymid; ytop = g.ytop
+    # accents left out: only in drum notation, in a score the shime is no hi-hat
+    quiet = st.lines == 5 ? Tuple(ts for ts in TIMEKEEPERS if beat_accents(p, ts, spb)) : ()
+    mine(t) = st.heads[t][2] !== :none
     nbeats = cld(p.steps, spb)
     onsets = [Int[] for _ in 1:nbeats]
     for s in 1:p.steps
-        any(>(0), @view p.grid[:, s]) || continue
+        any(t -> mine(t) && p.grid[t, s] > 0, 1:NTRACKS) || continue
         b = (s - 1) ÷ spb + 1; u = 2 * ((s - 1) % spb)
         push!(onsets[b], u)
-        any(t -> p.grid[t, s] > 0 && p.orn[t, s] == ORN_DOUBLE, 1:NTRACKS) && push!(onsets[b], u + 1)
+        any(t -> mine(t) && p.grid[t, s] > 0 && p.orn[t, s] == ORN_DOUBLE, 1:NTRACKS) && push!(onsets[b], u + 1)
+    end
+    # x of the note at half step `h` of the bar (odd: the second stroke of a double stroke)
+    function xat(h)
+        s = h ÷ 2 + 1
+        left = stepx[s] + pads[s] * sp
+        isodd(h) && (left += (stepx[s+1] - left) / 2)
+        return left + hw / 2 + 0.15f0sp
+    end
+    for (h, str) in calls                                  # over a stroke above its syllable
+        label!(sh, :call, xat(h), ytop + (plays_at(st, p, h ÷ 2 + 1) ? 5.5f0sp : 4.0f0sp), str)
     end
     if all(isempty, onsets)                                # empty bar: whole rest, hanging from the 4th line
         xm = (stepx[1] + stepx[end]) / 2
-        seg!(sh.beams, xm - 0.6f0sp, ypos(6) - 0.25f0sp, xm + 0.6f0sp, ypos(6) - 0.25f0sp)
+        yr = ypos(st.lines == 5 ? 6 : 4) - 0.25f0sp
+        seg!(sh.beams, xm - 0.6f0sp, yr, xm + 0.6f0sp, yr)
         return
+    end
+    if has_syllables(st)
+        for (h, str) in kuchi_shoga(p, st, spb; rim, shime, sync, counted)
+            any(c -> c[1] == h, calls) && !plays_at(st, p, h ÷ 2 + 1) && continue       # a call instead of a counted su
+            label!(sh, :syll, xat(h), ytop + 4.0f0sp, str)
+        end
     end
     b = 1
     while b <= nbeats
@@ -413,9 +515,7 @@ function draw_bar!(sh::Sheet, p::Pattern, spb::Int, q::Int, stepx, pads, hw, ypo
         tuplet = false; fine = false; xs = Float32[]
         for f in figs
             s = first_step + f.at ÷ 2
-            left = stepx[s] + pads[s] * sp
-            isodd(f.at) && (left += (stepx[s+1] - left) / 2)
-            xc = left + hw / 2 + 0.15f0sp
+            xc = xat(2 * (first_step - 1) + f.at)
             tuplet |= f.value.tuplet
             fine |= f.value.tuplet && f.value.len < q ÷ 3  # shorter than a triplet 8th: sextuplet
             f.value.tuplet && push!(xs, xc)
@@ -426,10 +526,10 @@ function draw_bar!(sh::Sheet, p::Pattern, spb::Int, q::Int, stepx, pads, hw, ypo
             xstem = xc - hw / 2
             second = isodd(f.at)                           # second stroke of a double stroke
             accent = false; nconds = 0
-            tracks, asides = chord(p, s; second)
-            top = NOTE_HEADS[tracks[end]][1]
+            tracks, asides = chord(p, s; second, heads = st.heads)
+            top = st.heads[tracks[end]][1]
             for (t, aside) in zip(tracks, asides)
-                pos, shape = NOTE_HEADS[t]
+                pos, shape = st.heads[t]
                 lv = p.grid[t, s]; o = p.orn[t, s]
                 xh = aside ? xc - hw : xc
                 y = ypos(pos)
@@ -443,7 +543,7 @@ function draw_bar!(sh::Sheet, p::Pattern, spb::Int, q::Int, stepx, pads, hw, ypo
                     seg!(v, xh - h, y - h, xh + h, y + h); seg!(v, xh - h, y + h, xh + h, y - h)
                     shape === :ox && push!(sh.rings, Point2f(xh, y))
                 end
-                pos >= 10 && seg!(sh.staff, xh - 0.95f0sp, ypos(10), xh + 0.95f0sp, ypos(10))
+                st.lines == 5 && pos >= 10 && seg!(sh.staff, xh - 0.95f0sp, ypos(10), xh + 0.95f0sp, ypos(10))
                 if lv == 1                                 # ghost note
                     label!(sh, :paren, xh - 0.92f0 * hw, y, "(")
                     label!(sh, :paren, xh + 0.92f0 * hw, y, ")")

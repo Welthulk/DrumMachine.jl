@@ -129,7 +129,8 @@ EINGABE
   Verzierung            Auswahl unter dem Pattern: Linksklick setzt sie auf den Schlag,
                         nochmal = entfernen. 2 Doppelschlag (zwei 32tel), z Buzz-Roll,
                         f Flam, r Drag (zwei Vorschläge). 5-Stroke-Roll im 16tel-Raster:
-                        2 auf „3+“ und „a“, Akzent auf „4“
+                        2 auf „3+“ und „a“, Akzent auf „4“. l (linke Hand): in Taiko-
+                        Stücken kon statt don, in der Partitur und als Nuance im Klang
   Bedingung             Auswahl daneben: Linksklick = Schlag spielt nur mit x % Wahrscheinlichkeit
                         oder im n. von m Durchläufen (4:4 = jedes 4. Mal), nochmal = immer
   Verzierungen (rechts) Abstände von Flam, Drag und Buzz in ms und Lautstärke der Vorschläge,
@@ -184,6 +185,8 @@ NOTEN, WAV-EDITOR, METRONOM, PLAYER & DOCS
                         Klick auf einen Takt: Pattern im Raster, Play im Song-Modus startet dort;
                         eigener Play-Knopf, Tempo 50–150 % zum Üben (der Song behält sein Tempo),
                         Betonung von Hi-Hat und Ride: Downbeat, Upbeat oder gleich laut;
+                        Schlagzeug / Taiko: Taiko macht den Song zum Taiko-Stück, die Spuren
+                        heißen O-Daiko, Shime, Kane …, die Partitur hat eine Zeile pro Trommel;
                         Video: Noten mit laufender Marke und Ton als .mp4 in den Export-Ordner;
                         MusicXML: die Noten als .musicxml für MuseScore und andere Notenprogramme;
                         Drucken: die Noten als PDF (A4, mehrere Seiten), geöffnet zum Drucken
@@ -202,7 +205,8 @@ DATEI
   Bearbeiten            an: „Speichern“ überschreibt die geladene Datei ohne Rückfrage
   Preset / Song laden   Groove-Bibliothek bzw. eigene Songs
   Datei öffnen …        Song (.toml) aus einem beliebigen Verzeichnis laden
-  Import …              Noten aus MusicXML (.musicxml, .mxl; MuseScore und andere Notenprogramme)
+  Import …              Noten aus MusicXML (.musicxml, .mxl; MuseScore und andere Notenprogramme),
+                        Taiko-Stücke als getippte Silben (.txt, „Don doko Don ka“)
                         oder Drum-JSON aus Browser-Drum-Machines als Songs übernehmen, mehrere
                         Dateien auf einmal; Strg+V importiert aus der Zwischenablage, auch einen
                         musicca-Link
@@ -243,7 +247,8 @@ INPUT
   Ornament              choice below the pattern: left click puts it on the note, again =
                         remove. 2 double stroke (two 32nds), z buzz roll, f flam,
                         r drag (two grace notes). 5-stroke roll in the 16th grid:
-                        2 on “3+” and “a”, accent on “4”
+                        2 on “3+” and “a”, accent on “4”. l (left hand): in taiko pieces
+                        kon instead of don, in the score and as a nuance in the sound
   Condition             choice next to it: left click = the note plays only with x % probability
                         or in pass n of m (4:4 = every 4th time), again = always
   Ornaments (right)     distances of flam, drag and buzz in ms and volume of the grace notes,
@@ -298,6 +303,8 @@ NOTATION, WAV EDITOR, METRONOME, PLAYER & DOCS
                         click on a bar: its pattern in the grid, Play in song mode starts there;
                         own Play button, tempo 50–150 % for practising (the song keeps its tempo),
                         accents of hi-hat and ride: downbeat, upbeat or even;
+                        Drum kit / Taiko: Taiko makes the song a taiko piece, the tracks are
+                        called O-Daiko, Shime, Kane …, the score has one line per drum;
                         Video: the notation with running cursor and sound as .mp4 in the export folder;
                         MusicXML: the notation as .musicxml for MuseScore and other notation programs;
                         Print: the notation as a PDF (A4, in pages), opened for printing
@@ -316,7 +323,8 @@ FILE
   Load preset / song    groove library or your own songs
   Open file …           load a song (.toml) from any folder
   Import …              take over scores in MusicXML (.musicxml, .mxl; MuseScore and other notation
-                        programs) or compositions from browser drum machines (Drum-JSON) as songs,
+                        programs), taiko pieces typed as syllables (.txt, "Don doko Don ka")
+                        or compositions from browser drum machines (Drum-JSON) as songs,
                         several files at once; Ctrl+V imports from the clipboard, also a link
                         of the musicca drum machine
   Song folder …         choose the folder for your songs
@@ -386,12 +394,14 @@ KITS
                      DrumGizmo (drumgizmo.org), stereo mix by us        CC BY 4.0
   CrocellClose/Studio/Room/Vintage/LoFi
                      CrocellKit (DrumGizmo), own mixes of the mics      CC BY 4.0
-  808 / 909          synthesized
+  Taiko              S. Christian Collins, Subaqueous; VCSL (CC0)       CC BY-SA 4.0
+  Taiko 2            own recordings; drums of the kit Taiko             CC BY-SA 4.0
+  808 / 909, Taiko (Synth)   synthesized
 
 GREETINGS
   Greetings to OneMotion (onemotion.com/drum-machine), a fine drum machine
   in the browser. Compositions saved there (JSON) can be taken over here
-  with "JSON import".
+  with "Import …".
   DrumMachine.jl is an independent project and not affiliated with OneMotion.
 
   Thanks to the Julia and Makie communities
@@ -416,12 +426,14 @@ KITS
                      DrumGizmo (drumgizmo.org), Stereo-Mix von uns      CC BY 4.0
   CrocellClose/Studio/Room/Vintage/LoFi
                      CrocellKit (DrumGizmo), eigene Mischungen          CC BY 4.0
-  808 / 909          synthetisiert
+  Taiko              S. Christian Collins, Subaqueous; VCSL (CC0)       CC BY-SA 4.0
+  Taiko 2            eigene Aufnahmen; Trommeln des Kits Taiko          CC BY-SA 4.0
+  808 / 909, Taiko (Synth)   synthetisiert
 
 GRÜSSE
   Ein Gruß an OneMotion (onemotion.com/drum-machine), eine feine Drum-Machine
   im Browser. Dort gespeicherte Kompositionen (JSON) lassen sich hier über
-  „JSON-Import“ übernehmen.
+  „Import …“ übernehmen.
   DrumMachine.jl ist ein unabhängiges Projekt und nicht mit OneMotion verbunden.
 
   Dank an die Julia- und Makie-Gemeinschaft
@@ -680,7 +692,7 @@ vol_label(d) = d <= first(VOL_DB) ? "−∞ dB" : (d > 0 ? "+" : "") * string(ro
 const PITCH_ST = -12:1:12
 pitch_label(v) = v == 0 ? "±0" : v > 0 ? "+$(round(Int, v))" : "−$(round(Int, -v))"
 
-const ORN_MARKS = ("2", "z", "f", "r")           # cell label per ornament (= ORN_CHARS[2:end])
+const ORN_MARKS = ("2", "z", "f", "r", "L")      # cell label per ornament (see ORN_CHARS)
 # conditions offered in the menu *Bedingung* (codes, see `cond_string`); 0 = plain notes
 const COND_OPTS = UInt8[0, 90, 75, 50, 25, 10, cond_nm(1, 2), cond_nm(2, 2), cond_nm(1, 3), cond_nm(2, 3), cond_nm(3, 3),
                         cond_nm(1, 4), cond_nm(2, 4), cond_nm(3, 4), cond_nm(4, 4), cond_nm(1, 8), cond_nm(8, 8)]
@@ -1088,9 +1100,12 @@ new_session() = (last_export = Ref(""), wave_win = Ref{Any}(nothing), rebuild = 
                  notes_win = Ref{Any}(nothing),           # notation window
                  from_bar = Ref(1),                       # chain position Play starts at in song mode (bar chosen in the notation)
                  goto_pat = Ref(0),                       # pattern the notation window asks the grid to show
+                 edit_bar = Ref{Any}(nothing),            # (bar, pattern, step) it asks the grid to edit: main window to the front
+                 calls_at = Ref{Any}(nothing),            # (bar, pattern, calls, new word or "", its track) calls set there
                  toggle_play = Ref{Any}(nothing),         # Play/Stop of the main window, for the keys of other windows
                  song_mode = Ref{Any}(nothing),           # switches the main window to song mode (notation window)
                  cymbals = Ref(:keep),                    # accent scheme the notation window asks for (see `cymbal_accents!`)
+                 style = Ref(""),                         # song style the notation window asks for ("drums", "taiko"), "" = none
                  kitmsg = Channel{String}(64),            # messages of the background kit download
                  kits_changed = Threads.Atomic{Bool}(false),
                  edit_path = Ref(""), edit_name = Ref(""),  # edit mode ("Bearbeiten"): file and its song name
@@ -1181,12 +1196,19 @@ function load_session()
             songmode = get(d, "songmode", false) === true)
 end
 
+# Position of the song's kit in `kitnames`. A taiko song whose kit is not installed plays with the
+# taiko synth, not with a drum kit.
+function kit_index(s::Song, kitnames)
+    k = findfirst(==(s.kit), kitnames)
+    return k === nothing && is_taiko(s) ? findfirst(==(TAIKO_KIT), kitnames) : k
+end
+
 function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new_session())
     kits = kit_entries()                                  # samples are loaded on selection
     kitnames = [k.name for k in kits]
     dlkits = on_demand_kits()                             # large kits, downloaded when chosen
     kit_options() = vcat(kitnames, [L("{1} (laden, {2})", k[1], k[2]) for k in dlkits])
-    kitidx = something(findfirst(==(song.kit), kitnames), 1)
+    kitidx = something(kit_index(song, kitnames), 1)
     if eng === nothing
         eng = Engine(song, get_kit(kits[kitidx]))
         eng.song.kit = kitnames[kitidx]
@@ -1375,7 +1397,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     fx_track = Ref(1)                          # track whose effects are shown on the right
     for t in 1:NTRACKS
         r = t + 1
-        nb = Button(grid[r, 1], label = L(TRACKS[t][2]), width = 100, height = 30)
+        nb = Button(grid[r, 1], label = track_label(eng.song, t), width = 100, height = 30)
         push!(namebtns, nb)
         on(nb.clicks) do _
             try_put!(eng.pads, (t, 2))         # never blocks (nothing drains it once audio is gone)
@@ -1430,7 +1452,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
     end
     colgap!(grid, 8); rowgap!(grid, 4)
-    leg = Label(grid[NTRACKS+2, 5], L("Ghost (o)  ·  normal (x)  ·  Akzent (X)     2 Doppelschlag  ·  z Buzz  ·  f Flam  ·  r Drag     Klick auf den Spurnamen = Vorhören + Effekte"),
+    leg = Label(grid[NTRACKS+2, 5], L("Ghost (o)  ·  normal (x)  ·  Akzent (X)     2 Doppelschlag  ·  z Buzz  ·  f Flam  ·  r Drag  ·  l links     Klick auf den Spurnamen = Vorhören + Effekte"),
                 halign = :left, color = C_TEXT2, fontsize = 12, tellwidth = false)
 
     # track effects (right of the grid): EQ + chorus/flanger of the selected track
@@ -1632,14 +1654,16 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     # ================================================================ Logic
     cur_pattern() = eng.song.patterns[clamp(eng.edit_pat, 1, length(eng.song.patterns))]
     playhead = Ref(-1)
+    marked = Ref{Tuple{Any,Int}}((nothing, -1))   # (pattern, step) marked in the grid until Play: the place clicked in the notation
 
     function refresh_row!(t)
         p = cur_pattern(); spb = eng.song.steps_per_beat
         cols = rowcolors[t][]
+        here = playhead[] >= 0 ? playhead[] : marked[][1] === p ? marked[][2] : -1
         changed = false
         for s in 1:MAXSTEPS
             v = p.grid[t, s]
-            head = (s - 1) == playhead[]
+            head = (s - 1) == here
             c = v > 0 ? (head ? C_LEVEL_H[v] : C_LEVEL[v]) :
                 head ? C_HEAD : (iseven((s - 1) ÷ spb) ? C_OFF_A : C_OFF_B)
             cols[s] == c && continue
@@ -1704,6 +1728,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             mutebtns[t].buttoncolor[] = tp.mute ? C_MUTE : C_BTN
             solobtns[t].buttoncolor[] = tp.solo ? C_SOLO : C_BTN
             swapbtns[t].buttoncolor[] = tp.swap ? C_ACTIVE : C_BTN
+            set_if_changed!(namebtns[t].label, track_label(eng.song, t))   # a taiko song names the drums of the ensemble
         end
     end
 
@@ -1713,7 +1738,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         tp = eng.song.tracks[t]
         fx_updating[] = true
         try
-            fx_title.text[] = L(TRACKS[t][2])
+            fx_title.text[] = track_label(eng.song, t)
             for (f, sl) in fx_sliders
                 set_close_to!(sl, getfield(tp, f))
             end
@@ -1825,12 +1850,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         cancel_overwrite!()
         was = eng.playing
         was && stop!(eng)
-        k = findfirst(==(s.kit), kitnames)
+        k = kit_index(s, kitnames)
         kit = k === nothing ? eng.kit : get_kit(kits[k])   # load outside the audio lock
         kg = kit_gain(kit.name)
         clear_history!()
+        calls = call_samples(s)
         lock(eng.lock) do
-            eng.song = s
+            eng.song = s; merge!(eng.calls, calls)
             eng.edit_pat = 1
             s.kit = kit.name
             eng.kit = kit
@@ -2266,7 +2292,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         m = session.midi[]
         m === nothing || (m.cfg = midi_cfg[])
         session.cal_result[] = nothing
-        lv = join(["$(L(TRACKS[t][2])) $g/$a" for (t, (g, a)) in sort!(collect(res.levels))], ", ")
+        lv = join(["$(track_label(eng.song, t)) $g/$a" for (t, (g, a)) in sort!(collect(res.levels))], ", ")
         status[] = L("Einmessen übernommen: {1}", isempty(lv) ? L("Grenzen unverändert") : lv) *
                    (res.offset === nothing ? "" : "  ·  midi_offset_ms = $(res.offset)")
     end
@@ -2297,7 +2323,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         session.cal_result[] = (res = res, apply! = () -> cal_apply!(res), discard! = cal_discard!)
         status[] = (reason == :pause ? L("Spielpause: Messung beendet.") : L("Messung beendet.")) * " " *
                    L("{1} Schläge, Ergebnis im Fenster.", length(res.hits))
-        audio && show_cal_result(res; session.cal_result[].apply!, session.cal_result[].discard!)
+        audio && show_cal_result(res; session.cal_result[].apply!, session.cal_result[].discard!,
+                                          label = t -> track_label(eng.song, t))
     end
     on(calbtn.clicks) do _
         cal[] && return end_cal!(:stop)
@@ -2322,7 +2349,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         playbtn.label[] = "■  Stop"
         if audio
             title = L("Pattern „Einmessen“, {1} BPM", round(Int, pattern_bpm(cs, p)))
-            session.cal_win[] = show_cal_live(c, cal_tracks(p), midi_cfg[]; title)
+            session.cal_win[] = show_cal_live(c, cal_tracks(p), midi_cfg[]; title, label = t -> track_label(eng.song, t))
         end
         status[] = L("Einmessen: das Pattern läuft. Nach dem ersten Schlag {1} Takte einspielen, dann wird gemessen; {2} s Pause beenden die Messung.",
                      CAL_WARMUP_BARS, round(Int, CAL_IDLE_S))
@@ -2339,7 +2366,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             return
         end
         lv = velocity_level(h.vel, cfg, t)
-        msg = L("MIDI: {1} · Note {2} · Velocity {3}", L(TRACKS[t][2]), h.note, h.vel)
+        msg = L("MIDI: {1} · Note {2} · Velocity {3}", track_label(eng.song, t), h.note, h.vel)
         if cal[] && eng.playing && cal_take() !== nothing
             tgt = lock(eng.lock) do
                 ts, pos, bars, lat, steps = clock_snapshot(eng.clock)
@@ -2395,8 +2422,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         on(swapbtns[t].clicks) do _
             tp = eng.song.tracks[t]
             tp.swap = !tp.swap; refresh_tracks!()
-            status[] = tp.swap ? L("{1}: links und rechts getauscht.", L(TRACKS[t][2])) :
-                                 L("{1}: Stereo-Position wie im Kit.", L(TRACKS[t][2]))
+            status[] = tp.swap ? L("{1}: links und rechts getauscht.", track_label(eng.song, t)) :
+                                 L("{1}: Stereo-Position wie im Kit.", track_label(eng.song, t))
             !eng.playing && try_put!(eng.pads, (t, 2))
         end
         on(volsls[t].value) do d                 # dB -> linear; unchanged position keeps the exact value
@@ -2407,7 +2434,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             tp = eng.song.tracks[t]
             round(Int, tp.pitch) == v && return
             tp.pitch = v
-            status[] = L("{1}: Tonhöhe {2} Halbtöne.", L(TRACKS[t][2]), pitch_label(v))
+            status[] = L("{1}: Tonhöhe {2} Halbtöne.", track_label(eng.song, t), pitch_label(v))
             !eng.playing && try_put!(eng.pads, (t, 2))
         end
     end
@@ -2420,8 +2447,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                 setfield!(tp, f, Float32(v))
             end
             f in (:eq_low, :eq_mid, :eq_high, :feel) && refresh_fx!()     # "track has effects" indicator
-            f == :feel && (status[] = v == 0 ? L("Feel {1}: genau im Raster.", L(TRACKS[fx_track[]][2])) :
-                L("Feel {1}: {2}, jeder Schlag der Spur {3}.", L(TRACKS[fx_track[]][2]), feel_fmt(v),
+            f == :feel && (status[] = v == 0 ? L("Feel {1}: genau im Raster.", track_label(eng.song, fx_track[])) :
+                L("Feel {1}: {2}, jeder Schlag der Spur {3}.", track_label(eng.song, fx_track[]), feel_fmt(v),
                   v > 0 ? L("später (laid back)") : L("früher (treibend)")))
         end
     end
@@ -2435,7 +2462,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             set_mod!(tp, MOD_NAMES[k])
         end
         refresh_fx!()
-        k == 1 || (status[] = L("{1} auf {2} – Mix, Rate, Tiefe und Feedback einstellbar.", sel, L(TRACKS[fx_track[]][2])))
+        k == 1 || (status[] = L("{1} auf {2} – Mix, Rate, Tiefe und Feedback einstellbar.", sel, track_label(eng.song, fx_track[])))
     end
     on(fx_reset.clicks) do _
         tp = eng.song.tracks[fx_track[]]
@@ -2495,6 +2522,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         lock(eng.lock) do
             cur.steps = q.steps; cur.bpm = q.bpm
             copyto!(cur.grid, q.grid); copyto!(cur.orn, q.orn); copyto!(cur.cond, q.cond)
+            cur.calls = copy(q.calls)
+            empty!(cur.arms); merge!(cur.arms, q.arms)
         end
         refresh_grid!(); refresh_export_info!()
     end
@@ -2504,11 +2533,11 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         set_clipboard_text(session.screen[], txt)       # without one, Ctrl+V still works in the program
         status[] = L("Pattern {1} kopiert – mit Strg+V in ein anderes Pattern oder einen anderen Song einfügen.", eng.edit_pat)
     end
-    # Ctrl+V: a pattern goes into the shown pattern, a drum JSON becomes a new song
+    # Ctrl+V: a pattern goes into the shown pattern, a drum JSON, a score or taiko syllables become a new song
     function paste!()
         txt = clipboard_text(session.screen[])
         q = pattern_from_text(txt)
-        q === nothing && (is_drum_json(txt) || is_musicca_link(txt) || is_musicxml(txt)) && return paste_import!()
+        q === nothing && (is_drum_json(txt) || is_musicca_link(txt) || is_musicxml(txt) || is_syllables(txt)) && return paste_import!()
         q === nothing && (q = pattern_from_text(PATTERN_CLIP[]))   # no pattern in the system clipboard
         q === nothing && return paste_import!()
         remember!(); set_pattern!(q)
@@ -2533,7 +2562,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             remember!(); set_pattern!(shift_pattern(p, a == :left ? -1 : 1))
         elseif a == :clear
             remember!()
-            fill!(p.grid, 0x00); fill!(p.orn, 0x00); fill!(p.cond, 0x00); refresh_grid!()
+            fill!(p.grid, 0x00); fill!(p.orn, 0x00); fill!(p.cond, 0x00); empty!(p.calls); empty!(p.arms); refresh_grid!()
         end
     end
     on(edit_menu.selection) do sel
@@ -2840,8 +2869,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         dialog_open[] = true
         status[] = L("Datei-Dialog geöffnet …")
         @async try
-            paths = pick_files(last_dir[]; title = L("MusicXML oder Drum-JSON importieren"),
-                               exts = (MUSICXML_EXTS..., "json", "txt"), kind = "MusicXML, Drum-JSON")
+            paths = pick_files(last_dir[]; title = L("MusicXML, Taiko-Silben oder Drum-JSON importieren"),
+                               exts = (MUSICXML_EXTS..., "txt", "json"), kind = L("MusicXML, Taiko-Silben, Drum-JSON"))
             if paths === nothing
                 status[] = L("Kein Datei-Dialog gefunden – bitte zenity oder kdialog installieren.")
             elseif isempty(paths)
@@ -2861,12 +2890,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         txt = clipboard_text(session.screen[])
         link = is_musicca_link(txt)
         xml = is_musicxml(txt)
-        if !link && !xml && !is_drum_json(txt)
-            status[] = L("Zwischenablage enthält weder ein Pattern noch MusicXML, eine Drum-JSON-Komposition oder einen musicca-Link.")
+        syl = !link && !xml && is_syllables(txt)
+        if !link && !xml && !syl && !is_drum_json(txt)
+            status[] = L("Zwischenablage enthält weder ein Pattern noch MusicXML, Taiko-Silben, eine Drum-JSON-Komposition oder einen musicca-Link.")
             return
         end
         try
-            song, notes = link ? import_musicca(txt) : xml ? import_musicxml(txt) : import_drum_json(txt)
+            song, notes = link ? import_musicca(txt) : xml ? import_musicxml(txt) : syl ? import_syllables(txt) : import_drum_json(txt)
             path = save_song(free_song_path(song_dir(), song), song)
             show_import!([(path, song, notes)], link ? L("musicca-Link") : L("Zwischenablage"))
         catch e
@@ -3024,9 +3054,21 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             remember!()
             lock(() -> cymbal_accents!(eng.song, mode), eng.lock)
             refresh_grid!()
-            status[] = mode === :down ? L("Hi-Hat und Ride: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück.") :
-                       mode === :up ? L("Hi-Hat und Ride: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück.") :
-                       L("Hi-Hat und Ride: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück.")
+            who = is_taiko(eng.song) ? "Shime/Kane" : "Hi-Hat/Ride"
+            status[] = mode === :down ? L("{1}: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück.", who) :
+                       mode === :up ? L("{1}: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück.", who) :
+                       L("{1}: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück.", who)
+        end
+        if session.style[] != ""                             # drum notation or taiko, set in the notation window
+            want = session.style[]; session.style[] = ""
+            eng.song.style = want
+            refresh_tracks!(); refresh_fx!()
+            if want == "taiko" && !startswith(eng.song.kit, "Taiko")       # the taiko kit with it: recordings if installed
+                k = something(findfirst(==("Taiko"), kitnames), findfirst(==(TAIKO_KIT), kitnames))
+                kit_menu.i_selected[] = k
+            end
+            status[] = want == "taiko" ? L("Taiko: die Spuren heißen nach den Trommeln, das Notenfenster zeigt die Partitur mit Silben. Kit {1}.", eng.song.kit) :
+                                         L("Schlagzeug: Spuren und Noten wie gewohnt. Das Kit bleibt {1}.", eng.song.kit)
         end
         if session.goto_pat[] > 0                            # a bar was clicked in the notation window
             k = session.goto_pat[]; session.goto_pat[] = 0
@@ -3035,6 +3077,37 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                 refresh_grid!(); refresh_patbtns!()
             end
         end
+        if session.edit_bar[] !== nothing                    # double click or Enter in the notation window
+            bar, k, step = session.edit_bar[]; session.edit_bar[] = nothing
+            if k <= length(eng.song.patterns)
+                eng.playing && eng.songmode && toggle_play()          # the grid would follow the song
+                eng.edit_pat = k
+                marked[] = (cur_pattern(), step)
+                refresh_grid!(); refresh_patbtns!()
+                others = filter(!=(bar), findall(==(k), eng.song.chain))
+                status[] = L("Takt {1} bearbeiten: Pattern {2}.", bar, k) *
+                           (isempty(others) ? "" : "  " * L("Es spielt auch in Takt {1}, Änderungen gelten dort mit.",
+                                                            join(first(others, 8), ", ") * (length(others) > 8 ? " …" : "")))
+                session.screen[] === nothing || raise_window!(session.screen[])
+            end
+        end
+        if session.calls_at[] !== nothing                    # a call chosen in the notation window (taiko)
+            bar, k, calls, word, t = session.calls_at[]; session.calls_at[] = nothing
+            if k <= length(eng.song.patterns)
+                remember!()
+                snd = isempty(word) ? nothing : get(() -> call_sample(word), eng.calls, word)
+                lock(eng.lock) do                                     # the audio thread reads both while playing
+                    eng.song.patterns[k].calls = calls
+                    if snd !== nothing
+                        eng.calls[word] = snd
+                        eng.playing || call!(eng, word, t)            # let it be heard
+                    end
+                end
+                who = track_label(eng.song, t)
+                status[] = snd === nothing ? L("Takt {1}, {2}: Ruf entfernt.", bar, who) : L("Takt {1}, {2}: „{3}“ gesetzt.", bar, who, word)
+            end
+        end
+        eng.playing && marked[][2] >= 0 && (marked[] = (nothing, -1))
         gc = gcpause_update!(eng.playing || metro_active(eng.metro))      # runs in the GUI task
         gc === :paused && (status[] = L("Speicherbereinigung angehalten für {1} min.", GCPAUSE.minutes))
         gc === :time && (status[] = L("GC-Pause abgelaufen – Speicherbereinigung läuft wieder."))

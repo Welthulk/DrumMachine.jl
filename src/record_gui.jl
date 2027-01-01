@@ -182,7 +182,7 @@ function rec_result_figure(song::Song, info; apply! = () -> nothing, discard! = 
     steps = song.patterns[1].steps
     n = length(song.chain)
     ax = Axis(box[1, 1]; height = 26nt, width = 960, backgroundcolor = :transparent, yreversed = true,
-              limits = (0, n * steps, 0, nt), yticks = ((1:nt) .- 0.5, [L(TRACKS[t][2]) for t in used]),
+              limits = (0, n * steps, 0, nt), yticks = ((1:nt) .- 0.5, [track_label(song, t) for t in used]),
               yticklabelcolor = C_TEXT2, xticks = (((0:n-1) .+ 0.5) .* steps, ["$(k)\nP$(p)" for (k, p) in enumerate(song.chain)]),
               xticklabelcolor = C_TEXT2, xticklabelsize = n > 32 ? 9 : 13, xlabel = L("Takt und Pattern"), xlabelcolor = C_TEXT2,
               xgridvisible = false, ygridvisible = false, leftspinevisible = false, rightspinevisible = false,

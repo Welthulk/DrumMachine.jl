@@ -22,7 +22,34 @@ const TRACKS = [
 const NTRACKS = length(TRACKS)
 const TRACK_IDS = first.(TRACKS)
 
-track_index(id::AbstractString) = findfirst(==(id), TRACK_IDS)
+"""
+The tracks of a taiko song (`song.style == "taiko"`), in the order of `TRACKS`: the ensemble takes
+the place of the drum kit. Each drum has a track for the skin (don) and one for the rim (ka); the
+kane (atarigane) has the open stroke (chan) and the damped one (chi). The order follows the drum
+kit, so that pads and MIDI notes land on a sensible drum: kick = o-daiko, snare and its rim =
+chu-daiko, hi-hat = shime, toms = ko-daiko, ride = kane, crash = chappa.
+"""
+const TAIKO_TRACKS = [
+    ("ODaiko",   "O-Daiko"),
+    ("Chu",      "Chu-Daiko"),
+    ("ChuKa",    "Chu-Daiko Ka"),
+    ("Shime",    "Shime"),
+    ("ShimeKa",  "Shime Ka"),
+    ("Suzu",     "Suzu"),
+    ("Ko",       "Ko-Daiko"),
+    ("KoKa",     "Ko-Daiko Ka"),
+    ("ODaikoKa", "O-Daiko Ka"),
+    ("KaneChi",  "Kane chi"),
+    ("Kane",     "Kane chan"),
+    ("Chappa",   "Chappa"),
+]
+const TAIKO_IDS = first.(TAIKO_TRACKS)
+
+"Track number of a track id, of the drum kit (`Snare`) or of the taiko ensemble (`Chu`); `nothing` if unknown."
+function track_index(id::AbstractString)
+    k = findfirst(==(id), TRACK_IDS)
+    return k === nothing ? findfirst(==(id), TAIKO_IDS) : k
+end
 
 "One recording: left and right channel (for mono, `r === l`)."
 struct Sample
@@ -355,7 +382,7 @@ function kit_entries(dirs = kit_dirs())
             @warn L("Kit {1} konnte nicht geladen werden", name) exception = e
         end
     end
-    push!(es, KitEntry("808 (Synth)", kit_808), KitEntry("909 (Synth)", kit_909))
+    push!(es, KitEntry("808 (Synth)", kit_808), KitEntry("909 (Synth)", kit_909), KitEntry(TAIKO_KIT, kit_taiko))
     return es
 end
 

@@ -9,7 +9,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - 1 to 32 steps per pattern, so odd meters work (12 steps for 3/4, 20 for 5/4, 28 for 7/4).
 - Three dynamics per note: ghost (`o`), normal (`x`), accent (`X`). Each level plays at one loudness, the accent at least 6 dB above normal, the ghost note at least 8 dB below.
 - *Human* per song (0 to 200 %): at 100 % level (up to ±3 dB, more for ghost notes, less for accents) and timing (up to ±10 ms, also early) per hit, at 200 % twice that. The timing drifts slowly instead of jumping from hit to hit, hits on the same step stay together, hi-hat and ride play the beats louder than the notes between them, and the kit picks the recording that was played about as loud as the hit.
-- Ornaments per note: double stroke, buzz roll, flam, drag. Timing per song in ms, volume of the grace notes adjustable.
+- Ornaments per note: double stroke, buzz roll, flam, drag, and a sign for the left hand in the taiko score. Timing per song in ms, volume of the grace notes adjustable.
 - Swing from straight to dotted (50 to 80 %), on 8ths or 16ths or automatic. The bar length stays the same: an incomplete swing pair or triplet group at the end of an odd bar is played straight.
 - Conditions per note: plays with a probability (10 to 90 %) or only in pass n of m (`4:4` = every 4th time, `1:2`, `3:3` …). WAV and MIDI export make the same choices, live playback chooses anew at each start.
 - Up to 96 patterns per song, played in a chain (`1x3 2` = 1 1 1 2). The pattern buttons come in rows of 24, as many rows as the song needs.
@@ -20,13 +20,14 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Own tempo per pattern, so the tempo can change within a song.
 - *+ Fill* creates a fill pattern from the current groove, 7 styles. In odd meters kick and accents fall on the beats of the bar.
 - 58 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
-- Example songs with form, fills and track effects in `songs/`.
+- Example songs with form, fills and track effects in `songs/`, one of them for taiko (*Taiko Echo*).
 
 ## Sound
 
 - 12 tracks: kick, snare, side stick, hi-hat closed, open and pedal, tom 1, tom 2, floor tom, ride, ride bell, crash. Kits recorded with two toms get tom 2 from tom 1, 3 semitones lower.
-- Kits from sample libraries (AVL, DrumGizmo, Virtuosity), several velocity layers and round robins, plus 808 and 909 synth kits. BlackPearl is included, the others are downloaded when chosen in the kit menu or with `auto_kits = true` (see [KITS.md](KITS.md)). A failed download stays in the menu for another try; a lock file keeps two DrumMachine processes from building the same kit.
+- Kits from sample libraries (AVL, DrumGizmo, Virtuosity), several velocity layers and round robins, plus 808, 909 and taiko synth kits. BlackPearl is included, the others are downloaded when chosen in the kit menu or with `auto_kits = true` (see [KITS.md](KITS.md)). A failed download stays in the menu for another try; a lock file keeps two DrumMachine processes from building the same kit.
 - Kit window (*Kits …* next to the kit menu): every downloadable kit with size, state and a progress bar (download, unpacking, building); one button per kit downloads and builds it, or builds it again.
+- Taiko songs: the 12 tracks are o-daiko, chu-daiko, ko-daiko and shime (skin and rim), kane (ringing and damped), chappa and suzu, with two kits of recordings (*Taiko*, 14 MB, and *Taiko 2*, 8 MB) or a synth kit.
 - Gain per kit.
 - Per track: volume in dB (off, −30 to +12 dB), mute, solo, left/right swap, pitch (−12 to +12 semitones, slider next to the volume), *Feel* (every hit up to 40 ms earlier or later, e.g. a laid-back snare), 3-band EQ, chorus or flanger. Pan in the song file.
 - Master effects: room, hall, echo (one 8th note at the song tempo), drive, lo-fi. Master volume with soft limiter.
@@ -35,7 +36,12 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 ## Playing and practicing
 
 - Pattern mode (loops the pattern being edited) and song mode (plays the chain).
-- Notation window: the song as drum notation, made from the grid, the whole song on one scrolling sheet with bar numbers. Shows accents, ghost notes, flam, drag, buzz roll, double strokes, triplets, conditions and time signatures of odd bars. The cursor follows the playback. A click on a bar shows its pattern in the grid and makes song mode start there. Own Play button, practice tempo from 50 to 150 % (the song keeps its tempo) and a menu that sets the accents of hi-hat and ride in all patterns: on the downbeats, on the upbeats or even. Video export: the sheet with the running cursor and the sound of the song as .mp4 (1280×720, H.264 with AAC), also from scripts with `notation_video`.
+- Notation window: the song as drum notation, made from the grid, the whole song on one scrolling sheet with bar numbers. Shows accents, ghost notes, flam, drag, buzz roll, double strokes, triplets, conditions and time signatures of odd bars. The cursor follows the playback. A click on a bar shows its pattern in the grid and makes song mode start there. A double click (or Enter) goes to the step sequencer: main window in front, pattern open, clicked step marked. Own Play button, practice tempo from 50 to 150 % (the song keeps its tempo) and a menu that sets the accents of hi-hat and ride in all patterns: on the downbeats, on the upbeats or even. Video export: the sheet with the running cursor and the sound of the song as .mp4 (1280×720, H.264 with AAC), also from scripts with `notation_video`.
+- Taiko score: one line per drum with the spoken syllables (don, kon, do ko, ka ra, ten, chan, su) above the notes; the hands follow from the rhythm or are set by hand, and the left hand sounds a little softer and lower (can be switched off). In the notation window, in the video and in print.
+- Taiko pieces typed as syllables (`Don doko Don ka`): import from a text file or the clipboard, with several drums, repeats, accents, calls, swing, tempo and time signature.
+- The syncopated figure short, long, short can be typed as `yo ka ta` and shown so in the taiko score (setting `taiko_sync`).
+- Marks for the arms in the taiko score: red discs with R or L above the notes, also on rests, set in the song file or typed with the syllables.
+- Calls in taiko songs (Su, Hey, Tscha, Klack): set for a drum with a right click on its line in the score or in the song file, Klack also together with a word, shown above the rests, heard in the playback, replaceable by own recordings.
 - Count-in, click, tempo 30 to 400 BPM by slider or input field.
 - Metronome in its own window: time signatures up to 12/8 with accent groups, subdivisions, accents, 9 sounds (click, beep, woodblock, cowbell, claves, sticks and three kit sounds), gap trainer (play n bars, mute m bars), tempo trainer (+x BPM every n bars).
 

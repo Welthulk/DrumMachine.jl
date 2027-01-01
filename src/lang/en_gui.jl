@@ -82,8 +82,8 @@ add_translations!(Dict{String,String}(
 
     # tracks and track effects
     "HH offen" => "HH Open",
-    "Ghost (o)  ·  normal (x)  ·  Akzent (X)     2 Doppelschlag  ·  z Buzz  ·  f Flam  ·  r Drag     Klick auf den Spurnamen = Vorhören + Effekte" =>
-        "Ghost (o)  ·  normal (x)  ·  accent (X)     2 double stroke  ·  z buzz  ·  f flam  ·  r drag     click a track name = preview + effects",
+    "Ghost (o)  ·  normal (x)  ·  Akzent (X)     2 Doppelschlag  ·  z Buzz  ·  f Flam  ·  r Drag  ·  l links     Klick auf den Spurnamen = Vorhören + Effekte" =>
+        "Ghost (o)  ·  normal (x)  ·  accent (X)     2 double stroke  ·  z buzz  ·  f flam  ·  r drag  ·  l left     click a track name = preview + effects",
     "{1}: links und rechts getauscht." => "{1}: left and right swapped.",
     "{1}: Stereo-Position wie im Kit." => "{1}: stereo position as in the kit.",
     "{1}: Tonhöhe {2} Halbtöne." => "{1}: pitch {2} semitones.",
@@ -97,7 +97,8 @@ add_translations!(Dict{String,String}(
     "Buzz-Roll" => "buzz roll",
     "Flam" => "flam",
     "Drag" => "drag",
-    "Unbekanntes Verzierungszeichen '{1}' (erlaubt: . 2 z f r)" => "Unknown ornament character '{1}' (allowed: . 2 z f r)",
+    "Unbekanntes Verzierungszeichen '{1}' (erlaubt: . 2 z f r l)" => "Unknown ornament character '{1}' (allowed: . 2 z f r l)",
+    "linke Hand" => "left hand",
     "SPUR-EFFEKTE" => "TRACK EFFECTS",
     "Tiefen" => "Low",
     "Mitten" => "Mid",
@@ -195,7 +196,8 @@ add_translations!(Dict{String,String}(
     "Seite {1}/{2}" => "Page {1}/{2}",
     # Drum-JSON import
     "Import …" => "Import …",
-    "MusicXML oder Drum-JSON importieren" => "Import MusicXML or Drum-JSON",
+    "MusicXML, Taiko-Silben oder Drum-JSON importieren" => "Import MusicXML, taiko syllables or Drum-JSON",
+    "MusicXML, Taiko-Silben, Drum-JSON" => "MusicXML, taiko syllables, Drum-JSON",
     "MusicXML geschrieben: {1}  ({2} Takte)" => "MusicXML written: {1}  ({2} bars)",
     "Drucken" => "Print",
     "Noten als PDF geschrieben und geöffnet: {1} – von dort drucken." => "Notation written as PDF and opened: {1} – print it from there.",
@@ -204,7 +206,7 @@ add_translations!(Dict{String,String}(
     "Import abgebrochen." => "Import cancelled.",
     "{1} Dateien" => "{1} files",
     "Import fehlgeschlagen: {1}" => "Import failed: {1}",
-    "Zwischenablage enthält weder ein Pattern noch MusicXML, eine Drum-JSON-Komposition oder einen musicca-Link." => "The clipboard holds no pattern, MusicXML, Drum-JSON composition or musicca link.",
+    "Zwischenablage enthält weder ein Pattern noch MusicXML, Taiko-Silben, eine Drum-JSON-Komposition oder einen musicca-Link." => "The clipboard holds no pattern, MusicXML, taiko syllables, Drum-JSON composition or musicca link.",
     "musicca-Link" => "musicca link",
     "Zwischenablage" => "clipboard",
     "Keine Drum-JSON-Datei (Feld „tracks“ fehlt)" => "Not a Drum-JSON file (field \"tracks\" missing)",
@@ -233,21 +235,47 @@ add_translations!(Dict{String,String}(
     "{1} Takte gehen im Raster nicht auf und sind aufgerundet" => "{1} bars do not come out even in the grid and were rounded up",
     "{1} verschiedene Takte – im Programm sind nur {2} Patterns bearbeitbar" =>
         "{1} different bars – only {2} patterns can be edited in the program",
+    "Arme" => "Arms",
+    "Ungültige Armbewegung {1} ignoriert" => "Invalid arm {1} ignored",
+    # taiko syllables
+    "Zeile {1}: Zwischen zwei Taktstrichen stehen mehr als {2} Schläge" => "Line {1}: more than {2} beats between two bar lines",
+    "Zeile {1}: zu viele Wiederholungen" => "Line {1}: too many repeats",
+    "Taktart „{1}“ wird nicht gelesen (zum Beispiel 4/4 oder 3/4)" => "Time signature \"{1}\" is not read (for example 4/4 or 3/4)",
+    "„{1}“ ist keine Trommel, die Zeile spielt {2}" => "\"{1}\" is no drum, the line is played by {2}",
+    "Ruf „{1}“ ausgelassen: nur Buchstaben, höchstens 12" => "call \"{1}\" left out: letters only, 12 at most",
+    "nicht verstanden: {1}" => "not understood: {1}",
+    "Im Text sind keine Silben (don, doko, taka, tak …)." => "There are no syllables in the text (don, doko, taka, tak …).",
     # notation window
     "Noten" => "Notation",
     "NOTEN" => "NOTATION",
     "DrumMachine – Noten" => "DrumMachine – Notation",
     "Größe" => "Size",
     "Mitlaufen" => "Follow",
+    "Kon klingt etwas anders" => "Kon sounds a little different",
+    "Kon (linke Hand) klingt eine Nuance leiser und tiefer als Don." => "Kon (left hand) sounds slightly softer and lower than don.",
+    "Don und Kon klingen gleich." => "Don and kon sound the same.",
     "16tel" => "16ths",
     "8tel" => "8ths",
     "8tel-Triolen" => "8th triplets",
     "16tel-Triolen" => "16th triplets",
     "32tel" => "32nds",
-    "Klick: Takt wählen (Pattern im Raster, Start für Play im Song-Modus) · Leertaste: Play/Stop · Mausrad: blättern" =>
-        "Click: select a bar (pattern in the grid, start for Play in song mode) · Space: play/stop · Mouse wheel: scroll",
-    "Takt {1} gewählt (Pattern {2}): Play im Song-Modus startet hier. Esc hebt die Wahl auf." =>
-        "Bar {1} selected (pattern {2}): Play in song mode starts here. Esc clears the selection.",
+    "Klick: Takt wählen (Start für Play im Song-Modus) · Doppelklick: Pattern im Raster bearbeiten · Leertaste: Play/Stop · Mausrad: blättern" =>
+        "Click: select a bar (start for Play in song mode) · Double click: edit its pattern in the grid · Space: play/stop · Mouse wheel: scroll",
+    "Takt {1} gewählt (Pattern {2}): Play im Song-Modus startet hier, Enter öffnet das Pattern im Raster. Esc hebt die Wahl auf." =>
+        "Bar {1} selected (pattern {2}): Play in song mode starts here, Enter opens the pattern in the grid. Esc clears the selection.",
+    "Erst die Aufnahme beenden, dann das Pattern bearbeiten." => "Stop the recording first, then edit the pattern.",
+    "Takt {1}: Pattern {2} ist im Hauptfenster zum Bearbeiten offen." => "Bar {1}: pattern {2} is open for editing in the main window.",
+    "Takt {1} bearbeiten: Pattern {2}." => "Editing bar {1}: pattern {2}.",
+    "Rechtsklick: Ruf setzen" => "Right click: set a call",
+    "kein Ruf" => "no call",
+    "{1}, Schlag {2}" => "{1}, beat {2}",
+    "Takt {1}, {2}: Ruf wählen, nochmal wählen nimmt ihn weg. Klack geht zusammen mit einem Ruf. Esc schließt das Menü." =>
+        "Bar {1}, {2}: choose a call, choosing it again takes it away. Klack goes together with a call. Esc closes the menu.",
+    "Takt {1}, {2}: Ruf entfernt." => "Bar {1}, {2}: call removed.",
+    "Takt {1}, {2}: „{3}“ gesetzt." => "Bar {1}, {2}: \"{3}\" set.",
+    "Pattern {1} spielt in {2} Takten, das gilt für alle." => "Pattern {1} plays in {2} bars, this applies to all of them.",
+    "Strg+Z im Hauptfenster nimmt es zurück." => "Ctrl+Z in the main window takes it back.",
+    "Es spielt auch in Takt {1}, Änderungen gelten dort mit." => "It also plays in bar {1}, changes apply there too.",
     "1 Takt" => "1 bar",
     "Video: der Ton wird gerendert …" => "Video: rendering the sound …",
     "Video: {1} % (das Fenster bleibt bedienbar)" => "Video: {1} % (the window can still be used)",
@@ -259,12 +287,17 @@ add_translations!(Dict{String,String}(
     "eigene Betonung" => "own accents",
     "Hi-Hat/Ride: Downbeat betont" => "Hi-hat/ride: downbeat accented",
     "Hi-Hat/Ride: Upbeat betont" => "Hi-hat/ride: upbeat accented",
-    "Hi-Hat und Ride: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück." =>
-        "Hi-hat and ride: beats accented, normal between them (all patterns). Ctrl+Z takes it back.",
-    "Hi-Hat und Ride: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück." =>
-        "Hi-hat and ride: off-beats accented, normal otherwise (all patterns). Ctrl+Z takes it back.",
-    "Hi-Hat und Ride: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück." =>
-        "Hi-hat and ride: all hits normal (all patterns). Ctrl+Z takes it back.",
+    "{1}: Schläge betont, dazwischen normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "{1}: beats accented, normal between them (all patterns). Ctrl+Z takes it back.",
+    "{1}: Off-Beats betont, sonst normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "{1}: off-beats accented, normal otherwise (all patterns). Ctrl+Z takes it back.",
+    "Taiko: die Spuren heißen nach den Trommeln, das Notenfenster zeigt die Partitur mit Silben. Kit {1}." =>
+        "Taiko: the tracks are named after the drums, the notation window shows the score with syllables. Kit {1}.",
+    "Schlagzeug: Spuren und Noten wie gewohnt. Das Kit bleibt {1}." =>
+        "Drum kit: tracks and notation as usual. The kit stays {1}.",
+    "Schlagzeug" => "Drum kit",
+    "{1}: alle Schläge normal (alle Patterns). Strg+Z nimmt es zurück." =>
+        "{1}: all hits normal (all patterns). Ctrl+Z takes it back.",
     "Noten geöffnet: der Song als Schlagzeugnoten, die Marke läuft beim Spielen mit." =>
         "Notation opened: the song as drum notation, the cursor follows the playback.",
     "DrumMachine – Info" => "DrumMachine – Info",

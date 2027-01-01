@@ -93,7 +93,7 @@ function notation_video(path::AbstractString, song::Song, kit::Kit; size::Tuple{
                     b = sh.bars[mod1(k, nbars)]
                     playbar[] = bar_rect(b, spf); cursor[] = step_rect(b, cur[2], spf)
                     count[][1] == " " || (count[] = (" ", count[][2]))
-                    target = clamp(row_scroll(b), 0.0f0, maxscroll)
+                    target = clamp(row_scroll(b, vh), 0.0f0, maxscroll)
                     set_if_changed!(foot, string(L("Takt {1}", mod1(k, nbars)), " / ", nbars, "   ·   ",
                                                  fmt_time(now), " / ", fmt_time(len)))
                 end

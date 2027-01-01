@@ -90,7 +90,7 @@ werden soll, wenn es veraltet ist.
 
 58 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
 Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*. Ausgearbeitete Beispiel-Songs
-mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*).
+mit Form, Fills und Spur-Effekten liegen in `songs/` (*Eigenen Song laden*), eins davon für Taiko.
 
 ### Patterns bearbeiten
 
@@ -159,6 +159,13 @@ laufender Marke und Ton als .mp4 ([docs/notation.md](docs/notation.md), englisch
 
 ![Noten](docs/notation-de.png)
 
+Das Menü *Schlagzeug / Taiko* in diesem Fenster macht einen Song zum Taiko-Stück: Die Spuren sind O-Daiko, Chu-Daiko,
+Ko-Daiko, Shime, Kane, Chappa und Suzu, und die Noten werden zur Partitur mit einer Zeile pro Trommel und den
+gesprochenen Silben (don, do ko, ka) über den Noten. Ein Beispiel ist *Taiko Echo* in `songs/`. Ein Stück lässt sich
+auch als Silben tippen (`Don doko Don ka`) und als Textdatei mit *Import …* oder mit Strg+V einlesen.
+
+![Taiko-Partitur](docs/notation-taiko-de.png)
+
 ![Metronom](docs/metronome-de.png)
 
 ![WAV-Editor](docs/wav-editor-de.png)
@@ -195,6 +202,27 @@ wird daraus `drummachine.log.1` (ein älteres wird gelöscht). Das *Info*-Fenste
 *Log kopieren* legt dort die letzten 400 Zeilen in die Zwischenablage, *Log öffnen* zeigt die Datei
 im Editor. Bitte das Log an
 Fehlermeldungen anhängen.
+
+## Zitieren
+
+Wer DrumMachine.jl für eine Aufnahme, ein Video, den Unterricht oder eine Arbeit nutzt, darf es gern erwähnen, zum
+Beispiel so:
+
+> Schlagzeug: DrumMachine.jl, https://github.com/Welthulk/DrumMachine.jl
+
+Für schriftliche Arbeiten, am besten mit der benutzten Version (steht im Fenster *Info*):
+
+```bibtex
+@software{drummachine_jl,
+  author = {Schmitz, Udo},
+  title  = {DrumMachine.jl: step sequencer, drum notation and sample kits in Julia},
+  year   = {2026},
+  url    = {https://github.com/Welthulk/DrumMachine.jl}
+}
+```
+
+Das ist eine Bitte, keine Bedingung der Lizenz. Die Sample-Kits haben eigene Lizenzen, die meisten verlangen die
+Nennung ihres Autors: [KITS.md](KITS.md) (englisch).
 
 ## Lizenz
 

@@ -75,6 +75,7 @@ end
             export_wav(joinpath(dir, "t.wav"), song, kit; repeats = 1)
             export_midi(joinpath(dir, "t.mid"), song; repeats = 1)
             import_musicxml(export_musicxml(joinpath(dir, "t.musicxml"), preset("Funk: Ghost Notes")))
+            import_syllables("Shime: ||: ten teke :||\nArme: R - L -\nChu: don \"Su\" kon taka")
             export_notation_pdf(joinpath(dir, "t.pdf"), preset("Funk: Ghost Notes"))
             save_song(joinpath(dir, "t.toml"), song)
             load_song(joinpath(dir, "t.toml"))

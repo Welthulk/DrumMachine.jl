@@ -33,7 +33,8 @@ still plays and exports. A minimal song is just:
 | `human` | number | `0.0` | Variation per hit, 0–2: at `1` up to ±10 ms in time (also early) and ±3 dB in level (ghost notes ±3.9 dB, accents ±1.8 dB). The timing drifts slowly and hits on the same step stay together; hi-hat and ride play the beats up to 3 dB louder than the notes between them. `2` doubles the spread (±20 ms), the beat accents stay as at `1`. `0` plays exactly on the grid |
 | `swing_version` | integer | `1` | Written as `2` by current versions. Files without it that use a triplet grid and `swing = 0.5` are read as exact triplets (compatibility with v0.1) |
 | `chain` | array of integers | `[1]` | Pattern order for song mode and export, 1-based. Invalid numbers are dropped |
-| `kit` | string | `"CrocellKit"` | Kit name: a folder in `kits/` (e.g. `BlackPearl`) or `808 (Synth)` / `909 (Synth)`. If the kit is not installed, the program keeps the current kit |
+| `kit` | string | `"CrocellKit"` | Kit name: a folder in `kits/` (e.g. `BlackPearl`) or `808 (Synth)` / `909 (Synth)` / `Taiko (Synth)`. If the kit is not installed, the program keeps the current kit; a taiko song then plays with `Taiko (Synth)` |
+| `style` | string | `"drums"` | `"taiko"` makes the song a taiko piece: other track names (see *Track names*) and a score with one line per drum. Written only for taiko songs |
 | `fx` | string | `"Clean"` | Master effect: `Clean`, `Room`, `Hall`, `Echo` (one 8th note at the song tempo), `Drive`, `Lo-Fi` |
 | `fxmix` | number | `0.25` | Amount of the master effect, 0–1 |
 | `master` | number | `0.8` | Master volume, 0–1.5 (soft limiter after it) |
@@ -71,6 +72,7 @@ steps = 16
 | `rows` | table | empty | One string per track, one character per step |
 | `orn` | table | empty | Ornaments: one string per track, one character per step (see below) |
 | `cond` | table | empty | Conditions: when a note plays (probability or pass), one string per track (see below) |
+| `calls` | list | empty | Words called out in a taiko song, each as step and word, e.g. `["1 Su", "9 Chu: Klack"]` (see *Track names*) |
 | `bpm` | number | – | Own tempo of this pattern (30–400). Without it the pattern plays at the song tempo `bpm`. Written only when set; the count-in uses the tempo of the first pattern of the chain |
 
 Characters in a row:
@@ -97,6 +99,7 @@ only counts where the row has a note.
 | `z` | buzz roll: soft bounces across the step |
 | `f` | flam: one soft grace note just before the note |
 | `r` | drag (ruff): two soft grace notes just before the note |
+| `l` | left hand: in a taiko song *kon* instead of *don*, in the score and slightly in the sound; no effect in drum songs |
 
 A 5-stroke roll in the 16th grid is a double stroke on “3+” and “a” followed by an accent on “4”:
 
@@ -178,6 +181,61 @@ grace = 0.8
 | `Ride` | ride |
 | `RideBell` | ride bell |
 | `Crash` | crash |
+
+A song with `style = "taiko"` uses these names instead. Each stands for the drum track in the third
+column, which is also the name in the `kit.toml` of a kit:
+
+| Key | Instrument | Drum track |
+|---|---|---|
+| `ODaiko` | o-daiko (large drum), skin | `Kick` |
+| `ODaikoKa` | o-daiko, rim | `FloorTom` |
+| `Chu` | chu-daiko (middle drum), skin | `Snare` |
+| `ChuKa` | chu-daiko, rim | `Rim` |
+| `Ko` | ko-daiko (small drum), skin | `Tom` |
+| `KoKa` | ko-daiko, rim | `Tom2` |
+| `Shime` | shime, skin | `HiHat` |
+| `ShimeKa` | shime, rim | `HHOpen` |
+| `Suzu` | suzu (bells) | `HHPedal` |
+| `KaneChi` | kane, damped | `Ride` |
+| `Kane` | kane, ringing | `RideBell` |
+| `Chappa` | chappa (hand cymbals) | `Crash` |
+
+```toml
+style = "taiko"
+[[pattern]]
+steps = 16
+    [pattern.rows]
+    Shime  = "X.x.x.x.X.x.x.x."
+    Chu    = "X...x.x.X...x.x."
+    ODaiko = "X.......X......."
+```
+
+`calls` sets the words the players call out in the rests, up to 12 letters at a step (also with a right
+click in the notation window):
+
+```toml
+[[pattern]]
+steps = 16
+calls = ["1 Su", "9 Su"]
+    [pattern.rows]
+    Chu = "....X.......X..."
+```
+
+With a drum before the word, e.g. `"9 Chu: Klack"`, the call belongs to this drum and stands on its
+line; without one it stands on the lowest drum that rests. One word and *Klack* can share a place:
+`["9 Chu: Hey", "9 Chu: Klack"]`.
+
+They stand in quotation marks above the rests of the score and are heard when the song plays
+(synthesised voices, *Su* is a short, sharp "tsu", *Hey* and *Tscha* are short shouts; *Klack* and *Kachi* are the sticks struck together). A recording of your own replaces a word: put it as
+`su.wav`, `hey.wav` and so on into the folder `calls` next to the folder `kits` of your installed
+kits. Calls play only in taiko songs; MIDI and MusicXML files do not contain them.
+
+`arms` marks the arm that swings, `R` or `L` at a step. The marks stand as red discs above the
+chu-daiko in the score and make no sound:
+
+```toml
+arms = ["1 R", "9 L"]
+```
 
 Unknown track names are ignored: in pattern rows with a warning, `[track.<name>]` tables silently.
 
@@ -290,6 +348,12 @@ pan = 0.15
 
 *Import …* also reads scores in MusicXML (`.musicxml`, `.mxl`) from notation programs; see the
 page *Notation*.
+
+## Syllable import
+
+*Import …* reads taiko pieces typed as syllables (`Don doko Don ka`) from a `.txt` file,
+Ctrl+V from the clipboard; see *Typing a piece as syllables* on the page *Notation*. In scripts:
+`song, notes = import_syllables("piece.txt")`, also with the text itself.
 
 ## Drum-JSON import
 

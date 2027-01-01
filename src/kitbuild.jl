@@ -54,16 +54,18 @@ end
 `sources`: vector `track_id => loaders`, each loader is a function `() -> (y::Matrix, fs)`
 (one recording, stereo or mono). Writes `dest/<track>/<layer>-<rr>.wav`, `kit.toml`, `LICENSE.txt`.
 `post`: optional processing of each prepared recording (stereo matrix at 44.1 kHz, peak ≤ 0.95).
+`maxlen` and `balance` give the longest sample in seconds and the level of a normal hit in dB per
+track (the drum kit values by default; a kit of other instruments brings its own).
 `progress(:build, f)` is called with the share `f` (0…1) of the instruments done.
 The kit is built in a temporary folder next to `dest` and moved into place at the end, so an
 interrupted build never leaves a half-finished kit behind.
 """
 function build_kit(dest, name, sources; header::AbstractString, license::AbstractString,
                    choke = ("HiHat", "HHOpen", "HHPedal"), post = nothing, log = println,
-                   progress = no_progress)
+                   progress = no_progress, maxlen = MAXLEN, balance = BALANCE_DB)
     tmp = build_tmp(dest)
     try
-        build_kit_files(tmp, name, sources; header, license, choke, post, log, progress)
+        build_kit_files(tmp, name, sources; header, license, choke, post, log, progress, maxlen, balance)
     catch
         rm(tmp; recursive = true, force = true)       # no half-built folder left behind
         rethrow()
@@ -71,7 +73,8 @@ function build_kit(dest, name, sources; header::AbstractString, license::Abstrac
     finish_build(tmp, dest, name; log)
 end
 
-function build_kit_files(tmp, name, sources; header, license, choke, post, log, progress = no_progress)
+function build_kit_files(tmp, name, sources; header, license, choke, post, log, progress = no_progress,
+                         maxlen = MAXLEN, balance = BALANCE_DB)
     refs = Dict{String,Float64}()
     for (k, (id, loaders)) in enumerate(sources)
         progress(:build, (k - 1) / length(sources))
@@ -94,7 +97,7 @@ function build_kit_files(tmp, name, sources; header, license, choke, post, log, 
             pick = length(idx) <= MAX_RR ? idx : idx[round.(Int, range(1, length(idx), length = MAX_RR))]
             for (rr, i) in enumerate(unique(pick))
                 y, fs = loaders[i]()
-                out = prepare_sample(y, fs, MAXLEN[id]) .* Float32(scale)
+                out = prepare_sample(y, fs, maxlen[id]) .* Float32(scale)
                 post === nothing || (out = post(out))
                 pcm = round.(Int16, clamp.(out, -1, 1) .* 32767)
                 WAV.wavwrite(pcm, joinpath(tmp, id, "$b-$rr.wav"); Fs = SR, nbits = 16,
@@ -103,7 +106,7 @@ function build_kit_files(tmp, name, sources; header, license, choke, post, log, 
         end
         refs[id] = normal_level(joinpath(tmp, id), 0.0)
     end
-    write_kit_toml(tmp, name, header, [(id, 0.0, refs[id], id in choke) for (id, _) in sources])
+    write_kit_toml(tmp, name, header, [(id, 0.0, refs[id], id in choke) for (id, _) in sources]; balance)
     write(joinpath(tmp, "LICENSE.txt"), license)
     progress(:build, 1.0)
 end
@@ -112,7 +115,7 @@ end
 Writes `dir/kit.toml` for a kit in folder format. `tracks`: `(id, pan, ref, choke)` with `ref` the
 level of a normal hit (`normal_level`); the gain sets it to the snare target plus the balance in `BALANCE_DB`.
 """
-function write_kit_toml(dir, name, header, tracks)
+function write_kit_toml(dir, name, header, tracks; balance = BALANCE_DB)
     io = IOBuffer()
     println(io, header)
     println(io, "name = \"$name\"")
@@ -120,7 +123,7 @@ function write_kit_toml(dir, name, header, tracks)
     println(io, "level_gain = [0.9, 1.0, 1.0]\n")
     println(io, "[tracks]")
     for (id, pan, ref, choke) in tracks
-        g = SNARE_NORMAL_PEAK / ref * 10^(BALANCE_DB[id] / 20)
+        g = SNARE_NORMAL_PEAK / ref * 10^(balance[id] / 20)
         ch = choke ? ", choke = 1" : ""
         println(io, rpad("$id ", 10), "= { folder = \"$id\", pan = $(round(pan, digits = 2)), ",
                 "gain = $(round(g, digits = 2))$ch }")
@@ -847,7 +850,9 @@ provides – several for the mixes of one recording). All of them appear in the 
 dgkit(name) = (; kw...) -> build_drumgizmo(DG_KITS[findfirst(k -> k.name == name, DG_KITS)]; kw...)
 const DOWNLOADABLE_KITS = vcat(
     [(spec.name, "20 MB", (; kw...) -> build_avl(spec; kw...), true, [spec.name]) for spec in AVL_KITS],
-    [("Sommerhack", "12 MB", dgkit("Sommerhack"), true, ["Sommerhack"]),
+    [("Taiko", "14 MB", (; kw...) -> build_taiko(; kw...), true, ["Taiko"]),
+     ("Taiko 2", "8 MB", (; kw...) -> build_taiko2(; kw...), true, ["Taiko 2"]),
+     ("Sommerhack", "12 MB", dgkit("Sommerhack"), true, ["Sommerhack"]),
      ("ShittyKit", "370 MB", dgkit("ShittyKit"), true, ["ShittyKit"]),
      ("CrocellKit", "561 MB", build_crocell, true, ["CrocellKit"]),
      ("VirtuosityDrums", "1,2 GB", build_virtuosity, true, ["VirtuosityDrums"]),

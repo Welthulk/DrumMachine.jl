@@ -7,9 +7,13 @@ const LEVEL_CHARS = ('.', 'o', 'x', 'X')
 
 # Ornament of a hit: 0 = none, 1 = double stroke (two 32nds in the step), 2 = buzz roll,
 # 3 = flam (one grace note just before), 4 = drag/ruff (two grace notes just before)
-const ORN_CHARS = ('.', '2', 'z', 'f', 'r')
-const ORN_NAMES = ("keine", "Doppelschlag", "Buzz-Roll", "Flam", "Drag")   # i18n-ok: shown via Ls()
+const ORN_CHARS = ('.', '2', 'z', 'f', 'r', 'l')
+const ORN_NAMES = ("keine", "Doppelschlag", "Buzz-Roll", "Flam", "Drag", "linke Hand")   # i18n-ok: shown via Ls()
 const ORN_DOUBLE, ORN_BUZZ, ORN_FLAM, ORN_DRAG = 0x01, 0x02, 0x03, 0x04
+const ORN_LEFT = 0x05            # no sound of its own: the stroke is played with the left hand (taiko syllables)
+
+"A call: step, track of the drum whose player calls (0 = none in particular), word."
+const Call = Tuple{Int,Int,String}
 
 """
     Pattern(steps = 16)
@@ -19,7 +23,8 @@ at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its o
 (0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
 (0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th of every `m` passes of the
 pattern, see the page *Song format*). `bpm > 0` gives the pattern its own tempo, 0 uses the song
-tempo. Usually built with [`pattern_from_rows`](@ref).
+tempo. `calls` are the words called out in a taiko piece (see `add_call!`), `arms` the arm that
+swings (step => `"R"` or `"L"`). Usually built with [`pattern_from_rows`](@ref).
 """
 mutable struct Pattern
     steps::Int
@@ -27,13 +32,17 @@ mutable struct Pattern
     orn::Matrix{UInt8}           # NTRACKS × MAXSTEPS, ornament (only counts where grid > 0)
     bpm::Float64                 # own tempo of this pattern, 0 = song tempo
     cond::Matrix{UInt8}          # NTRACKS × MAXSTEPS, condition (only counts where grid > 0)
+    calls::Vector{Call}          # words called out by the players, sorted (only in taiko songs)
+    arms::Dict{Int,String}       # step => arm that swings, "R" or "L": a mark in the taiko score, no sound
 end
+Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real, cond::Matrix{UInt8}) =
+    Pattern(steps, grid, orn, Float64(bpm), cond, Call[], Dict{Int,String}())
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real) =
     Pattern(steps, grid, orn, Float64(bpm), zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}) = Pattern(steps, grid, orn, 0.0)
 Pattern(steps::Int, grid::Matrix{UInt8}) = Pattern(steps, grid, zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int = 16) = Pattern(steps, zeros(UInt8, NTRACKS, MAXSTEPS))
-Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond))
+Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond), copy(p.calls), copy(p.arms))
 
 # Condition of a hit (`Pattern.cond`): 0 = always, 1…99 = probability in %,
 # COND_NM + 10m + n = on the n-th of every m passes (2 ≤ m ≤ 9, 1 ≤ n ≤ m)
@@ -173,6 +182,8 @@ A song: its `patterns`, the order in which they are played (`chain`, pattern num
 grid (`steps_per_beat`: 2 = 8ths, 3 = 8th triplets, 4 = 16ths, 6 = 16th triplets, 8 = 32nds),
 swing (0.5 = straight, 2/3 = triplet, 0.75 = dotted; `swing_on` 0 = auto, 8 or 16), kit name,
 room effect and the export settings (`repeats` of the chain, count-in bars, click, mono, loop).
+`style` is `"drums"` or `"taiko"`: a taiko song names its tracks after the drums of the ensemble
+(`TAIKO_TRACKS`) and is set as a score with one line per instrument.
 `tracks` holds one [`TrackParams`](@ref) per track. Saved and loaded with [`save_song`](@ref) and
 [`load_song`](@ref); the file format is described on the page *Song format*.
 """
@@ -198,7 +209,15 @@ mutable struct Song
     loop::Bool                   # export as seamless loop (no count-in, tail folded onto the start)
     orn::OrnTuning               # timing of flam, drag and buzz roll
     human::Float64               # 0 = exact, 1 = normal spread of level and timing per hit, 2 = twice that
+    style::String                # "drums" or "taiko": track names and notation
 end
+
+const SONG_STYLES = ("drums", "taiko")
+is_taiko(s::Song) = s.style == "taiko"
+"Ids of the tracks of `song` as its file names them (`Snare`, in a taiko song `Chu`)."
+track_ids(s::Song) = is_taiko(s) ? TAIKO_IDS : TRACK_IDS
+"Display name of track `t` of `song` (in the language of the program)."
+track_label(s::Song, t::Integer) = is_taiko(s) ? TAIKO_TRACKS[t][2] : L(TRACKS[t][2])
 
 "Neutral swing value per grid: straight for 8ths/16ths, exact triplet for triplet grids."
 default_swing(steps_per_beat) = steps_per_beat in (3, 6) ? 2 / 3 : 0.5
@@ -206,18 +225,19 @@ default_swing(steps_per_beat) = steps_per_beat in (3, 6) ? 2 / 3 : 0.5
 function Song(; name = "Neu", bpm = 100.0, swing = nothing, swing_on = 0, steps_per_beat = 4,   # i18n-ok: default song name
               patterns = [Pattern(16)], chain = [1], kit = "CrocellKit", fx = "Clean",
               fxmix = 0.25, master = 0.8, repeats = 8, countin = 1, click = false, mono = false,
-              swap_lr = false, loop = false, orn = OrnTuning(), human = 0.0)
+              swap_lr = false, loop = false, orn = OrnTuning(), human = 0.0, style = "drums")
     swing_on in (0, 8, 16) || error(L("swing_on muss 0 (Auto), 8 oder 16 sein"))
+    style in SONG_STYLES || throw(ArgumentError("style must be \"drums\" or \"taiko\""))
     swing = something(swing, default_swing(steps_per_beat))
     Song(name, bpm, swing, swing_on, steps_per_beat, patterns, chain,
          [TrackParams() for _ in 1:NTRACKS], kit, fx, fxmix, master, repeats, countin, click, mono, swap_lr, loop, orn,
-         clamp(Float64(human), 0.0, HUMAN_MAX))
+         clamp(Float64(human), 0.0, HUMAN_MAX), style)
 end
 
 function Base.copy(s::Song)
     Song(s.name, s.bpm, s.swing, s.swing_on, s.steps_per_beat, copy.(s.patterns), copy(s.chain),
          copy.(s.tracks), s.kit, s.fx, s.fxmix, s.master, s.repeats, s.countin, s.click, s.mono, s.swap_lr, s.loop,
-         copy(s.orn), s.human)
+         copy(s.orn), s.human, s.style)
 end
 
 beats_per_bar(s::Song, p::Pattern) = max(1, cld(p.steps, s.steps_per_beat))
@@ -275,13 +295,53 @@ function set_conds!(p::Pattern, conds::AbstractDict)
     return p
 end
 
+const CALL_WORD = r"^\p{L}[\p{L} '-]{0,11}$"      # a word that can be called out
+
+"""
+    add_call!(p, step, word, track = 0)
+
+Puts a word the players call out into pattern `p`. `track` is the drum whose player calls (the line
+of the score it stands on), 0 = no drum in particular. At one place (step and track) there can be
+one word and, besides, the sticks (`STICK_WORDS`, e.g. *Klack*); a second one takes its place.
+"""
+function add_call!(p::Pattern, step::Int, word::AbstractString, track::Int = 0)
+    filter!(c -> !(c[1] == step && c[2] == track && is_sticks(c[3]) == is_sticks(word)), p.calls)
+    push!(p.calls, (step, track, String(word)))
+    sort!(p.calls)
+    return p
+end
+
+"""
+Sets the calls from a list of step and word like `["1 Su", "13 Hey"]`, with a drum before the word
+`["9 Chu: Klack"]` (TOML key `calls` of a pattern).
+"""
+function set_calls!(p::Pattern, list)
+    for str in (list isa AbstractVector ? list : [list])
+        m = match(r"^\s*(\d{1,2})\s+(?:(\w+):\s*)?(.*)$", rstrip(string(str)))
+        t = m === nothing || m[2] === nothing ? 0 : track_index(m[2])
+        s = m === nothing || t === nothing || !occursin(CALL_WORD, m[3]) ? 0 : parse(Int, m[1])
+        1 <= s <= p.steps ? add_call!(p, s, m[3], t) : @warn(L("Ungültiger Ruf {1} ignoriert", str))
+    end
+    return p
+end
+"Sets the arms from a list of step and side like `[\"1 R\", \"9 L\"]` (TOML key `arms` of a pattern)."
+function set_arms!(p::Pattern, list)
+    for str in (list isa AbstractVector ? list : [list])
+        m = match(r"^\s*(\d{1,2})\s*([RL])\s*$", string(str))
+        s = m === nothing ? 0 : parse(Int, m[1])
+        1 <= s <= p.steps ? (p.arms[s] = String(m[2])) : @warn(L("Ungültige Armbewegung {1} ignoriert", str))
+    end
+    return p
+end
+has_calls(s) = is_taiko(s) && any(p -> !isempty(p.calls), s.patterns)
+
 orn_string(p::Pattern, t::Int) = String([ORN_CHARS[ornament(p, t, s)+1] for s in 1:p.steps])
 has_orn(p::Pattern, t::Int) = any(s -> ornament(p, t, s) > 0, 1:p.steps)
 
 function orn_from_char(c::Char)
     c in ('.', '-', ' ', '_') && return UInt8(0)
     k = findfirst(==(c), ORN_CHARS)
-    k === nothing && error(L("Unbekanntes Verzierungszeichen '{1}' (erlaubt: . 2 z f r)", c))
+    k === nothing && error(L("Unbekanntes Verzierungszeichen '{1}' (erlaubt: . 2 z f r l)", c))
     return UInt8(k - 1)
 end
 
@@ -337,9 +397,10 @@ function song_to_dict(s::Song)
         "chain" => s.chain, "kit" => s.kit, "fx" => s.fx, "fxmix" => s.fxmix, "master" => s.master,
         "repeats" => s.repeats, "countin" => s.countin, "click" => s.click, "mono" => s.mono, "swap_lr" => s.swap_lr, "loop" => s.loop,
         "human" => s.human,
-        "pattern" => [pattern_to_dict(p) for p in s.patterns],
-        "track" => Dict(TRACK_IDS[t] => track_to_dict(tp) for (t, tp) in enumerate(s.tracks)),
+        "pattern" => [pattern_to_dict(p, track_ids(s)) for p in s.patterns],
+        "track" => Dict(track_ids(s)[t] => track_to_dict(tp) for (t, tp) in enumerate(s.tracks)),
     )
+    is_taiko(s) && (d["style"] = s.style)
     o = orn_tuning_dict(s.orn)
     isempty(o) || (d["ornaments"] = o)
     return d
@@ -360,15 +421,17 @@ function orn_tuning_from_dict(d::AbstractDict)
     return o
 end
 
-"Pattern as TOML table; ornaments (`orn`) and conditions (`cond`) only if there are any."
-function pattern_to_dict(p::Pattern)
+"Pattern as TOML table; ornaments (`orn`) and conditions (`cond`) only if there are any. `ids` names the tracks."
+function pattern_to_dict(p::Pattern, ids = TRACK_IDS)
     d = Dict{String,Any}("steps" => p.steps,
-                         "rows" => Dict(TRACK_IDS[t] => row_string(p, t)
+                         "rows" => Dict(ids[t] => row_string(p, t)
                                         for t in 1:NTRACKS if any(!iszero, @view p.grid[t, 1:p.steps])))
-    orns = Dict(TRACK_IDS[t] => orn_string(p, t) for t in 1:NTRACKS if has_orn(p, t))
+    orns = Dict(ids[t] => orn_string(p, t) for t in 1:NTRACKS if has_orn(p, t))
     isempty(orns) || (d["orn"] = orns)
-    conds = Dict(TRACK_IDS[t] => cond_row(p, t) for t in 1:NTRACKS if has_cond(p, t))
+    conds = Dict(ids[t] => cond_row(p, t) for t in 1:NTRACKS if has_cond(p, t))
     isempty(conds) || (d["cond"] = conds)
+    isempty(p.calls) || (d["calls"] = [string(s, " ", t > 0 ? ids[t] * ": " : "", w) for (s, t, w) in p.calls if s <= p.steps])
+    isempty(p.arms) || (d["arms"] = ["$s $(p.arms[s])" for s in sort!(collect(keys(p.arms))) if s <= p.steps])
     p.bpm > 0 && (d["bpm"] = p.bpm)
     return d
 end
@@ -422,6 +485,8 @@ function song_from_dict(d::AbstractDict)
     function pat(p)
         q = set_orns!(pattern_from_rows(get(p, "rows", Dict()); steps = get(p, "steps", 16)), get(p, "orn", Dict()))
         set_conds!(q, get(p, "cond", Dict()))
+        set_calls!(q, get(p, "calls", String[]))
+        set_arms!(q, get(p, "arms", String[]))
         b = get(p, "bpm", 0)
         b isa Real && b > 0 && (q.bpm = clamp(Float64(b), BPM_RANGE...))
         return q
@@ -440,7 +505,8 @@ function song_from_dict(d::AbstractDict)
              countin = clamp(_int(get(d, "countin", 1), 1), 0, 4), click = get(d, "click", false),
              mono = get(d, "mono", false), swap_lr = get(d, "swap_lr", false),
              loop = get(d, "loop", false), orn = orn_tuning_from_dict(get(d, "ornaments", Dict())),
-             human = clamp(_num(get(d, "human", 0.0), 0.0), 0.0, HUMAN_MAX))
+             human = clamp(_num(get(d, "human", 0.0), 0.0), 0.0, HUMAN_MAX),
+             style = get(d, "style", "drums") == "taiko" ? "taiko" : "drums")
     # Up to v0.1: swing had no effect on triplet grids, so 0.5 (= exact triplets) was saved
     if s.steps_per_beat in (3, 6) && s.swing == 0.5 && get(d, "swing_version", 1) < 2
         s.swing = 2 / 3

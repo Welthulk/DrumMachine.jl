@@ -77,11 +77,11 @@ function load_setlist(path::AbstractString)
     return sl
 end
 
-"Kit for a song: the kit named in the song if installed, else the 808 synth kit."
+"Kit for a song: the kit named in the song if installed, else the 808 synth kit (for a taiko song the taiko synth kit)."
 function kit_for_song(s::Song)
     es = kit_entries()
     k = findfirst(e -> e.name == s.kit, es)
-    k === nothing && (k = findfirst(e -> e.name == "808 (Synth)", es))
+    k === nothing && (k = findfirst(e -> e.name == (is_taiko(s) ? TAIKO_KIT : "808 (Synth)"), es))
     return get_kit(es[something(k, 1)])
 end
 

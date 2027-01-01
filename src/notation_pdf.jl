@@ -110,6 +110,11 @@ function notation_pdf(song::Song; paper::Symbol = :a4, sp::Real = 5.5, margin::R
         for pt in sh.rings
             here(pt[2]) && ellipse(pt, 0.7 * sp, 0.7 * sp, 0.0; lw = 1.3 * thin)
         end
+        p("0.8 0.12 0.12 rg")
+        for pt in sh.arms
+            here(pt[2]) && ellipse(pt, 0.8 * sp, 0.8 * sp, 0.0)
+        end
+        p("0 g")
         p(pdf_num(1.5 * thin), " w 0 J")
         for pt in sh.diamonds
             here(pt[2]) || continue
@@ -126,6 +131,10 @@ function notation_pdf(song::Song; paper::Symbol = :a4, sp::Real = 5.5, margin::R
         texts(:cond, 0.95, "F1"; gray = 0.35, align = :center, lift = 0.36)
         texts(:paren, 1.7, "F1"; align = :center, lift = 0.27)
         texts(:buzz, 1.5, "F2"; align = :center, lift = 0.26)
+        texts(:staffname, 1.1, "F1"; gray = 0.25)
+        texts(:syll, 1.05, "F1"; align = :center, lift = 0.36)
+        texts(:call, 1.05, "F3"; align = :center, lift = 0.36)
+        texts(:arm, 1.1, "F2"; gray = 1, align = :center, lift = 0.36)
         # foot: the song on the left, the page in the middle
         p("BT /F1 8 Tf 0.4 g ", pdf_num(margin), " ", pdf_num(margin - 6), " Td "); write(io, pdf_text(song.name)); p(" Tj ET")
         label = string(n, " / ", npages)

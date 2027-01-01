@@ -40,6 +40,7 @@ song_seconds
 import_drum_json
 import_musicca
 import_musicxml
+import_syllables
 export_musicxml
 ```
 

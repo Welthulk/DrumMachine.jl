@@ -4,7 +4,7 @@
     shift_pattern(p, k) -> Pattern
 
 Copy of `p` with every hit moved `k` steps later (negative: earlier), around the end of the bar.
-Ornaments and conditions move with their hits.
+Ornaments and conditions move with their hits, calls and arms with their step.
 """
 function shift_pattern(p::Pattern, k::Integer)
     q = copy(p)
@@ -15,6 +15,8 @@ function shift_pattern(p::Pattern, k::Integer)
         q.orn[:, d] = p.orn[:, s]
         q.cond[:, d] = p.cond[:, s]
     end
+    q.calls = sort!([(mod1(s + k, n), t, w) for (s, t, w) in p.calls if s <= n])
+    q.arms = Dict(mod1(s + k, n) => w for (s, w) in p.arms if s <= n)
     return q
 end
 
@@ -31,6 +33,10 @@ function double_pattern(p::Pattern)
     q.steps = 2n
     for m in (q.grid, q.orn, q.cond)
         m[:, n+1:2n] = m[:, 1:n]
+    end
+    append!(q.calls, [(s + n, t, w) for (s, t, w) in p.calls if s <= n]); sort!(q.calls)
+    for (s, w) in p.arms
+        s <= n && (q.arms[s+n] = w)
     end
     return q
 end

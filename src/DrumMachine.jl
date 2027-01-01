@@ -24,6 +24,7 @@ include("dsp.jl")
 include("kit.jl")
 include("kitbuild.jl")
 include("analog.jl")
+include("taiko.jl")
 include("song.jl")
 include("presets.jl")
 include("fill.jl")
@@ -42,6 +43,7 @@ include("drumjson.jl")
 include("musicca.jl")
 include("gui.jl")
 include("notation.jl")
+include("notation_taiko.jl")
 include("setlist.jl")
 include("docs_view.jl")
 include("wavedit_gui.jl")
@@ -49,6 +51,7 @@ include("metronome_gui.jl")
 include("notation_gui.jl")
 include("notation_video.jl")
 include("musicxml.jl")
+include("syllables.jl")
 include("notation_pdf.jl")
 include("kits_gui.jl")
 include("audio_gui.jl")
@@ -62,7 +65,7 @@ export Song, Pattern, TrackParams, Kit, Engine,
        preset, PRESET_NAMES, pattern_from_rows, row_string, parse_chain,
        save_song, load_song, load_kit, synth_kit, available_kits, kit_entries, get_kit,
        render_song, export_wav, export_midi, notation_video, export_notation_pdf, ascii_filename, song_seconds,
-       make_fill, FILL_STYLES, import_drum_json, import_musicca, import_musicxml, export_musicxml,
+       make_fill, FILL_STYLES, import_drum_json, import_musicca, import_musicxml, export_musicxml, import_syllables,
        Wave, load_wave, save_wave
 
 end
