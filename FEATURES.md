@@ -26,6 +26,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 - 12 tracks: kick, snare, side stick, hi-hat closed, open and pedal, tom 1, tom 2, floor tom, ride, ride bell, crash. Kits recorded with two toms get tom 2 from tom 1, 3 semitones lower.
 - Kits from sample libraries (AVL, DrumGizmo, Virtuosity), several velocity layers and round robins, plus 808, 909 and taiko synth kits. BlackPearl is included, the others are downloaded when chosen in the kit menu or with `auto_kits = true` (see [KITS.md](KITS.md)). A failed download stays in the menu for another try; a lock file keeps two DrumMachine processes from building the same kit.
+- Kit menu: a wide panel with all kits in two or more columns, in groups (drum kits, synthesizer, taiko, kits to download); kits whose names start with the same word get a group of their own from three kits on.
 - Kit window (*Kits …* next to the kit menu): every downloadable kit with size, state and a progress bar (download, unpacking, building); one button per kit downloads and builds it, or builds it again.
 - Taiko songs: the 12 tracks are o-daiko, chu-daiko, ko-daiko and shime (skin and rim), kane (ringing and damped), chappa and suzu, with two kits of recordings (*Taiko*, 14 MB, and *Taiko 2*, 8 MB) or a synth kit.
 - Gain per kit.

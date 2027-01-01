@@ -54,6 +54,7 @@ add_translations!(Dict{String,String}(
     "{1}: kein Tom 2 in {2}, wird beim Laden aus Tom 1 erzeugt" =>
         "{1}: no tom 2 in {2}, made from tom 1 when loaded",
     "{1} (laden, {2})" => "{1} (download, {2})",
+    "Zum Herunterladen" => "To download",
     "Kit {1} wird schon geladen." => "Kit {1} is already being downloaded.",
     "Kit {1} wird schon von einem anderen DrumMachine-Prozess geladen." =>
         "Kit {1} is already being built by another DrumMachine process.",

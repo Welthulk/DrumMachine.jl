@@ -15,6 +15,8 @@ function precompile_windows(song, kit; show = (fig, tick!) -> tick!())
     fig, eng, tick! = build_gui(song; audio = false)
     show(fig, tick!)
     build_gui(song; audio = false, eng)                     # rebuild on language switch
+    kp = with_theme(() -> (f = Figure(); kit_picker!(f, f[1, 1], ["BlackPearl", TAIKO_KIT], DOWNLOADABLE_KITS, kit.name)), DM_THEME)
+    kp.show!(); kp.close!()                                 # first opening of the kit menu without a delay
     nfig, ntick!, _ = with_theme(() -> notation_figure(eng, new_session()), DM_THEME)   # notation window
     show(nfig, ntick!)
     metro_start!(eng.metro)

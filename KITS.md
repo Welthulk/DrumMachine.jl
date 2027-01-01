@@ -10,8 +10,9 @@
 | DRSKit, MuldjordKit, Aasimonster | [DrumGizmo](https://drumgizmo.org/wiki/doku.php?id=kits), stereo mix by DrumMachine.jl, on demand | CC BY 4.0 |
 | CrocellClose, CrocellStudio, CrocellRoom, CrocellVintage, CrocellLoFi | CrocellKit from the single mics, own mixes (dry … big room, overheads only, lo-fi), on demand ("CrocellMixes", 5.6 GB) | CC BY 4.0 |
 | Taiko (taiko ensemble, on demand, 14 MB) | [SCC Taiko Drums](https://www.schristiancollins.com) by S. Christian Collins with samples by Subaqueous and whatsanickname4u (o-daiko, chu-daiko, ko-daiko); [Versilian Community Sample Library](https://github.com/sgossner/VCSL), CC0 (shime, kane, chappa, suzu: rope drum, brake drum, clash cymbals and sleigh bells in their place) | CC BY-SA 4.0 |
-| Taiko 2 (taiko ensemble, on demand, 8 MB) | own recordings of a taiko group (o-daiko, chu-daiko, shime and all rims), mixed with synthesized drum sounds; ko-daiko, kane, chappa and suzu as in the kit Taiko. [Download](https://github.com/Welthulk/DrumMachine.jl/releases/tag/kit-taiko-2) | CC BY-SA 4.0 |
-| 808 / 909 / Taiko (Synth) | synthesized | – |
+| Taiko 2 (taiko ensemble, on demand, 8 MB) | Udo Schmitz, own recordings of a taiko group (o-daiko, chu-daiko, shime and all rims), mixed with synthesized drum sounds; ko-daiko, kane, chappa and suzu as in the kit Taiko. [Download](https://github.com/Welthulk/DrumMachine.jl/releases/tag/kit-taiko-2) | CC BY-SA 4.0 |
+| Taiko (Synth) (taiko ensemble, included) | Udo Schmitz, synthesized by the program | – |
+| 808 (Synth), 909 (Synth) (included) | synthesized by the program | – |
 
 Only BlackPearl is in the repo; it and the synth kits work right away. **Nothing is downloaded
 unless you ask for it:** the other kits are listed in the kit menu as "(download, size)", and

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1 (2027-01-01)
+
+- Changed the kit menu: it opens as a wide panel that shows all kits at once in two or more columns, in groups (drum kits, synthesizer, taiko, kits to download). A click beside it or `Esc` closes it. The long list with the search field is gone.
+- Changed the list of kits in `KITS.md`: `Taiko (Synth)` has a line of its own, and the taiko kits name their author.
+
 ## 2.2.0 (2027-01-01)
 
 - Added taiko songs: the menu `Schlagzeug / Taiko` in the notation window turns a song into a taiko piece. The 12 tracks are then O-Daiko, Chu-Daiko, Shime, Ko-Daiko (skin and rim), Kane, Chappa and Suzu, and the notation is a score with one line per drum and the spoken syllables (don, do ko, ka) above the notes. It works in the window, in the video and in print. See `docs/notation.md`.

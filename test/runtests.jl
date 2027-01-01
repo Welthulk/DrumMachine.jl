@@ -711,6 +711,34 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         end
     end
 
+    @testset "Kit-Menü" begin
+        D = DrumMachine; M = D.GLMakie.Makie
+        names = ["BlackPearl", "Zeta", "FX One", "FX Two", "FX Three", "No Family", "Taiko", "808 (Synth)", "Taiko (Synth)", "Taiko 2"]
+        g = D.kit_groups(names, [("DRSKit", "2,8 GB", nothing, false, ["DRSKit"])])
+        @test first.(g) == [D.L("Schlagzeug"), "FX", "Synthesizer", "Taiko", D.L("Zum Herunterladen")]
+        @test [k[2] for k in g[1].second] == ["BlackPearl", "No Family", "Zeta"]
+        @test [k[2] for k in g[4].second] == ["Taiko", "Taiko 2", "Taiko (Synth)"]
+        @test g[5].second == [(D.L("{1} (laden, {2})", "DRSKit", "2,8 GB"), "DRSKit", true)]
+        cells, heads, w, h = D.kit_layout(g, 1000)           # two columns, all inside, none on top of another
+        @test length(cells) == 11 && length(heads) == 5 && length(unique(c[4].origin[1] for c in cells)) == 2
+        @test all(c -> c[4].origin[1] >= 0 && c[4].origin[2] >= 0 && all(c[4].origin .+ c[4].widths .<= (w, h)), cells)
+        @test allunique(c[4].origin for c in cells)
+        @test D.kit_layout(g, h - 1)[4] < h                  # too high: more columns
+        fig = D.Figure(size = (900, 700))
+        kp = D.kit_picker!(fig, fig[1, 1], names, [], "Zeta")
+        picks = []; M.on(p -> push!(picks, p), kp.pick)
+        ev = M.events(fig)
+        press(x, y) = (ev.mouseposition[] = (x, y); ev.mousebutton[] = M.MouseButtonEvent(M.Mouse.left, M.Mouse.press);
+                       ev.mousebutton[] = M.MouseButtonEvent(M.Mouse.left, M.Mouse.release))
+        kp.show!(); @test kp.open[]
+        a = only(s for s in fig.scene.children if s.visible[] && s.viewport[] != fig.scene.viewport[]).viewport[]
+        c = first(c for c in D.kit_layout(D.kit_groups(names), 1000)[1] if c[2] == "Taiko 2")[4]
+        press(Float64.(a.origin .+ c.origin .+ c.widths ./ 2)...)
+        @test picks == [("Taiko 2", false)] && !kp.open[]
+        kp.show!(); press(1.0, 1.0)                          # a click beside it only closes it
+        @test length(picks) == 1 && !kp.open[]
+    end
+
     @testset "Desktop-Symbol" begin
         D = DrumMachine
         e = D.desktop_entry("/opt/j ulia/julia", ["-e", "using X; X.run()"], "/i.png")

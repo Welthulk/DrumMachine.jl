@@ -1207,7 +1207,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     kits = kit_entries()                                  # samples are loaded on selection
     kitnames = [k.name for k in kits]
     dlkits = on_demand_kits()                             # large kits, downloaded when chosen
-    kit_options() = vcat(kitnames, [L("{1} (laden, {2})", k[1], k[2]) for k in dlkits])
     kitidx = something(kit_index(song, kitnames), 1)
     if eng === nothing
         eng = Engine(song, get_kit(kits[kitidx]))
@@ -1295,7 +1294,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     raster_opts = Ls(first.(RASTER_OPTS))
     raster_menu = Menu(top2[1, 2], options = raster_opts, width = 225)
     Label(top2[1, 3], "Kit", halign = :right, color = C_TEXT2)
-    kit_menu = Menu(top2[1, 4], options = kit_options(), default = kitnames[kitidx], width = 150, direction = :down)
+    kit_menu = kit_picker!(fig, top2[1, 4], kitnames, dlkits, kitnames[kitidx])
+    select_kit!(k) = (kit_menu.pick[] = (kitnames[k], false))
     kitsbtn = Button(top2[1, 5], label = L("Kits …"), width = 58)
     Label(top2[1, 6], "Gain", halign = :right, color = C_TEXT2)
     kg_sl = Slider(top2[1, 7], range = 0:0.01:2, startvalue = eng.kitgain, width = 66)
@@ -1824,7 +1824,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         set_toggle!(swap_toggle, s.swap_lr)
         set_toggle!(loop_toggle, s.loop)
         k = findfirst(==(s.kit), kitnames)
-        k !== nothing && (kit_menu.i_selected[] = k)
+        k !== nothing && select_kit!(k)
         refresh_tracks!(); refresh_grid!(); refresh_patbtns!(); refresh_export_info!(); refresh_fx!(); show_kitgain!()
     end
 
@@ -1954,25 +1954,21 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
         refresh_grid!(); refresh_export_info!()
     end
-    on(kit_menu.selection) do sel
-        sel === nothing && return
-        k = findfirst(==(sel), kitnames)
-        if k === nothing                                  # "Name (download, size)": build in background
-            d = findfirst(==(sel), kit_options()) - length(kitnames)
-            name = dlkits[d][1]
-            kit_building(name) ? (status[] = L("Kit {1} wird schon geladen.", name)) :
-                fetch_kit!(name, kit_post(session), _ -> (session.kits_changed[] = true))
-            cur = findfirst(==(eng.song.kit), kitnames)   # keep playing with the current kit
-            cur !== nothing && (kit_menu.i_selected[] = cur)
+    on(kit_menu.pick) do (sel, load)
+        if load                                           # "Name (download, size)": build in background, the kit stays
+            kit_building(sel) ? (status[] = L("Kit {1} wird schon geladen.", sel)) :
+                fetch_kit!(sel, kit_post(session), _ -> (session.kits_changed[] = true))
             return
         end
+        k = findfirst(==(sel), kitnames)
+        k === nothing && return
         kit = get_kit(kits[k])                            # load outside the audio lock
         kg = kit_gain(kit.name)
         lock(eng.lock) do
             eng.kit = kit
             eng.kitgain = kg
         end
-        eng.song.kit = sel
+        eng.song.kit = kit_menu.shown[] = sel
         show_kitgain!()
     end
     # kit gain: takes effect at once, stored per kit (in the settings) once the slider rests
@@ -3045,9 +3041,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         if session.kits_changed[]
             session.kits_changed[] = false
             kits = kit_entries(); kitnames = [k.name for k in kits]; dlkits = on_demand_kits()
-            kit_menu.options[] = kit_options()
+            kit_menu.update!(kitnames, dlkits)
             k = findfirst(==(eng.song.kit), kitnames)
-            k !== nothing && (kit_menu.i_selected[] = k)
+            k !== nothing && select_kit!(k)
         end
         if session.cymbals[] !== :keep                       # accents of hi-hat and ride, set in the notation window
             mode = session.cymbals[]; session.cymbals[] = :keep
@@ -3065,7 +3061,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             refresh_tracks!(); refresh_fx!()
             if want == "taiko" && !startswith(eng.song.kit, "Taiko")       # the taiko kit with it: recordings if installed
                 k = something(findfirst(==("Taiko"), kitnames), findfirst(==(TAIKO_KIT), kitnames))
-                kit_menu.i_selected[] = k
+                select_kit!(k)
             end
             status[] = want == "taiko" ? L("Taiko: die Spuren heißen nach den Trommeln, das Notenfenster zeigt die Partitur mit Silben. Kit {1}.", eng.song.kit) :
                                          L("Schlagzeug: Spuren und Noten wie gewohnt. Das Kit bleibt {1}.", eng.song.kit)
