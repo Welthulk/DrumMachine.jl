@@ -208,7 +208,7 @@ For papers, with the version you used (shown in the *Info* window):
 @software{drummachine_jl,
   author = {Schmitz, Udo},
   title  = {DrumMachine.jl: step sequencer, drum notation and sample kits in Julia},
-  year   = {2026},
+  year   = {2027},
   url    = {https://github.com/Welthulk/DrumMachine.jl}
 }
 ```
