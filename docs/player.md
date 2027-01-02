@@ -11,7 +11,7 @@ output, e.g. to a drum module or synthesizer connected by USB.
 
 - On its own, without the main window: `./start_drum.sh --player`
   (or `julia -t auto --project=. run.jl --player`). `--player` always includes `--prio`: high
-  priority and a realtime audio thread. This needs the group `pipewire` once (see the README);
+  priority and a realtime audio thread. This needs the group `pipewire` once (see the [guide](guide.md));
   without the rights (`ulimit -r` is 0) the audio thread runs with normal priority and the
   script says so. When no
   song plays, the status line shows *Echtzeit-Priorität 70* (realtime priority) or

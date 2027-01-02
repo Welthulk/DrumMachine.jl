@@ -1,0 +1,219 @@
+# Taiko ensemble, 20 bars: an arrangement of our own from common festival patterns, written for
+# DrumMachine.jl as an example of the style "taiko".
+# Form: o-daiko alone (2) | shime keeps time, chu-daiko theme (4) | kane joins, chu and ko-daiko
+#       answer each other (4) | strokes on the rims (4) | theme again (4) | roll and last stroke (2)
+# Shows: one track per instrument and stroke (skin and rim), the score with one line per
+#        instrument in the notation window, the syllables (don, do ko, ka ra, ten te ke, chan chi ki)
+# Kit: "Taiko 2" (own recordings, from the kit menu); without it the synthesised taiko kit plays.
+bpm = 116.0
+chain = [1, 2, 3, 4, 3, 5, 6, 7, 6, 8, 9, 10, 9, 11, 3, 4, 3, 5, 12, 13]
+click = false
+countin = 1
+fx = "Room"
+fxmix = 0.25
+human = 1.05
+kit = "Taiko 2"
+loop = false
+master = 0.8
+mono = false
+name = "Taiko Matsuri"
+repeats = 1
+steps_per_beat = 4
+style = "taiko"
+swap_lr = false
+swing = 0.51
+swing_on = 0
+swing_version = 2
+
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    ODaiko = "X.......X......."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    ODaiko = "X...X...X.x.X..."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "X...x.x.X......."
+    ChuKa = "............x.x."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "X...x.x.X...X..."
+    ODaiko = "X..............."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "x.x.x.x.X...X..."
+    ODaiko = "........X...X..."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "X..x..x........."
+    Kane = "x.......x......."
+    KaneChi = "....x.x.....x.x."
+    Ko = "........x.x.X..."
+    ODaiko = "X.......X......."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "X..x..x.....x.x."
+    Kane = "x.......x......."
+    KaneChi = "....x.x.....x.x."
+    Ko = "........X......."
+    ODaiko = "X.......X......."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "x.x.X...x.x.X..."
+    Kane = "x.......x......."
+    KaneChi = "....x.x.....x.x."
+    Ko = "x.x.X...x.x.X..."
+    ODaiko = "....X.......X..."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    ChuKa = "x.x.x...x.x.x..."
+    Kane = "x.......x......."
+    KaneChi = "....x.x.....x.x."
+    KoKa = "......x.......x."
+    ODaiko = "X..............."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "............X..."
+    ChuKa = "x.x.x.x.x.x....."
+    Kane = "x.......x......."
+    KaneChi = "....x.x.....x.x."
+    ODaiko = "X..............."
+    Shime = "X.x.x.x.X.x.x.x."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chappa = "X..............."
+    Chu = "X...X...X.x.X..."
+    Ko = "X...X...X.x.X..."
+    ODaiko = "X...X...X.x.X..."
+    Shime = "X...X...X.x.X..."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chu = "x.x.x.x.xxxxxxxx"
+    ODaiko = "X.......X...X..."
+    Shime = "xxxxxxxxxxxxxxxx"
+    Suzu = "x...x...x...x..."
+[[pattern]]
+steps = 16
+
+    [pattern.rows]
+    Chappa = "X..............."
+    Chu = "X..............."
+    Kane = "X..............."
+    Ko = "X..............."
+    ODaiko = "X..............."
+    Shime = "X..............."
+
+[track.Chappa]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.Chu]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.ChuKa]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.Kane]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.KaneChi]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.Ko]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.KoKa]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.ODaiko]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.ODaikoKa]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.Shime]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.ShimeKa]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0
+
+[track.Suzu]
+mute = false
+pan = 0.0
+pitch = 0.0
+solo = false
+vol = 1.0

@@ -1,6 +1,6 @@
 # Features
 
-Overview of what DrumMachine.jl can do. Details are in the [README](README.md) and in [docs/](docs).
+Overview of what DrumMachine.jl can do. Details are in the [guide](docs/guide.md) and in [docs/](docs).
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Grid and patterns
@@ -19,8 +19,8 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - 5 variations as a new pattern: ghost notes on the snare (each with 50 %), extra bass drum, open hi-hat at the end of the bar, crash on 1, half the hi-hat.
 - Own tempo per pattern, so the tempo can change within a song.
 - *+ Fill* creates a fill pattern from the current groove, 7 styles. In odd meters kick and accents fall on the beats of the bar.
-- 58 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
-- Example songs with form, fills and track effects in `songs/`, one of them for taiko (*Taiko Echo*).
+- 55 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
+- Example songs with form, fills and track effects in `songs/`, two of them for taiko (*Taiko Echo*, *Taiko Matsuri*).
 
 ## Sound
 

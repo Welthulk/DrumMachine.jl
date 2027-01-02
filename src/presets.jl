@@ -51,57 +51,6 @@ const PRESETS = Pair{String,Function}[
         Song(name = "Rock: 16tel", bpm = 85, patterns = [g])
     end,
 
-    "Rock: Tom-Sawyer-Stil (Rush)" => function ()
-        # Neil Peart's "accent groove": 16th hi-hat accented on the 8ths throughout.
-        # Verse: kick 1, 3, 3+ (2nd bar plus 4e with open hi-hat). Chorus: kick 1, 1e, 1a, 3+,
-        # open hi-hat on the 1e, crash on the 2.
-        v1 = P(HiHat   = "XxXxXxXxXxXxXxXx",
-               Snare   = "....X.......X...",
-               Kick    = "X.......X.X.....")
-        v2 = P(HiHat   = "XxXxXxXxXxXxX.Xx",
-               HHOpen  = ".............x..",
-               HHPedal = "..............x.",
-               Snare   = "....X.......X...",
-               Kick    = "X.......X.X..X..")
-        c1 = P(Crash   = "....X...........",
-               HiHat   = "X.Xx.xXxXxXxXxXx",
-               HHOpen  = ".x..............",
-               HHPedal = "..x.............",
-               Snare   = "....X.......X...",
-               Kick    = "XX.X......X.....")
-        c2 = P(Crash   = "....X...........",
-               HiHat   = "X.Xx.xXxXxXxX.Xx",
-               HHOpen  = ".x...........x..",
-               HHPedal = "..x...........x.",
-               Snare   = "....X.......X...",
-               Kick    = "XX.X......X..X..")
-        Song(name = "Rock: Tom-Sawyer-Stil (Rush)", bpm = 87, patterns = [with_crash(v1), v1, v2, c1, c2],
-             chain = [1, 2, 2, 3, 2, 2, 2, 3, 4, 5, 4, 5])
-    end,
-
-    "Rock: Wild-Thing-Stil (808)" => function ()
-        # The classic "Wild Thing" beat (Troggs / Runaways cover), here on the 808 kit. 8th grid.
-        #   1 + 2 + 3 + 4 +
-        intro  = P(Snare = "..X...X.",          # kick 1, 2+, 3, 4+ - the signature figure
-                   Kick  = "X..XX..X")
-        verse  = P(HiHat = "xxxxxxxx",
-                   Snare = "..X...X.",
-                   Kick  = "XX.XXX.X")
-        chorus = P(Snare = "..X...X.",          # "Wild thing": no cymbals, kick in pairs
-                   Kick  = "XX..XX..")
-        quart  = P(HiHat = "x.x.x.x.",          # hi-hat on the quarters
-                   Snare = "..X...X.",
-                   Kick  = "XX..XX..")
-        build  = P(HHOpen = "X.X.X...",         # build-up: snare quarters, kick 8ths
-                   Snare  = "X.X.X.X.",
-                   Kick   = "XXXXXXXX")
-        brk    = P(Crash = "X.......",          # break: kick on the quarters
-                   Kick  = "X.X.X.X.")
-        Song(name = "Rock: Wild-Thing-Stil (808)", bpm = 140, steps_per_beat = 2,
-             patterns = [intro, with_crash(verse), verse, chorus, quart, build, brk],
-             chain = [1, 1, 1, 1, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 7, 7], kit = "808 (Synth)")
-    end,
-
     "Rock: Half-Time" => function ()
         g = P(HiHat = "x.x.x.x.x.x.x.x.",
               Snare = "........X.......",
@@ -393,23 +342,6 @@ const PRESETS = Pair{String,Function}[
               Kick   = "X..........x...x........")
         Song(name = "Shuffle: Rosanna-Stil (Porcaro/Purdie)", bpm = 86, steps_per_beat = 6,
              patterns = [g, v], chain = [1, 1, 1, 2])
-    end,
-
-    "Shuffle: Rule-the-World-Stil (Tears for Fears, 12/8)" => function ()
-        # Basic groove in the style of "Everybody Wants to Rule the World", 12/8:
-        # 8th triplets, 4 dotted quarters per bar, dotted quarter = 112.
-        # Hi-hat on every second triplet (6 against 4), kick and snare together on 2 and 4.
-        # Pattern 1 = basic groove, pattern 2 = transition with snare double and open hi-hat.
-        #             1 + a 2 + a 3 + a 4 + a
-        g = P(HiHat  = ".x.x.x.x.x.x",
-              Snare  = "...X.....X..",
-              Kick   = "X.xX..X.xX..")
-        u = P(HiHat  = ".x.x.x.x....",
-              HHOpen = "...........x",
-              Snare  = "...X.....Xx.",
-              Kick   = "X.xX..X.xX..")
-        Song(name = "Shuffle: Rule-the-World-Stil (Tears for Fears, 12/8)", bpm = 112, steps_per_beat = 3,
-             patterns = [g, u], chain = [1, 1, 1, 1, 1, 1, 1, 2])
     end,
 
     "Shuffle: Laid-back (58 %)" => function ()

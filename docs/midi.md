@@ -1,4 +1,4 @@
-# MIDI recording, output and export
+# MIDI
 
 Hits from an electronic drum kit can be recorded straight into the patterns. The kit is connected
 by USB; a separate MIDI interface is not needed. The controls are in the third row of the
@@ -199,7 +199,7 @@ the ms values in the status line while recording quarter notes with the click. I
 show about `+15 ms`, set `midi_offset_ms = 15`; for `-10 ms` set `-10`.
 
 A smaller buffer (*Audio …* → *Puffer*, setting `audio_latency`) makes playing along easier, as long as there are no dropouts (see the
-README, *Against crackles and dropouts*).
+[guide](guide.md), *Against crackles and dropouts*).
 
 ## Playing through the module
 

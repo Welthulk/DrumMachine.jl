@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.2 (2027-01-02)
+
+- Added the taiko example song `Taiko Matsuri`, set for the kit `Taiko 2`.
+- Removed the example songs `Rule the World Grundgroove`, `Tom-Sawyer-Stil (Rush)` and `Wild-Thing-Stil (808)`.
+- Removed the presets `Rock: Tom-Sawyer-Stil (Rush)`, `Rock: Wild-Thing-Stil (808)` and `Shuffle: Rule-the-World-Stil (Tears for Fears, 12/8)`, 55 presets.
+- Changed the README: it is shorter, the details are in `docs/guide.md`.
+
 ## 2.2.1 (2027-01-01)
 
 - Changed the kit menu: it opens as a wide panel that shows all kits at once in two or more columns, in groups (drum kits, synthesizer, taiko, kits to download). A click beside it or `Esc` closes it. The long list with the search field is gone.

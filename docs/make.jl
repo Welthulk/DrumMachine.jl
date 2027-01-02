@@ -10,13 +10,15 @@ using Documenter, DrumMachine
 
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 const REPO = "https://github.com/Welthulk/DrumMachine.jl"
-const DOCS = ["song-format.md", "notation.md", "wav-editor.md", "metronome.md", "player.md", "midi.md", "td27.md"]
+const DOCS = ["guide.md", "song-format.md", "notation.md", "wav-editor.md", "metronome.md", "player.md", "midi.md", "td27.md"]
 const TOP = ["FEATURES.md", "PLATFORMS.md", "KITS.md", "CHANGELOG.md", "SUPPORT.md"]
 
 "Relative links that point outside the website go to GitHub, docs/x becomes x."
 function fix_links(text::AbstractString)
     text = replace(text, r"\]\(docs/([\w.-]+)\)" => s"](\1)")
     text = replace(text, r"\]\(docs\)" => "]($REPO/tree/main/docs)")
+    text = replace(text, r"\]\(\.\./([A-Z]+\.md)\)" => s"](\1)")
+    text = replace(text, r"\]\((de/[\w.-]+)\)" => s -> "]($REPO/blob/main/docs/" * s[3:end-1] * ")")
     text = replace(text, r"\]\(\.\./songs/?\)" => "]($REPO/tree/main/songs)")
     text = replace(text, r"\]\((README(\.de)?\.md|LICENSE)\)" => s -> "]($REPO/blob/main/" * s[3:end-1] * ")")
     return text
@@ -29,11 +31,12 @@ Step sequencer in Julia for drum practice: enter a groove, listen to it, export 
 
 ![Screenshot](screenshot.png)
 
-The program shows a short help (**?**) and these pages (*Docs*) itself. Installation and start:
-[README]($REPO#readme) ([Deutsch]($REPO/blob/main/README.de.md)).
+The program shows a short help (**?**) and these pages (*Docs*) itself. Installation and start: [Guide](guide.md)
+([Deutsch]($REPO/blob/main/docs/de/guide.md)).
 
 | Page | Content |
 |---|---|
+| [Guide](guide.md) | installation, start, editing patterns, crackles and dropouts, settings, log |
 | [Features](FEATURES.md) | everything the program can do |
 | [Song format](song-format.md) | the TOML song files, all keys |
 | [Notation](notation.md) | the song as drum notation |
@@ -74,6 +77,7 @@ makedocs(;
                               repolink = REPO),
     pages = [
         "Home" => "index.md",
+        "Guide" => "guide.md",
         "Features" => "FEATURES.md",
         "Song format" => "song-format.md",
         "Notation" => "notation.md",

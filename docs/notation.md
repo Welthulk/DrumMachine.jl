@@ -69,8 +69,8 @@ the 12 tracks are the drums of an ensemble, and the notation is a score with one
 
 ![Taiko score](notation-taiko.png)
 
-Only drums that play somewhere in the song get a line. *Taiko Echo* in `songs/`
-is an example.
+Only drums that play somewhere in the song get a line. *Taiko Echo* and *Taiko Matsuri*
+in `songs/` are examples.
 
 Above the notes stand the syllables the strokes are spoken with (kuchi shoga):
 
