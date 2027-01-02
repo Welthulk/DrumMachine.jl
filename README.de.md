@@ -14,7 +14,7 @@ DrumMachine ist ein Step-Sequencer zum Schlagzeug-Üben: Du trägst einen Groove
 
 ![Screenshot](docs/screenshot-de.png)
 
-- **Grooves:** 12 Spuren, Ghost Notes, Akzente, Flams, Wirbel, Swing und ungerade Takte, bis zu 96 Patterns pro Song, 55 Presets
+- **Grooves:** 13 Spuren, Ghost Notes, Akzente, Flams, Wirbel, Swing und ungerade Takte, bis zu 96 Patterns pro Song, 55 Presets
 - **Noten:** der Song als Schlagzeugnoten mit laufender Marke, zum Drucken, als Video oder als MusicXML
 - **Taiko:** Partitur mit einer Zeile pro Trommel, gesprochenen Silben und Rufen
 - **Kits:** BlackPearl, 808, 909 und ein Taiko-Kit sind dabei, 14 Downloads im Kit-Menü

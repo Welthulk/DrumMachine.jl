@@ -70,6 +70,12 @@ function sound_808(id::AbstractString)
         x = bandpass!(copy(m), 6200, 0.8) .+ 0.25 .* highpass!(_noise(rng, n), 7000)
         highpass!(x, 3500)
         return finish(x .* min.(1.0, t ./ 0.0015) .* _env(t, 0.9))
+    elseif id == "RideCrash"
+        n = _n(3.5); t = _t(n)
+        m = _metal6(t; scale = 1.0)
+        x = bandpass!(copy(m), 4800, 0.8) .+ 0.2 .* highpass!(_noise(rng, n), 5000)
+        highpass!(x, 2200)
+        return finish(x .* min.(1.0, t ./ 0.0015) .* _env(t, 1.1))
     end
     error("Unbekanntes Instrument $id")
 end
@@ -114,17 +120,17 @@ function sound_909(id::AbstractString)
         f = f0 .* (1 .+ 0.45 .* _env(t, 0.05))
         nz = lowpass!(_noise(rng, n), 3000) .* _env(t, 0.03)
         return finish(_sat(_sweep(f) .* _env(t, 0.25) .+ 0.18 .* nz, 1.3))
-    elseif id in ("Ride", "RideBell", "Crash")
-        dec = id == "Ride" ? 1.1 : id == "RideBell" ? 0.9 : 1.6
+    elseif id in ("Ride", "RideBell", "Crash", "RideCrash")
+        dec = id == "Ride" ? 1.1 : id == "RideBell" ? 0.9 : id == "Crash" ? 1.6 : 1.8
         n = _n(dec * 3); t = _t(n)
         if id == "RideBell"
             x = sum(a .* sin.(2π * f .* t) for (f, a) in ((650, 1.0), (1530, 0.7), (2470, 0.5), (3610, 0.3))) .+
                 0.3 .* _metal6(t; scale = 2.5)
             bandpass!(x, 2400, 0.7)
         else
-            x = _metal6(t; scale = id == "Ride" ? 2.8 : 2.2) .+ (id == "Crash" ? 1.2 : 0.5) .* _noise(rng, n)
-            bandpass!(x, id == "Ride" ? 8500 : 7000, 0.6)
-            highpass!(x, 4500)
+            x = _metal6(t; scale = id == "Ride" ? 2.8 : id == "Crash" ? 2.2 : 1.7) .+ (id == "Ride" ? 0.5 : id == "Crash" ? 1.2 : 0.9) .* _noise(rng, n)
+            bandpass!(x, id == "Ride" ? 8500 : id == "Crash" ? 7000 : 5000, 0.6)
+            highpass!(x, id == "RideCrash" ? 2800 : 4500)
         end
         x = _bits6(x ./ maximum(abs, x))
         return finish(x .* min.(1.0, t ./ 0.001) .* _env(t, dec))
@@ -139,16 +145,16 @@ const ANALOG_GAIN = 0.42
 
 function analog_kit(name, sound, gain)
     layers = [[[Sample(sound(id))]] for id in TRACK_IDS]
-    pan = Float32[0, 0, 0.1, -0.25, -0.25, -0.25, -0.2, 0.05, 0.25, 0.3, 0.2, -0.3]
-    choke = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+    pan = Float32[0, 0, 0.1, -0.25, -0.25, -0.25, -0.2, 0.05, 0.25, 0.3, 0.2, -0.3, 0.3]
+    choke = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
     # Synth sounds have only one layer: dynamics via level (accent like on the machine)
     return Kit(name, layers, pan, Float32.(ANALOG_GAIN .* gain), choke, (0.45f0, 0.75f0, 1.0f0))
 end
 
 "Kit in the style of the TR-808 (Ride Bell = cowbell)."
 kit_808() = analog_kit("808 (Synth)", sound_808,
-                       [1.0, 0.75, 0.6, 0.45, 0.45, 0.35, 0.8, 0.82, 0.85, 0.35, 0.45, 0.4])
+                       [1.0, 0.75, 0.6, 0.45, 0.45, 0.35, 0.8, 0.82, 0.85, 0.35, 0.45, 0.4, 0.4])
 
 "Kit in the style of the TR-909."
 kit_909() = analog_kit("909 (Synth)", sound_909,
-                       [1.0, 0.8, 0.6, 0.4, 0.4, 0.3, 0.75, 0.78, 0.8, 0.35, 0.4, 0.4])
+                       [1.0, 0.8, 0.6, 0.4, 0.4, 0.3, 0.75, 0.78, 0.8, 0.35, 0.4, 0.4, 0.4])

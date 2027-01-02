@@ -87,7 +87,7 @@ end
 "Crash and bass drum on beat 1 (e.g. the first bar after a fill), no hi-hat or ride there."
 function vary_crash(p::Pattern, ::Int)
     q = copy(p)
-    for id in ("HiHat", "HHOpen", "Ride", "RideBell")
+    for id in ("HiHat", "HHOpen", "Ride", "RideBell", "RideCrash")
         q.grid[track_index(id), 1] = 0x00
     end
     c, k = track_index("Crash"), track_index("Kick")

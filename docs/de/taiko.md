@@ -68,8 +68,8 @@ du das Stück ändern, bearbeite den Text und importiere ihn noch einmal. Der al
 ## Die Partitur
 
 Im [Notenfenster](notation.md) stellst du mit dem ersten Menü um, ob der Song für *Schlagzeug* oder für
-*Taiko* ist. Bei Taiko stehen die 12 Spuren für die Trommeln eines Ensembles. Jede Trommel, die im Stück
-vorkommt, bekommt eine eigene Zeile:
+*Taiko* ist. Bei Taiko stehen 12 Spuren für die Trommeln eines Ensembles, die Spur *Ride Crash* fällt weg.
+Jede Trommel, die im Stück vorkommt, bekommt eine eigene Zeile:
 
 | Zeile | Spuren im Raster | Noten |
 |---|---|---|

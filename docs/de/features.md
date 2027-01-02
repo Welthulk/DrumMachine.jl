@@ -28,7 +28,7 @@ Mehr: [Handbuch](guide.md), [Song-Format](song-format.md)
 
 - **Kits:** BlackPearl, 808, 909 und ein Taiko-Kit sind von Anfang an dabei. Viele weitere Kits kannst du im
   Kit-Menü herunterladen.
-- **12 Spuren:** Für jede Spur stellst du Lautstärke, Tonhöhe, Timing, EQ und Chorus oder Flanger ein.
+- **13 Spuren:** Für jede Spur stellst du Lautstärke, Tonhöhe, Timing, EQ und Chorus oder Flanger ein.
 - **Effekte für alles:** Raum, Saal, Echo, Drive und Lo-Fi. Ein Limiter verhindert, dass es übersteuert.
 
 Mehr: [Kits und Lizenzen](kits.md)

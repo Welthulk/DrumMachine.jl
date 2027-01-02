@@ -29,6 +29,7 @@ All hits of a step share one stem, with one beam group per beat.
 | cross on the top line | ride |
 | diamond on the top line | ride bell |
 | bold cross on a short line above the staff | crash |
+| bold cross on the top line | ride crash (the ride struck like a crash) |
 | cross in the third space | side stick |
 | head in the third space | snare |
 | head in the bottom space | bass drum |

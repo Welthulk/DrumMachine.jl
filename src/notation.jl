@@ -6,9 +6,9 @@
 
 # Staff position (half spaces above the bottom line, 8 = top line) and head shape per track, in
 # the order of TRACKS: kick, snare, side stick, hi-hat, open hi-hat, hi-hat pedal, tom 1, tom 2,
-# floor tom, ride, ride bell, crash.
+# floor tom, ride, ride bell, crash, ride crash (on the line of the ride, bold like the crash).
 const NOTE_HEADS = ((1, :dot), (5, :dot), (5, :x), (9, :x), (9, :ox), (-1, :x), (7, :dot), (6, :dot), (3, :dot),
-                    (8, :x), (8, :diamond), (10, :xbold))
+                    (8, :x), (8, :diamond), (10, :xbold), (8, :xbold))
 # Tracks that keep time, as groups read together: hi-hat (closed and open) and ride. Their
 # accents are left out of the score when they only mark the beats (see `beat_accents`).
 const TIMEKEEPERS = ((4, 5), (10,))
@@ -223,7 +223,7 @@ struct Sheet
     beams::Vector{Point2f}       # thick: beams, half and whole rests, clef, final bar line
     flags::Vector{Point2f}
     xheads::Vector{Point2f}      # cross heads (cymbals, side stick)
-    xbold::Vector{Point2f}       # crash
+    xbold::Vector{Point2f}       # crash, ride crash
     strokes::Vector{Point2f}     # rests, accents, slashes of grace notes
     heads::Vector{Point2f}       # filled heads (drums)
     graces::Vector{Point2f}      # small heads of flam and drag

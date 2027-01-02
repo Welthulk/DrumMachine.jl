@@ -79,12 +79,13 @@ Factory notes of the TD-27 and the track they go to:
 | Hi-hat pedal | 44 | HH Pedal |
 | Crash 1 bow, edge | 49, 55 | Crash |
 | Crash 2 bow, edge | 57, 52 | Crash |
-| Ride bow, edge | 51, 59 | Ride |
+| Ride bow | 51 | Ride |
+| Ride edge | 59 | Ride Crash |
 | Ride bell | 53 | Ride Bell |
 
 Also read for other modules: 35 Kick, 39 Snare, 41 Floor Tom. Your own assignments go into `[midi_map]`,
 with the track ids `Kick`, `Snare`, `Rim`, `HiHat`, `HHOpen`, `HHPedal`, `Tom`, `Tom2`, `FloorTom`,
-`Ride`, `RideBell`, `Crash`, or `"off"` to ignore a note.
+`Ride`, `RideBell`, `Crash`, `RideCrash`, or `"off"` to ignore a note.
 
 ## Settings
 

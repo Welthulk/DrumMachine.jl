@@ -23,6 +23,7 @@ function djson_track(sound::AbstractString, variant::Integer)
     end
     (contains(s, "rim") || contains(s, "stick") || contains(s, "clap")) && return "Rim"
     contains(s, "snare") && return v == 1 ? "Rim" : "Snare"
+    contains(s, "ride") && (contains(s, "crash") || contains(s, "edge")) && return "RideCrash"
     contains(s, "ride") && return (contains(s, "bell") || v == 1) ? "RideBell" : "Ride"
     contains(s, "bell") && return "RideBell"
     (contains(s, "crash") || contains(s, "china") || contains(s, "splash") || contains(s, "cymbal")) &&

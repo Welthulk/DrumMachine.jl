@@ -82,12 +82,14 @@ Diese Noten sendet das TD-27 ab Werk, und auf diesen Spuren landen sie:
 | Hi-Hat-Pedal | 44 | HH Pedal |
 | Crash 1 Fläche, Kante | 49, 55 | Crash |
 | Crash 2 Fläche, Kante | 57, 52 | Crash |
-| Ride Fläche, Kante | 51, 59 | Ride |
+| Ride Fläche | 51 | Ride |
+| Ride Kante | 59 | Ride Crash |
 | Ride Bell | 53 | Ride Bell |
 
 Für andere Module kennt das Programm auch 35 (Kick), 39 (Snare) und 41 (Floor Tom). Eigene Zuordnungen
 trägst du unter `[midi_map]` ein, mit den Spurnamen `Kick`, `Snare`, `Rim`, `HiHat`, `HHOpen`, `HHPedal`,
-`Tom`, `Tom2`, `FloorTom`, `Ride`, `RideBell`, `Crash`, oder `"off"`, um eine Note zu ignorieren.
+`Tom`, `Tom2`, `FloorTom`, `Ride`, `RideBell`, `Crash`, `RideCrash`,
+oder `"off"`, um eine Note zu ignorieren.
 
 ## Einstellungen
 

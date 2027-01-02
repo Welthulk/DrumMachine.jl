@@ -114,10 +114,11 @@ the skin and on the rim, kane (ringing and damped), chappa and suzu, on the trac
 """
 function kit_taiko()
     layers = [[[Sample(taiko_sound(id))]] for id in TAIKO_IDS]
+    push!(layers, layers[end])                             # the ride crash, not used here: chappa
     #              O     Chu    ChuKa  Shime ShimeKa Suzu  Ko    KoKa  OKa   chi    chan   Chappa
-    pan = Float32[0.0, -0.15, -0.15, 0.3,  0.3,   0.45, 0.15, 0.15, 0.0, -0.4,  -0.4,  -0.3]
-    gain =       [1.0,  0.85,  0.9,  0.7,  0.75,  0.3,  0.8,  0.8,  0.85, 0.3,   0.35,  0.35]      # the rim cuts through
-    choke = [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0]
+    pan = Float32[0.0, -0.15, -0.15, 0.3,  0.3,   0.45, 0.15, 0.15, 0.0, -0.4,  -0.4,  -0.3, -0.3]
+    gain =       [1.0,  0.85,  0.9,  0.7,  0.75,  0.3,  0.8,  0.8,  0.85, 0.3,   0.35,  0.35, 0.35]      # the rim cuts through
+    choke = [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0]
     return Kit(TAIKO_KIT, layers, pan, Float32.(0.5 .* gain), choke, (0.4f0, 0.72f0, 1.0f0))
 end
 

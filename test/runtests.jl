@@ -14,6 +14,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
     @test all(length(l) == 5 for l in bp.layers)
     t1, t2 = DrumMachine.track_index("Tom"), DrumMachine.track_index("Tom2")   # no tom 2 recorded:
     @test length(bp.layers[t2][3][1]) ≈ length(bp.layers[t1][3][1]) * 2^(3 / 12) rtol = 0.01   # tom 1, 3 semitones lower
+    cr, rc = DrumMachine.track_index("Crash"), DrumMachine.track_index("RideCrash")            # no ride crash recorded:
+    @test length(bp.layers[rc][3][1]) ≈ length(bp.layers[cr][3][1]) * 2^(4 / 12) rtol = 0.02   # made from the crash, 4 semitones lower
     syn = syns[1]                         # 808 synth: one sample per level, deterministic, cheap
 
     @testset "Presets & Pattern-Text" begin
@@ -997,9 +999,9 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         D = DrumMachine
         id(m, n) = haskey(m, n) ? D.TRACK_IDS[m[n]] : nothing
         m = D.midi_note_map(Dict{String,Any}())                  # TD-27 table, GM as fallback
-        @test [id(m, n) for n in (36, 38, 40, 37, 47, 58, 26, 22, 44, 52, 59, 53, 35, 41, 60, 48)] ==
+        @test [id(m, n) for n in (36, 38, 40, 37, 47, 58, 26, 22, 44, 52, 51, 59, 53, 35, 41, 60, 48)] ==
               ["Kick", "Snare", "Snare", "Rim", "Tom2", "FloorTom", "HHOpen", "HiHat", "HHPedal", "Crash",
-               "Ride", "RideBell", "Kick", "FloorTom", nothing, "Tom"]
+               "Ride", "RideCrash", "RideBell", "Kick", "FloorTom", nothing, "Tom"]
         m = D.midi_note_map(Dict("midi_map" => Dict("38" => "Rim", "60" => "Crash", "36" => "off", "x" => "Kick")))
         @test id(m, 38) == "Rim" && id(m, 60) == "Crash" && id(m, 36) === nothing && id(m, 40) == "Snare"
         hh, sn, kk = D.track_index("HiHat"), D.track_index("Snare"), D.track_index("Kick")
@@ -1609,6 +1611,11 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         # file and MusicXML keep the style; drum songs have no style in the file
         d = D.song_to_dict(song)
         @test d["style"] == "taiko" && haskey(d["pattern"][1]["rows"], "Chu") && !haskey(D.song_to_dict(Song()), "style")
+        rc, cr = D.track_index("RideCrash"), D.track_index("Crash")                   # a drum song that becomes taiko:
+        r = Pattern(16); r.grid[rc, 5] = 3                                            # no ride crash there, its hits go to the chappa
+        rs = D.move_ride_crash!(Song(patterns = [r], chain = [1], style = "taiko"))
+        @test r.grid[cr, 5] == 3 && !any(>(0), r.grid[rc, :]) && D.track_count(rs) == 12 && D.track_count(Song()) == 13
+        @test D.song_track(rs, rc) == D.track_index("Ride") && length(D.song_to_dict(rs)["track"]) == 12
         s2 = D.song_from_dict(d)
         @test D.is_taiko(s2) && s2.patterns[1].grid == p.grid
         @test D.is_taiko(first(import_musicxml(D.musicxml_string(song))))
@@ -1645,7 +1652,7 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         es.tracks[chu].mute = true; cs.tracks[chu].mute = true                        # silent with its drum
         @test maximum(abs, render_song(es, tk) .- render_song(cs, tk)) < 1e-6
         # recorded kit: every track has a source; silence cut, level set, tuned by the sample rate
-        @test sort(first.(D.TAIKO_RECIPE)) == sort(D.TRACK_IDS)
+        @test sort(first.(D.TAIKO_RECIPE)) == sort(setdiff(D.TRACK_IDS, ["RideCrash"]))
         @test D.url_escape("Clash Cymbals, 2.wav") == "Clash%20Cymbals%2C%202.wav"
         mktempdir() do dir
             f = joinpath(dir, "a.wav")
@@ -1727,7 +1734,8 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         D = DrumMachine
         bars(s) = [(p = s.patterns[c]; (p.steps, p.grid[:, 1:p.steps], p.orn[:, 1:p.steps], D.pattern_bpm(s, p))) for c in s.chain]
         # written and read again: the same bars, grid, tempo and swing (ornaments, triplets, 7/4 with rolls)
-        for s in (preset("Funk: Ghost Notes"), preset("Blues: Jump / Swing"),
+        fk = preset("Funk: Ghost Notes"); fk.patterns[1].grid[D.track_index("RideCrash"), 1] = 3
+        for s in (fk, preset("Blues: Jump / Swing"),
                   load_song(joinpath(D.SONG_DIR, "Double-Time Swing (Whiplash-Stil).toml")))
             s2, notes = import_musicxml(D.musicxml_string(s))
             @test bars(s2) == bars(s) && (s2.steps_per_beat, s2.bpm, s2.swing, s2.name) == (s.steps_per_beat, s.bpm, s.swing, s.name)

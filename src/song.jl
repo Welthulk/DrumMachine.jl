@@ -18,7 +18,7 @@ const Call = Tuple{Int,Int,String}
 """
     Pattern(steps = 16)
 
-One bar: a grid of 12 tracks × up to 32 steps. `grid[t, s]` is the level of the hit on track `t`
+One bar: a grid of 13 tracks × up to 32 steps. `grid[t, s]` is the level of the hit on track `t`
 at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its ornament
 (0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
 (0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th of every `m` passes of the
@@ -216,7 +216,20 @@ is_taiko(s::Song) = s.style == "taiko"
 "Ids of the tracks of `song` as its file names them (`Snare`, in a taiko song `Chu`)."
 track_ids(s::Song) = is_taiko(s) ? TAIKO_IDS : TRACK_IDS
 "Display name of track `t` of `song` (in the language of the program)."
-track_label(s::Song, t::Integer) = is_taiko(s) ? TAIKO_TRACKS[t][2] : L(TRACKS[t][2])
+track_label(s::Song, t::Integer) = !is_taiko(s) ? L(TRACKS[t][2]) : t <= length(TAIKO_TRACKS) ? TAIKO_TRACKS[t][2] : ""
+"Number of tracks `song` uses: a taiko song has no ride crash."
+track_count(s::Song) = length(track_ids(s))
+"Moves the ride crashes of a song that becomes a taiko song to the crash track (chappa)."
+function move_ride_crash!(s::Song)
+    a, b = track_index("RideCrash"), track_index("Crash")
+    for p in s.patterns, k in 1:MAXSTEPS
+        p.grid[a, k] > p.grid[b, k] && (p.grid[b, k] = p.grid[a, k]; p.orn[b, k] = p.orn[a, k]; p.cond[b, k] = p.cond[a, k])
+        p.grid[a, k] = 0x00; p.orn[a, k] = 0x00; p.cond[a, k] = 0x00
+    end
+    return s
+end
+"Track of `song` for a hit on track `t`: the ride crash goes to the ride in a taiko song."
+song_track(s::Song, t::Integer) = t <= track_count(s) ? t : track_index("Ride")
 
 "Neutral swing value per grid: straight for 8ths/16ths, exact triplet for triplet grids."
 default_swing(steps_per_beat) = steps_per_beat in (3, 6) ? 2 / 3 : 0.5
@@ -388,7 +401,7 @@ function song_to_dict(s::Song)
         "repeats" => s.repeats, "countin" => s.countin, "click" => s.click, "mono" => s.mono, "swap_lr" => s.swap_lr, "loop" => s.loop,
         "human" => s.human,
         "pattern" => [pattern_to_dict(p, track_ids(s)) for p in s.patterns],
-        "track" => Dict(track_ids(s)[t] => track_to_dict(tp) for (t, tp) in enumerate(s.tracks)),
+        "track" => Dict(track_ids(s)[t] => track_to_dict(s.tracks[t]) for t in 1:track_count(s)),
     )
     is_taiko(s) && (d["style"] = s.style)
     o = orn_tuning_dict(s.orn)
@@ -415,10 +428,10 @@ end
 function pattern_to_dict(p::Pattern, ids = TRACK_IDS)
     d = Dict{String,Any}("steps" => p.steps,
                          "rows" => Dict(ids[t] => row_string(p, t)
-                                        for t in 1:NTRACKS if any(!iszero, @view p.grid[t, 1:p.steps])))
-    orns = Dict(ids[t] => orn_string(p, t) for t in 1:NTRACKS if has_orn(p, t))
+                                        for t in eachindex(ids) if any(!iszero, @view p.grid[t, 1:p.steps])))
+    orns = Dict(ids[t] => orn_string(p, t) for t in eachindex(ids) if has_orn(p, t))
     isempty(orns) || (d["orn"] = orns)
-    conds = Dict(ids[t] => cond_row(p, t) for t in 1:NTRACKS if has_cond(p, t))
+    conds = Dict(ids[t] => cond_row(p, t) for t in eachindex(ids) if has_cond(p, t))
     isempty(conds) || (d["cond"] = conds)
     isempty(p.calls) || (d["calls"] = [string(s, " ", t > 0 ? ids[t] * ": " : "", w) for (s, t, w) in p.calls if s <= p.steps])
     p.bpm > 0 && (d["bpm"] = p.bpm)

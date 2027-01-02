@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.6 (2027-01-02)
+
+- Added the track *Ride Crash*: the ride struck with the shaft of the stick like a crash. It works in all kits, and in the notes it is a bold cross on the top line.
+- Changed MIDI: the edge of the ride on an electronic kit (note 59) now plays *Ride Crash* instead of *Ride*. MIDI files, MusicXML and recording know the track too.
+
 ## 2.2.5 (2027-01-02)
 
 - Changed the website: the menu on the left shows only the pages of the chosen language, and the first page has the links *English* and *Deutsch* too.

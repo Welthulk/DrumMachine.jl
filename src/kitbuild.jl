@@ -23,12 +23,12 @@ const MAX_RR = 4
 # Maximum length per track in seconds (the decay is faded out after that)
 const MAXLEN = Dict("Kick" => 1.2, "Snare" => 1.2, "Rim" => 0.6, "HiHat" => 0.6, "HHOpen" => 2.5,
                     "HHPedal" => 0.6, "Tom" => 2.5, "Tom2" => 2.8, "FloorTom" => 3.0, "Ride" => 5.0,
-                    "RideBell" => 4.0, "Crash" => 5.0)
+                    "RideBell" => 4.0, "Crash" => 5.0, "RideCrash" => 5.0)
 
 # Balance: level of a "normal" hit (layers 3-4) relative to the snare in dB.
 const BALANCE_DB = Dict("Kick" => 0.0, "Snare" => 0.0, "Rim" => -6.0, "HiHat" => -8.0,
                         "HHOpen" => -6.0, "HHPedal" => -12.0, "Tom" => -2.0, "Tom2" => -2.0, "FloorTom" => -2.0,
-                        "Ride" => -6.0, "RideBell" => -6.0, "Crash" => -4.0)
+                        "Ride" => -6.0, "RideBell" => -6.0, "Crash" => -4.0, "RideCrash" => -4.0)
 const SNARE_NORMAL_PEAK = 0.3      # target level of a normal snare hit
 
 "Attack level: peak value of the first 30 ms (all channels)."
@@ -409,7 +409,7 @@ const AVL_KITS = [
             "HHOpen" => ["46-Sabian-13-HatSemi"], "HHPedal" => ["44-Sabian-13-HatPedal"],
             "Tom" => ["45-Ludwig-14-Tom"], "FloorTom" => ["41-Ludwig-16-FloorTom"],
             "Ride" => ["51-Zildjian-24-Ride"], "RideBell" => ["53-Zildjian-24-RideBell"],
-            "Crash" => ["49-Zildjian-20-Crash"]],
+            "Crash" => ["49-Zildjian-20-Crash"], "RideCrash" => ["59-Zildjian-24-RideShank"]],
      choke = ("HiHat", "HHOpen", "HHPedal")),
     (name = "BlondeBop", zip = "BLONDE_BOP_SFZ.zip",
      desc = "TAMA bebop kit (18\" kick, 13\" snare) with sticks – jazz",
@@ -418,7 +418,7 @@ const AVL_KITS = [
             "HHOpen" => ["46-Zildjian-13-HatSemi"], "HHPedal" => ["44-Zildjian-13-HatPedal"],
             "Tom" => ["45-TAMA-10-Tom"], "FloorTom" => ["41-TAMA-14-FloorTom"],
             "Ride" => ["51-SabianAAX-20-RideTip"], "RideBell" => ["53-SabianAAX-20-RideBell"],
-            "Crash" => ["49-Paiste2002-16-Crash"]],
+            "Crash" => ["49-Paiste2002-16-Crash"], "RideCrash" => ["59-SabianAAX-20-RideShank"]],
      choke = ("HiHat", "HHOpen", "HHPedal")),
     (name = "BlondeBopHotRods", zip = "BLONDE_BOP_HR_SFZ.zip",
      desc = "the same TAMA bebop kit played with Hot Rods – quiet, soft attack",
@@ -427,7 +427,7 @@ const AVL_KITS = [
             "HHOpen" => ["46-Zildjian-12-HatSemi-HR"], "HHPedal" => ["44-Zildjian-13-HatPedal-HR"],
             "Tom" => ["45-TAMA-10-TomCenter-HR"], "FloorTom" => ["41-TAMA-14-FloorTomCenter-HR"],
             "Ride" => ["51-SabianAAX-20-RideTip-HR"], "RideBell" => ["53-SabianAAX-20-RideBell-HR"],
-            "Crash" => ["49-Paiste2002-16-Crash-HR"]],
+            "Crash" => ["49-Paiste2002-16-Crash-HR"], "RideCrash" => ["59-SabianAAX-20-RideShank-HR"]],
      choke = ("HiHat", "HHOpen", "HHPedal")),
     # percussion set: cajon instead of kick/snare, congas as toms, shaker/tambourine as hi-hat,
     # foot tambourine as hi-hat pedal, cowbell as ride

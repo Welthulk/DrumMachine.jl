@@ -22,7 +22,7 @@ More: [guide](docs/guide.md), [song format](docs/song-format.md)
 ## Sound
 
 - **Kits:** BlackPearl is included. More recorded kits, 808, 909 and taiko are downloaded when you choose them.
-- **12 tracks:** each with volume, mute, solo, pitch, timing, 3-band EQ, chorus or flanger.
+- **13 tracks:** each with volume, mute, solo, pitch, timing, 3-band EQ, chorus or flanger.
 - **Master effects:** room, hall, echo, drive, lo-fi, with a soft limiter.
 
 More: [kits and licenses](KITS.md)

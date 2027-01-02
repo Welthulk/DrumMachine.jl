@@ -166,6 +166,7 @@ grace = 0.8
 | `Ride` | ride |
 | `RideBell` | ride bell |
 | `Crash` | crash |
+| `RideCrash` | ride, struck like a crash |
 
 A song with `style = "taiko"` uses these names instead. Each stands for the drum track in the third
 column, which is also the name in the `kit.toml` of a kit:

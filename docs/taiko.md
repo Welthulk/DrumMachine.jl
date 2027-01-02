@@ -67,7 +67,8 @@ the text and import it again. The song from before stays.
 ## The score
 
 The first menu in the [notation window](notation.md) sets the song to *Drum kit* or *Taiko*. In a
-taiko song the 12 tracks are the drums of an ensemble, with one line per drum that plays:
+taiko song 12 tracks are the drums of an ensemble, with one line per drum that plays (the track
+*Ride Crash* is not used):
 
 | Line | Tracks in the grid | Notes |
 |---|---|---|

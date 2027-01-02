@@ -14,7 +14,7 @@ Step sequencer in Julia for drum practice: enter a groove, listen to it, export 
 
 ![Screenshot](docs/screenshot.png)
 
-- **Grooves:** 12 tracks, ghost notes, accents, flams, rolls, swing and odd meters, up to 96 patterns per song, 55 presets
+- **Grooves:** 13 tracks, ghost notes, accents, flams, rolls, swing and odd meters, up to 96 patterns per song, 55 presets
 - **Notation:** the song as drum notation with a running cursor, for printing, as a video or as MusicXML
 - **Taiko:** a score with one line per drum, spoken syllables and calls
 - **Kits:** BlackPearl, 808, 909 and a taiko kit included, 14 downloads in the kit menu

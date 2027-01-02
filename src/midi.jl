@@ -30,7 +30,8 @@ const TD27_NOTES = Dict(
     42 => "HiHat", 22 => "HiHat",                    # hi-hat closed bow, edge
     44 => "HHPedal",
     49 => "Crash", 55 => "Crash", 57 => "Crash", 52 => "Crash",   # crash 1 and 2, bow and edge
-    51 => "Ride", 59 => "Ride",                      # ride bow, edge
+    51 => "Ride",                                    # ride bow
+    59 => "RideCrash",                               # ride edge, struck like a crash
     53 => "RideBell",
 )
 "General MIDI drum notes not covered by the TD-27 table."

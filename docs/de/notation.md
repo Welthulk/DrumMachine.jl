@@ -30,6 +30,7 @@ Zählzeit zusammen.
 | Kreuz auf der obersten Linie | Ride |
 | Raute auf der obersten Linie | Ride Bell |
 | fettes Kreuz auf kurzer Linie über dem System | Crash |
+| fettes Kreuz auf der obersten Linie | Ride Crash (das Ride wie ein Crash angeschlagen) |
 | Kreuz im dritten Zwischenraum | Side Stick |
 | Kopf im dritten Zwischenraum | Snare |
 | Kopf im untersten Zwischenraum | Bassdrum |

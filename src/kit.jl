@@ -18,13 +18,14 @@ const TRACKS = [
     ("Ride",     "Ride"),
     ("RideBell", "Ride Bell"),
     ("Crash",    "Crash"),
+    ("RideCrash", "Ride Crash"),          # the ride struck on its edge like a crash
 ]
 const NTRACKS = length(TRACKS)
 const TRACK_IDS = first.(TRACKS)
 
 """
 The tracks of a taiko song (`song.style == "taiko"`), in the order of `TRACKS`: the ensemble takes
-the place of the drum kit. Each drum has a track for the skin (don) and one for the rim (ka); the
+the place of the drum kit (the last track, the ride crash, has no counterpart and is not shown). Each drum has a track for the skin (don) and one for the rim (ka); the
 kane (atarigane) has the open stroke (chan) and the damped one (chi). The order follows the drum
 kit, so that pads and MIDI notes land on a sensible drum: kick = o-daiko, snare and its rim =
 chu-daiko, hi-hat = shime, toms = ko-daiko, ride = kane, crash = chappa.
@@ -188,6 +189,13 @@ function synth_sound(id::AbstractString)
         highpass!(x, 3500)
         att = min.(1.0, t ./ 0.002)
         return finish(x .* att .* exp.(-t ./ 0.9))
+    elseif id == "RideCrash"                               # a larger, heavier cymbal: darker and longer
+        n = _n(3.5); t = _t(n)
+        x = 0.6 .* _metal(n, 1.5; rng) .+ 0.8 .* noise(n)
+        bandpass!(x, 4200, 0.5)
+        highpass!(x, 1500)
+        att = min.(1.0, t ./ 0.002)
+        return finish(x .* att .* exp.(-t ./ 1.2))
     end
     error(L("Unbekanntes Instrument {1}", id))
 end
@@ -195,9 +203,9 @@ end
 "Synthetic kit: one layer per track (dynamics via level only)."
 function synth_kit()
     layers = [[[Sample(synth_sound(id))]] for id in TRACK_IDS]
-    pan = Float32[0, -0.2, -0.2, -0.35, -0.35, -0.35, -0.1, 0.15, 0.4, 0.35, 0.35, -0.4]
-    gain = Float32[1.0, 0.8, 0.7, 0.45, 0.45, 0.4, 0.8, 0.8, 0.8, 0.35, 0.4, 0.4]
-    choke = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+    pan = Float32[0, -0.2, -0.2, -0.35, -0.35, -0.35, -0.1, 0.15, 0.4, 0.35, 0.35, -0.4, 0.35]
+    gain = Float32[1.0, 0.8, 0.7, 0.45, 0.45, 0.4, 0.8, 0.8, 0.8, 0.35, 0.4, 0.4, 0.4]
+    choke = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
     return Kit("Synth", layers, pan, gain, choke)
 end
 
@@ -285,6 +293,11 @@ function load_kit(dir::AbstractString; fallback::Kit = synth_kit())
         gain[t2] = gain[t1]
         choke[t2] = 0
     end
+    tr_, tc, tx = track_index("Ride"), track_index("Crash"), track_index("RideCrash")
+    if !haskey(tr, "RideCrash") && all(t -> layers[t] !== fallback.layers[t], (tr_, tc))
+        layers[tx] = ride_crash(layers[tr_], layers[tc], Float32(gain[tr_]), Float32(gain[tc]))
+        pan[tx] = pan[tr_]; gain[tx] = 1f0; choke[tx] = 0
+    end
     lg = get(cfg, "level_gain", collect(DEFAULT_LEVEL_GAIN))
     return Kit(name, layers, pan, gain, choke, Tuple(Float32.(lg)))
 end
@@ -302,6 +315,52 @@ function lower_tom(layers::Vector{Vector{Sample}}; semitones::Real = TOM2_SEMITO
     fs = SR * 2.0^(-semitones / 12)
     low(x) = resample_sinc(x, fs, SR; taps = 8)          # toms: little high end, 8 taps are plenty
     return [[isstereo(s) ? Sample(low(s.l), low(s.r)) : Sample(low(s.l)) for s in l] for l in layers]
+end
+
+"Semitones the crash is tuned down for a ride crash made from it: a ride is the larger, heavier cymbal."
+const RIDE_CRASH_SEMITONES = 4
+
+"""
+    ride_crash(ride, crash, gride, gcrash) -> layers
+
+The ride struck on its edge like a crash, for a kit without such a recording: the crash tuned
+down, on the side where the ride stands, with the stroke on the ride on top. `gride` and `gcrash`
+are the gains of the two tracks in the kit, the result needs none. At most two recordings per layer.
+"""
+function ride_crash(ride::Vector{Vector{Sample}}, crash::Vector{Vector{Sample}}, gride::Float32, gcrash::Float32)
+    low(x) = slower(x, 2.0^(-RIDE_CRASH_SEMITONES / 12))
+    side(ls) = (s = ls[end][1]; sum(abs2, s.r) - sum(abs2, s.l))
+    swap = side(ride) * side(crash) < 0
+    function mix(r, c)
+        n = max(length(r), length(c))
+        x = zeros(Float32, n)
+        x[1:length(c)] .+= gcrash .* c
+        x[1:length(r)] .+= 0.8f0 * gride .* r
+        return x
+    end
+    return map(enumerate(crash)) do (l, recs)
+        rl = ride[clamp(round(Int, l / length(crash) * length(ride)), 1, length(ride))]
+        map(enumerate(first(recs, 2))) do (k, c)
+            r = rl[mod1(k, length(rl))]
+            cl = low(c.l); cr = isstereo(c) ? low(c.r) : cl
+            swap && ((cl, cr) = (cr, cl))
+            isstereo(c) || isstereo(r) ? Sample(mix(r.l, cl), mix(r.r, cr)) : Sample(mix(r.l, cl))
+        end
+    end
+end
+
+"`x` played at `speed` (< 1 = slower and lower), cubic interpolation: fast, and nothing can alias."
+function slower(x::Vector{Float32}, speed::Real)
+    n = length(x)
+    n < 4 && return copy(x)
+    y = Vector{Float32}(undef, floor(Int, (n - 1) / speed))
+    @inbounds for k in eachindex(y)
+        t = (k - 1) * speed
+        i = floor(Int, t); f = Float32(t - i)
+        a, b, c, d = x[max(i, 1)], x[i+1], x[min(i + 2, n)], x[min(i + 3, n)]
+        y[k] = b + 0.5f0 * f * (c - a + f * (2a - 5b + 4c - d + f * (3 * (b - c) + d - a)))
+    end
+    return y
 end
 
 function load_prefix_layers(dir, prefix)

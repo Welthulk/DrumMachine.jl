@@ -1391,27 +1391,28 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     condpos = [Point2f(s - 0.5, 0.27) for s in 1:MAXSTEPS]
     axes = Axis[]
     mutebtns = Button[]; solobtns = Button[]; volsls = Slider[]; pitchsls = Slider[]; namebtns = Button[]; swapbtns = Button[]
+    vollbs = Label[]; pitchlbs = Label[]
     fx_track = Ref(1)                          # track whose effects are shown on the right
     for t in 1:NTRACKS
         r = t + 1
-        nb = Button(grid[r, 1], label = track_label(eng.song, t), width = 100, height = 30)
+        nb = Button(grid[r, 1], label = track_label(eng.song, t), width = 100, height = 28)
         push!(namebtns, nb)
         on(nb.clicks) do _
             try_put!(eng.pads, (t, 2))         # never blocks (nothing drains it once audio is gone)
             fx_track[] = t
             refresh_fx!()
         end
-        mb = Button(grid[r, 2], label = "M", width = 30, height = 30)
-        sb = Button(grid[r, 3], label = "S", width = 30, height = 30)
+        mb = Button(grid[r, 2], label = "M", width = 30, height = 28)
+        sb = Button(grid[r, 3], label = "S", width = 30, height = 28)
         vbox = grid[r, 4] = GridLayout()
-        push!(swapbtns, Button(vbox[1, 1], label = "L⇄R", width = 44, height = 30, fontsize = 12))
+        push!(swapbtns, Button(vbox[1, 1], label = "L⇄R", width = 44, height = 28, fontsize = 12))
         vs = Slider(vbox[1, 2], range = VOL_DB, startvalue = vol_to_db(song.tracks[t].vol), width = 90)
-        Label(vbox[1, 3], lift(vol_label, vs.value), width = 54, halign = :right, fontsize = 12, color = C_TEXT2)
-        ps = Slider(vbox[1, 4], range = PITCH_ST, startvalue = round(Int, song.tracks[t].pitch), width = 56, height = 30)
-        Label(vbox[1, 5], lift(pitch_label, ps.value), width = 26, halign = :right, fontsize = 12, color = C_TEXT2)
+        vl = Label(vbox[1, 3], lift(vol_label, vs.value), width = 54, halign = :right, fontsize = 12, color = C_TEXT2)
+        ps = Slider(vbox[1, 4], range = PITCH_ST, startvalue = round(Int, song.tracks[t].pitch), width = 56, height = 28)
+        pl = Label(vbox[1, 5], lift(pitch_label, ps.value), width = 26, halign = :right, fontsize = 12, color = C_TEXT2)
         colgap!(vbox, 4); colgap!(vbox, 3, 10)
-        push!(mutebtns, mb); push!(solobtns, sb); push!(volsls, vs); push!(pitchsls, ps)
-        ax = Axis(grid[r, 5]; height = 30, backgroundcolor = :transparent,
+        push!(mutebtns, mb); push!(solobtns, sb); push!(volsls, vs); push!(pitchsls, ps); push!(vollbs, vl); push!(pitchlbs, pl)
+        ax = Axis(grid[r, 5]; height = 28, backgroundcolor = :transparent,
                   xrectzoom = false, yrectzoom = false, xzoomlock = true, yzoomlock = true,
                   xpanlock = true, ypanlock = true, BARE_AXIS...)
         for k in (:rectanglezoom, :scrollzoom, :dragpan, :limitreset)
@@ -1427,7 +1428,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             ev.type in (MouseEventTypes.leftclick, MouseEventTypes.rightclick) || return
             p = cur_pattern()
             s = floor(Int, ev.data[1]) + 1
-            1 <= s <= p.steps || return
+            1 <= s <= p.steps && t <= track_count(eng.song) || return
             v = p.grid[t, s]
             m = orn_mode[]; c = cond_mode[]
             remember!()
@@ -1448,7 +1449,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             return Consume(true)
         end
     end
-    colgap!(grid, 8); rowgap!(grid, 4)
+    colgap!(grid, 8); rowgap!(grid, 3)
     leg = Label(grid[NTRACKS+2, 5], L("Ghost (o)  ·  normal (x)  ·  Akzent (X)     2 Doppelschlag  ·  z Buzz  ·  f Flam  ·  r Drag  ·  l links     Klick auf den Spurnamen = Vorhören + Effekte"),
                 halign = :left, color = C_TEXT2, fontsize = 12, tellwidth = false)
 
@@ -1712,8 +1713,15 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
     end
 
+    function show_row!(t, on)
+        for b in (namebtns[t], mutebtns[t], solobtns[t], swapbtns[t], volsls[t], pitchsls[t], vollbs[t], pitchlbs[t], axes[t])
+            set_if_changed!(b.blockscene.visible, on)
+        end
+        set_if_changed!(axes[t].scene.visible, on)
+    end
     function refresh_tracks!()
         for t in 1:NTRACKS
+            show_row!(t, t <= track_count(eng.song))         # a taiko song has no ride crash
             tp = eng.song.tracks[t]
             mutebtns[t].buttoncolor[] = tp.mute ? C_MUTE : C_BTN
             solobtns[t].buttoncolor[] = tp.solo ? C_SOLO : C_BTN
@@ -2347,6 +2355,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function midi_hit!(h)
         cfg = midi_cfg[]
         t = get(cfg.map, h.note, 0)
+        t == 0 || (t = song_track(eng.song, t))
         if t == 0
             status[] = L("MIDI: Note {1} (Velocity {2}) ist keiner Spur zugeordnet, siehe [midi_map] in Docs → MIDI.", h.note, h.vel)
             return
@@ -2482,6 +2491,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         s = eng.song
         lock(eng.lock) do
             s.patterns = copy.(pats); s.chain = copy(chain)
+            is_taiko(s) && move_ride_crash!(s)                   # the state may be older than the change to taiko
             n = length(s.patterns)
             eng.edit_pat = clamp(k, 1, n)
             eng.seq = [p > n ? -1 : p for p in eng.seq]          # a pattern that is gone: the edit pattern
@@ -3039,8 +3049,10 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         end
         if session.style[] != ""                             # drum notation or taiko, set in the notation window
             want = session.style[]; session.style[] = ""
+            want == "taiko" && !is_taiko(eng.song) && (remember!(); lock(() -> move_ride_crash!(eng.song), eng.lock))
             eng.song.style = want
-            refresh_tracks!(); refresh_fx!()
+            fx_track[] = min(fx_track[], track_count(eng.song))
+            refresh_tracks!(); refresh_fx!(); refresh_grid!()
             if want == "taiko" && !startswith(eng.song.kit, "Taiko")       # the taiko kit with it: recordings if installed
                 k = something(findfirst(==("Taiko"), kitnames), findfirst(==(TAIKO_KIT), kitnames))
                 select_kit!(k)

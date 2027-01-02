@@ -168,6 +168,7 @@ grace = 0.8
 | `Ride` | Ride |
 | `RideBell` | Ride Bell |
 | `Crash` | Crash |
+| `RideCrash` | Ride, wie ein Crash angeschlagen |
 
 In einem Song mit `style = "taiko"` heißen die Spuren anders. Die dritte Spalte zeigt, welcher
 Schlagzeug-Spur sie entsprechen; diesen Namen benutzt auch die `kit.toml` eines Kits:
