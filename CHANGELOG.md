@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.4 (2027-01-02)
+
+- Added the documentation in German, on the website and in the *Docs* window when the program runs in German.
+- Added a documentation page for taiko: how to write a piece in syllables (`Don doko Don ka`) and import it.
+- Changed the documentation: about a third shorter, the English pages use the English button names, and the feature list has pictures.
+- Fixed closed hi-hat and pedal on the same step: the pedal cut off the hi-hat, now both are heard.
+
 ## 2.2.3 (2027-01-02)
 
 - Changed the menus for presets and songs: they open as wide panels like the kit menu, with the presets grouped by style and your own songs separate from the example songs.

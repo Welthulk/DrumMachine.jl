@@ -1,4 +1,4 @@
-# Documentation viewer: shows the Markdown files from docs/ inside the app (window "Docs").
+# Documentation viewer: shows the Markdown files from docs/ (German: docs/de/) inside the app (window "Docs").
 # Markdown is turned into plain, wrapped text pages; tables become compact per-row blocks so that
 # they fit the window. Each `##`/`###` heading starts a new page; a section longer than the window
 # is split at paragraph boundaries into several pages ("Heading (1/2)").
@@ -6,6 +6,7 @@
 using Markdown
 
 const DOCS_DIR = normpath(joinpath(@__DIR__, "..", "docs"))
+const LANG_LINE = r"^(English \| \[Deutsch\]|\[English\])[^\n]*\n"m   # link to the other language, for the website
 const DOC_WIDTH = 88                       # characters per line in the viewer
 const DOC_LINES = 40                       # lines per page that fit the window
 
@@ -127,10 +128,10 @@ the page "Overview". A section with more than `lines` lines becomes several page
 "Heading (1/2)", "Heading (2/2)". A file without any text gets one empty "Overview" page.
 """
 function doc_pages(path::AbstractString; width::Int = DOC_WIDTH, lines::Int = DOC_LINES)
-    md = Markdown.parse(read(path, String))
+    md = Markdown.parse(replace(read(path, String), "\r\n" => "\n", LANG_LINE => ""))
     title = splitext(basename(path))[1]
     pages = Tuple{String,String}[]
-    cur = "Overview"; buf = String[]
+    cur = L("Übersicht"); buf = String[]
     function flush!()
         txt = strip(join(filter(!isempty, buf), "\n\n"), '\n')
         empty!(buf)
@@ -154,7 +155,7 @@ function doc_pages(path::AbstractString; width::Int = DOC_WIDTH, lines::Int = DO
         end
     end
     flush!()
-    isempty(pages) && push!(pages, ("Overview", ""))   # a stub with only a title still gets one page
+    isempty(pages) && push!(pages, (L("Übersicht"), ""))   # a stub with only a title still gets one page
     return title, pages
 end
 
@@ -173,11 +174,19 @@ function changelog_doc(path::AbstractString = CHANGELOG_PATH)
     return [(basename(path), title, pages[1:min(end, CHANGELOG_PAGES)])]
 end
 
-"All Markdown documents in docs/ as (file name, title, pages), sorted by file name."
+"""
+The Markdown documents of docs/ in the language of the interface as (file name, title, pages), sorted
+by file name. docs/de also has the German features, kits and so on for the website; they are left out.
+"""
 function load_docs(dir::AbstractString = DOCS_DIR)
     isdir(dir) || return Tuple{String,String,Vector{Tuple{String,String}}}[]
-    [(f, doc_pages(joinpath(dir, f))...) for f in sort(readdir(dir)) if endswith(f, ".md")]
+    function file(f)
+        de = joinpath(dir, "de", f)
+        return LANG[] === :de && isfile(de) ? de : joinpath(dir, f)
+    end
+    [(f, doc_pages(file(f))...) for f in sort(readdir(dir)) if endswith(f, ".md")]
 end
+docs_folder() = LANG[] === :de ? "docs/de" : "docs"
 
 # ---------------------------------------------------------------------------
 # Window
@@ -188,7 +197,7 @@ Figure of the documentation viewer: one button per document at the top, the page
 document on the left, the text on the right. ◀ ▶ and the arrow keys turn the pages. `dir` is the
 folder of the documents in the repository ("" for its root), for the path shown and the GitHub link.
 """
-docs_figure(docs = load_docs(); dir::AbstractString = "docs") = with_theme(DM_THEME) do
+docs_figure(docs = load_docs(); dir::AbstractString = docs_folder()) = with_theme(DM_THEME) do
     f = Figure(size = (1040, 800), figure_padding = 16)
     if isempty(docs)
         Label(f[1, 1], L("Keine Dokumentation gefunden in {1}", isempty(dir) ? dirname(CHANGELOG_PATH) : DOCS_DIR), color = C_TEXT2)
@@ -261,7 +270,7 @@ docs_figure(docs = load_docs(); dir::AbstractString = "docs") = with_theme(DM_TH
 end
 
 "Opens the documentation window (`docs`, `dir`: see `docs_figure`)."
-function show_docs(docs = load_docs(); dir::AbstractString = "docs", title::AbstractString = "DrumMachine – Docs")
+function show_docs(docs = load_docs(); dir::AbstractString = docs_folder(), title::AbstractString = "DrumMachine – Docs")
     screen = display(GLMakie.Screen(; title), docs_figure(docs; dir))
     set_icon!(screen)
     return screen

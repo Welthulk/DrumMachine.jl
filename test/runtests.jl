@@ -255,6 +255,14 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         v = D.start_voice!(eng, st, 1f0, 0.5f0, 1.0, 1, 0; swap = true)
         @test v.buf === st.r && v.bufr === st.l && v.gl > v.gr          # channels swapped, pan mirrored
         mo = D.Sample(Float32[1, 1, 1])
+        # hi-hat and pedal on the same step both ring; later, and with the open hi-hat, they cut each other off
+        for (t1, t2, age, cut) in (("HiHat", "HHPedal", 0, false), ("HHPedal", "HiHat", 400, false), ("HiHat", "HHPedal", 2000, true),
+                                   ("HHOpen", "HHPedal", 0, true), ("HiHat", "HiHat", 0, true))
+            h = D.start_voice!(eng, mo, 1f0, 0f0, 1.0, D.track_index(t1), 1); h.pos = age
+            D.start_voice!(eng, mo, 1f0, 0f0, 1.0, D.track_index(t2), 1)
+            @test (h.fade > 0) == cut
+            foreach(x -> x.active = false, eng.voices)
+        end
         a = D.start_voice!(eng, mo, 1f0, 0.6f0, 1.0, 1, 0)
         b = D.start_voice!(eng, mo, 1f0, 0.6f0, 1.0, 1, 0; swap = true)
         @test a.gl ≈ b.gr && a.gr ≈ b.gl && a.gr > a.gl                  # mono: mirrored position
@@ -561,14 +569,21 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         end
         @test lay[1] == lay[2] && lay[1][1] != lay[1][2]
         docs = D.load_docs()                                                        # docs viewer finds docs/
-        @test !isempty(docs) && all(p -> !isempty(p[2]), docs[1][3])
-        @test all(length(split(p[2], '\n')) <= D.DOC_LINES for d in docs for p in d[3])  # pages fit the window
+        lang0 = D.LANG[]
+        for (lang, title) in ((:de, "Handbuch"), (:en, "Guide"))                    # every page in both languages
+            D.LANG[] = lang; docs = D.load_docs()
+            @test docs[1][1:2] == ("guide.md", title) && !any(p -> isempty(p[2]) || occursin("[English]", p[2]), docs[1][3])
+            @test all(length(split(p[2], '\n')) <= D.DOC_LINES for d in docs for p in d[3])  # pages fit the window
+            @test all(length(d[3]) <= D.CHANGELOG_PAGES + 4 for d in docs)          # so does the list of pages
+        end
+        D.LANG[] = lang0
+        @test all(f -> isfile(joinpath(D.DOCS_DIR, "de", f)), first.(docs))         # none without a translation
         cl = D.changelog_doc()                                                      # changelog: one page per version
         @test cl[1][1:2] == ("CHANGELOG.md", "Changelog") && 1 <= length(cl[1][3]) <= D.CHANGELOG_PAGES
         @test occursin(r"^(Unreleased|\d+\.\d+\.\d+ )", cl[1][3][1][1]) && isempty(D.changelog_doc("nix.md"))
         mktempdir() do dir                                                          # stub: still one page
-            f = joinpath(dir, "t.md"); write(f, "# T\n")
-            @test D.doc_pages(f) == ("T", [("Overview", "")])
+            f = joinpath(dir, "t.md"); write(f, "# T\r\n\r\n[English](../t.md) | Deutsch\r\n")   # Windows line ends
+            @test D.doc_pages(f) == ("T", [(D.L("Übersicht"), "")])
         end
         @test D.split_lines(join(["intro", "", join(["  row $k\n      text" for k in 1:30], '\n')], '\n'), 40) ==
               [join(["intro", "", join(["  row $k\n      text" for k in 1:19], '\n')], '\n'),

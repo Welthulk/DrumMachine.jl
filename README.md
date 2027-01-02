@@ -52,7 +52,8 @@ The **?** button in the program explains the controls. The pages are also [onlin
 | Page | Content |
 |---|---|
 | [Guide](docs/guide.md) | installation, start, editing patterns, crackles and dropouts, settings, log |
-| [Notation](docs/notation.md) | drum notation, taiko score, printing, video, MusicXML |
+| [Notation](docs/notation.md) | drum notation, printing, video, MusicXML |
+| [Taiko](docs/taiko.md) | taiko score, importing pieces written in syllables (`Don doko Don ka`) |
 | [MIDI](docs/midi.md), [TD-27](docs/td27.md) | recording from an e-drum kit, playing through the module, MIDI files |
 | [Metronome](docs/metronome.md), [WAV editor](docs/wav-editor.md), [Setup player](docs/player.md) | the other windows |
 | [Song format](docs/song-format.md) | the song files, all keys |

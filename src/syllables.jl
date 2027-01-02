@@ -348,7 +348,7 @@ call. In parentheses everything is twice as fast, `dongo` is a swung pair. Capit
 accent, `<don` is soft, `klack` the sticks struck together. A bar line and the end of a line fill the bar with rests. `||: :||` repeats, `x3` behind it
 three times. Lines of different drums below each other sound together, an empty line starts the next
 section; a line without a drum belongs to the drum before it. A line `Arme: R - L -` tells which
-arm swings, it is only shown in the score. See `docs/notation.md`.
+arm swings, it is only shown in the score. See `docs/taiko.md`.
 """
 function import_syllables(src::AbstractString; name::AbstractString = "")
     isfile_ = !occursin('\n', src) && ncodeunits(src) < 4000 && try isfile(src) catch; false end

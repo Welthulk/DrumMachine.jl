@@ -2,22 +2,18 @@
 
 [English](../guide.md) | Deutsch
 
-Installation, Start und Bedienung von DrumMachine, soweit es dafür keine eigene Seite gibt. Die
-übrigen Seiten sind englisch: [Noten](../notation.md), [Song-Format](../song-format.md),
-[MIDI und E-Drum](../midi.md), [Einstellungen am TD-27](../td27.md), [Metronom](../metronome.md),
-[WAV-Editor](../wav-editor.md), [Setup-Player](../player.md), [Kits](../../KITS.md),
-[alle Funktionen](../../FEATURES.md).
+Hier steht, wie du DrumMachine installierst, startest und bedienst. Zu diesen Themen gibt es eigene
+Seiten: [Noten](notation.md), [Taiko](taiko.md), [Song-Format](song-format.md), [MIDI und
+E-Drum](midi.md), [Einstellungen am TD-27](td27.md), [Metronom](metronome.md),
+[WAV-Editor](wav-editor.md), [Setup-Player](player.md), [Kits](kits.md), [alle Funktionen](features.md).
 
-Die Oberfläche gibt es auf Deutsch und Englisch (Buttons *DE* / *EN* in der Kopfzeile;
-voreingestellt ist die Systemsprache). Die Bedienung erklärt der **?**-Button im Programm, *Docs*
-zeigt die englischen Seiten. *Info* zeigt Version, Autor, Datum der letzten Änderung und die
-Lizenzen der Kits.
+Oben im Fenster kannst du mit *DE* und *EN* die Sprache umstellen. Eine kurze Hilfe bekommst du mit
+**?**, und unter *Docs* kannst du diese Seiten auch im Programm lesen.
 
 ## Installation
 
-Getestet unter Linux mit Julia 1.13, läuft auch unter Windows (MIDI dort ungetestet; macOS: siehe
-[PLATFORMS.md](../../PLATFORMS.md)). Gebraucht werden ein Grafiktreiber mit OpenGL (für GLMakie) und
-eine Soundkarte. PortAudio bringt Julia selbst mit.
+DrumMachine wird unter Linux entwickelt und läuft auch unter Windows. Was auf welchem System geht, steht
+unter [Plattformen](platforms.md). Du brauchst einen Grafiktreiber mit OpenGL und eine Soundkarte.
 
 1. **Julia installieren**, am einfachsten mit [juliaup](https://github.com/JuliaLang/juliaup):
 
@@ -31,9 +27,9 @@ eine Soundkarte. PortAudio bringt Julia selbst mit.
    julia -t auto -e 'using Pkg; Pkg.add("DrumMachine"); using DrumMachine; DrumMachine.run()'
    ```
 
-   Eigene Songs und WAV-Exporte liegen dann in `~/.local/share/DrumMachine/songs`.
+   Deine Songs und Exporte liegen dann in `~/.local/share/DrumMachine/songs`.
 
-   **Oder** Repo holen und Pakete installieren (dauert beim ersten Mal einige Minuten):
+   **Oder** du holst dir den Quellcode von GitHub (das dauert beim ersten Mal einige Minuten):
 
    ```bash
    git clone https://github.com/Welthulk/DrumMachine.jl.git
@@ -41,187 +37,171 @@ eine Soundkarte. PortAudio bringt Julia selbst mit.
    julia --project=. -e 'using Pkg; Pkg.instantiate()'
    ```
 
-   Songs und Exporte landen dann im Ordner `songs/` des Repos (auch bei `Pkg.develop`).
+   Dann liegen Songs und Exporte im Unterordner `songs/`.
 
-3. **Empfohlenes Systemprogramm:** `zenity` (GNOME) oder `kdialog` (KDE) für die Datei-Dialoge
-   (`sudo apt install zenity`). Zum Entpacken der Kits (bsdtar) und für den AAC-Export (ffmpeg)
-   bringt das Paket `LibArchive_jll` und `FFMPEG_jll` mit, dafür muss nichts installiert werden.
+3. **Unter Linux** brauchst du noch `zenity` (GNOME) oder `kdialog` (KDE), sonst öffnen sich keine
+   Datei-Dialoge. Oft ist eins davon schon da, sonst hilft `sudo apt install zenity`.
 
-Benötigte Julia-Pakete und Programme sowie die bekannten Lücken für eine Portierung stehen in
-[PLATFORMS.md](../../PLATFORMS.md) (englisch). Wer portieren möchte, ist herzlich eingeladen; weitere
-Möglichkeiten zu helfen (testen, Songs, Hardware) stehen in [SUPPORT.md](../../SUPPORT.md) (englisch).
+Welche Pakete und Programme benutzt werden, steht unter [Plattformen](platforms.md).
 
 ## Start
 
-Aus dem Paketregister installiert:
+Hast du DrumMachine aus dem Paketregister installiert, startest du es so:
 
 ```bash
 julia -t auto -e 'using DrumMachine; DrumMachine.run()'
 ```
 
-oder über das Startsymbol, siehe unten. In einem Checkout des Repos:
+Bequemer geht es mit dem Startsymbol, siehe unten. Hast du den Quellcode geholt, wechsle in den Ordner
+und starte:
 
 ```bash
 ./start_drum.sh
 # oder: julia -t auto --project=. run.jl
 ```
 
-Unter Windows: `start_drum.bat` (Doppelklick oder aus `cmd`), mit denselben Optionen wie
-`start_drum.sh`.
+Unter Windows machst du stattdessen einen Doppelklick auf `start_drum.bat`.
 
-Wichtig: aus einem normalen Terminal starten. In Umgebungen ohne OpenGL (z. B. VS Code als Flatpak)
-öffnet sich kein Fenster.
+Starte das Programm aus einem normalen Terminal. Aus VS Code als Flatpak zum Beispiel öffnet sich kein
+Fenster, weil dort OpenGL fehlt.
 
 ## Schneller Start mit Sysimage
 
-Fehlt das Sysimage `build/drummachine.so` (GLMakie und die Audio-Pakete, fertig übersetzt), fragt
-`./start_drum.sh`, ob es jetzt gebaut werden soll (je nach Rechner 5 bis über 30 Minuten; der Bau
-zeigt Schritt und Laufzeit, ab dem zweiten Bau einen Balken, gemessen an der Dauer des letzten).
-Danach meldet das Skript bei jedem Start, ob es das Image gefunden hat, und fragt nach Paket-Updates
-oder einem Julia-Update (z. B. per juliaup) von selbst nach einem Neubau. Ein Update von DrumMachine
-(`git pull`) lässt das Image gültig. Direkt bauen: `./start_drum.sh --build`; ohne Image starten:
-`./start_drum.sh --no-image`; nur den Setup-Player (für die Bühne, immer mit `--prio`):
-`./start_drum.sh --player`; alle Optionen: `./start_drum.sh --help`.
+Mit einem Sysimage startet das Programm deutlich schneller. Das ist eine Datei (`build/drummachine.so`),
+in der die großen Pakete schon fertig übersetzt sind. Fehlt sie oder ist sie veraltet, fragt
+`./start_drum.sh`, ob sie gebaut werden soll. Das dauert je nach Rechner 5 bis über 30 Minuten; den
+Fortschritt siehst du dabei. Nach einem Update von DrumMachine musst du sie nicht neu bauen.
 
-Während das Programm lädt, erscheinen Punkte im Terminal. Beim Start ohne aktuelles Sysimage nach
-einem Update wird DrumMachine einmal neu übersetzt, das dauert ein bis zwei Minuten.
+| Option | Wirkung |
+|---|---|
+| `./start_drum.sh --build` | baut das Image |
+| `./start_drum.sh --no-image` | startet ohne Image |
+| `./start_drum.sh --player` | nur der Setup-Player, mit hoher Priorität |
+| `./start_drum.sh --help` | alle Optionen |
+
+`julia tools/build_sysimage.jl --full` packt auch DrumMachine selbst hinein. Dann startet es noch etwas
+schneller, du musst aber nach jedem Update neu bauen.
+
+Ohne Sysimage dauert der erste Start nach einem Update ein bis zwei Minuten länger.
 
 ## Startsymbol und Update
 
-*Info* → *Desktop-Symbol anlegen* legt ein Startsymbol auf den Desktop und ins Programmmenü (Linux
-und Windows); *Info* → *Update* aktualisiert ein installiertes Paket; in einem git-Checkout führt es
-`git pull` aus. *Info* → *Changelog* zeigt die Änderungen der letzten Versionen. Das Programm läuft
-nur einmal: ein zweiter Start zeigt einen Hinweis. Beim Start über das Symbol meldet ein kleines
-Fenster, dass es lädt; in einem git-Checkout nutzt das Symbol das Sysimage und fragt in einem
-Fenster, ob es neu gebaut werden soll, wenn es veraltet ist.
+Im Fenster *Info* findest du drei nützliche Buttons:
+
+- *Desktop-Symbol anlegen* legt ein Startsymbol auf den Desktop und ins Programmmenü (Linux und Windows).
+- *Update* holt die neueste Version.
+- *Changelog* zeigt, was sich in den letzten Versionen geändert hat.
 
 ## Grooves und Beispiel-Songs
 
-55 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
-Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*.
-Ausgearbeitete Beispiel-Songs mit Form, Fills und Spur-Effekten liegen in `songs/`
-(*Eigenen Song laden*), zwei davon für Taiko. Beide Menüs öffnen sich als breites Feld mit Gruppen.
+Unter *Preset laden …* findest du 55 Grooves, von Rock und Funk über Jazz und Latin bis zu Jungle und
+ungeraden Takten. Unter *Eigenen Song laden …* stehen deine eigenen Songs und fertige Beispiel-Songs,
+zwei davon für Taiko.
 
 ## Patterns bearbeiten
 
-- **Bedingung** (neben *Verzierung*): Ein Linksklick lässt eine Note nur mit einer
-  Wahrscheinlichkeit spielen (z. B. 50 %) oder nur im n. von m Durchläufen (`4:4` = jedes 4. Mal).
-  Die Zelle zeigt `50` oder `4:4`. So klingen Loops weniger statisch, auch zusammen mit *Human*.
-- **Bearbeiten …** (Pattern-Zeile): Rückgängig und Wiederholen (Strg+Z, Strg+Y), Pattern kopieren
-  und in ein anderes Pattern oder einen anderen Song einfügen (Strg+C, Strg+V), auf zwei Takte
-  verdoppeln, um einen Schritt verschieben, leeren. *Neu: …* legt eine Variation als neues Pattern
-  an: Ghost Notes, zusätzliche Bassdrum, offene Hi-Hat am Ende, Crash auf 1, Hi-Hat halbiert.
-- **Grooves aus dem Netz**: einen Link der musicca.com-Drum-Machine kopieren und Strg+V drücken,
-  oder Drum-JSON-Dateien (OneMotion) mit *Import …* einlesen; daraus wird jeweils ein neuer Song.
-- **Noten**: *Import …* liest auch die Schlagzeugstimme aus MusicXML-Dateien (`.musicxml`, `.mxl`)
-  aus MuseScore und anderen Notenprogrammen, Wiederholungen und Voltenklammern werden
-  ausgeschrieben. *MusicXML* im Notenfenster schreibt einen Song als Noten, *Drucken* druckt die
-  Noten über ein PDF ([notation.md](../notation.md), englisch).
+- **Rückgängig:** Mit Strg+Z nimmst du bis zu 100 Schritte zurück, mit Strg+Y stellst du sie wieder her.
+- **Kopieren:** Mit Strg+C und Strg+V kopierst du ein Pattern in ein anderes, auch in einen anderen Song.
+- **Mehr unter *Bearbeiten …*:** Dort kannst du ein Pattern auf zwei Takte verdoppeln, um einen Schritt
+  verschieben oder leeren. Mit *Neu: …* legst du eine Variation davon an, zum Beispiel mit Ghost Notes,
+  zusätzlicher Bassdrum oder einem Crash auf der 1.
+- **Fills:** *+ Fill* macht aus dem aktuellen Groove ein passendes Fill. Es gibt 7 Arten.
+- **Abwechslung:** Im Menü *Bedingung* wählst du zum Beispiel `50 %` oder `4:4` und klickst dann auf eine
+  Note. Sie erklingt dann nur in der Hälfte der Fälle oder nur bei jedem 4. Durchlauf.
+- **Grooves aus dem Netz:** Kopiere einen Link der Drum-Machine von musicca.com und drücke Strg+V. Mit
+  *Import …* liest du Drum-JSON-Dateien (OneMotion) und Noten aus MuseScore und anderen Programmen ein
+  ([Noten](notation.md)). Daraus wird jeweils ein neuer Song.
+
+## Spuren
+
+Jede Spur kannst du für sich einstellen:
+
+- **Lautstärke** von −30 bis +12 dB, dazu stumm (*M*) und Solo (*S*)
+- **Tonhöhe** bis zu 12 Halbtöne höher oder tiefer
+- **Feel:** Die Spur spielt bis zu 40 ms früher oder später, zum Beispiel für eine Snare, die sich etwas
+  Zeit lässt.
+- **EQ** mit drei Bändern, dazu Chorus oder Flanger
+- **Links und rechts** tauschen
+
+Geschlossene, offene und getretene Hi-Hat schneiden sich gegenseitig ab, wie am echten Schlagzeug. Nur wenn
+geschlossene Hi-Hat und Pedal genau gleichzeitig kommen, hörst du beide. Manche Kits haben nur zwei Toms. Das
+mittlere Tom ist dann das hohe, 3 Halbtöne tiefer gestimmt.
+
+## Songs und Ordner
+
+Wo deine Songs und Exporte liegen, legst du mit *Song-Ordner …* und *Export-Ordner …* fest. Beides geht auch
+in der Einstellungsdatei (`song_dir`, `export_dir`) oder mit den Umgebungsvariablen `DRUMMACHINE_SONG_DIR` und
+`DRUMMACHINE_EXPORT_DIR`.
+
+Ist der Schalter *Bearbeiten* an, überschreibt *Speichern* den geladenen Song ohne Rückfrage. Änderst du einen Beispiel-Song des installierten Pakets, wird er als neue Datei gespeichert,
+das Original bleibt erhalten.
+Umlaute und Sonderzeichen ersetzt das Programm bei Exporten, weil viele Drum-Module sie nicht lesen können.
 
 ## Noten und Taiko
 
-*Noten* zeigt den Song als Schlagzeugnoten, die Marke läuft beim Spielen mit. Das Fenster hat einen
-eigenen Play-Knopf, ein Übungstempo von 50 bis 150 % und ein Menü für die Betonung von Hi-Hat und
-Ride. *Video* schreibt die Noten mit laufender Marke und Ton als .mp4
-([notation.md](../notation.md), englisch).
-
-Das Menü *Schlagzeug / Taiko* in diesem Fenster macht einen Song zum Taiko-Stück: Die Spuren sind
-O-Daiko, Chu-Daiko, Ko-Daiko, Shime, Kane, Chappa und Suzu, und die Noten werden zur Partitur mit
-einer Zeile pro Trommel und den gesprochenen Silben (don, do ko, ka) über den Noten. Beispiele sind
-*Taiko Echo* und *Taiko Matsuri* in `songs/`. Ein Stück lässt sich auch als Silben tippen
-(`Don doko Don ka`) und als Textdatei mit *Import …* oder mit Strg+V einlesen.
-
-![Noten](../notation-de.png)
-
-![Taiko-Partitur](../notation-taiko-de.png)
+Mit *Noten* siehst du deinen Song als Schlagzeugnoten. Du kannst dort langsamer üben, die Noten drucken
+oder ein Video davon machen ([Noten](notation.md)). Für Taiko-Stücke gibt es eine eigene Partitur mit den
+gesprochenen Silben. Du kannst ein Stück auch einfach als Silben eintippen (`Don doko Don ka`) und
+importieren ([Taiko](taiko.md)).
 
 ## Gegen Knackser und Aussetzer
 
-- **GC-Pause** (Transportzeile): hält die Speicherbereinigung von Julia (Garbage Collection, GC)
-  beim Abspielen für 2–20 min an. Sie läuft bei Stop, nach Ablauf der Zeit oder unter 1 GB freiem
-  Speicher wieder.
-- **Audio-Puffer:** Play/Stop reagieren mit dem Puffer, voreingestellt 80 ms (Windows: 150 ms).
-  Knackt es, unter *Audio …* → *Puffer* einen größeren wählen, z. B. 150 ms (20 bis 500 ms,
-  gespeichert als `audio_latency` in Sekunden in `~/.config/DrumMachine/settings.toml`). Er gilt
-  sofort.
-- **Treiber (Windows):** Der Ton läuft über WASAPI, MME ist der Rückfall. *Audio …* → *Treiber*
-  setzt einen der beiden an die erste Stelle (gespeichert als `audio_api`) und schaltet sofort um.
-- **Hohe Priorität:** *Audio …* → *Hohe Priorität* einschalten (gespeichert als `prio = true`, gilt
-  sofort und bei jedem Start) oder mit `./start_drum.sh --prio` starten (in `--player` enthalten).
-  Unter Linux läuft das Programm dann mit `nice -15` und der Audio-Thread mit Echtzeit-Priorität 70,
-  unter Windows bekommt das Programm die Prioritätsklasse „hoch“ (der Audio-Thread läuft dort immer
-  „zeitkritisch“). Einen Wert muss man nirgends eintragen, das Programm nimmt, was das System
-  erlaubt. Unter Linux braucht ein normaler Benutzer dafür einmalig die Rechte, siehe unten. Ohne
-  die Rechte läuft das Programm normal und sagt Bescheid. Ein Setuid- oder Sticky-Bit am Skript
-  hilft nicht: Linux ignoriert Setuid bei Skripten, Root-Rechte sind nicht nötig.
+Knackt oder stockt der Ton, probiere diese Dinge der Reihe nach:
 
-Die Rechte für die hohe Priorität unter Linux stellt PipeWire bereit, für die Gruppe `pipewire` (der
-erste Befehl legt die Gruppe nur an, falls sie fehlt):
+1. **Größerer Puffer:** Wähle unter *Audio …* → *Puffer* einen höheren Wert, zum Beispiel 150 ms. Play und
+   Stop reagieren dann etwas später.
+2. **GC-Pause:** Julia räumt zwischendurch den Speicher auf, und das kann man hören. Mit der *GC-Pause* oben
+   im Fenster wartet es damit 2 bis 20 Minuten.
+3. **Hohe Priorität:** Schalte sie unter *Audio …* ein. Unter Linux musst du dir dafür einmal die Rechte
+   geben, siehe unten.
+4. **Anderer Treiber** (nur Windows): Unter *Audio …* → *Treiber* kannst du zwischen WASAPI und MME wechseln.
+
+Kommt der Ton ins Stocken, steht das auch in der Statuszeile und im Log.
+
+**Kopfhörer angesteckt?** Drücke unter *Audio …* auf *Neu suchen* und wähle den Ausgang. Unter Windows
+wechselt *Standard (System)* von selbst mit.
+
+**Die Soundkarte geht unter Linux nicht auf?** Starte das Programm mit `DRUMMACHINE_ALSA_DEBUG=1`. Dann siehst
+du im Terminal die Fehlermeldungen der Soundkarte.
+
+**Rechte für die hohe Priorität unter Linux:** Gib einmal diesen Befehl ein und melde dich danach ab und wieder
+an.
 
 ```bash
 sudo groupadd -f pipewire && sudo usermod -aG pipewire $USER
 ```
 
-Danach ab- und wieder anmelden; `ulimit -r` zeigt dann 95 statt 0.
+Hat es geklappt, zeigt `ulimit -r` den Wert 95 statt 0.
 
 ## Aufnahme vom E-Drum
 
-Das Modul per USB anschließen, im Menü *MIDI* (Transportleiste) wählen und *● Aufnahme* drücken: ein
-Fenster geht auf, ein Klick läuft, und ab deinem ersten Schlag wird Takt für Takt in einen neuen
-Song aufgenommen. *Einmessen* stellt die Grenzen für laut und leise pro Pad nach einem mitgespielten
-Groove ein. Die Notentabelle ist für das Roland TD-27 gemacht; unter Linux muss es im
-USB-Treibermodus GENERIC laufen. Einzelheiten, Notentabelle und Einstellungen: [midi.md](../midi.md)
-(englisch). Der Button *MIDI* in der Export-Zeile schreibt den Song als MIDI-Datei, z. B. für eine
-DAW oder MuseScore. Mit einem Gerät im Menü *Ausgang* schickt *Play* Pattern oder Song ans Modul,
-dazu MIDI-Clock für dessen Klick (TD-27: Sync Mode EXTERNAL, Clock Source USB MIDI). *Pegel* regelt
-die Anschlagstärke, *Kit* die Kit-Nummer des Moduls. Mit *· nur Clock* kommt das Pattern aus dem
-Rechner und das Modul bekommt nur das Tempo. Der Setup-Player spielt MIDI-Dateien über einen
-MIDI-Ausgang ab, z. B. zurück ans Modul ([player.md](../player.md), englisch).
-
-## Kits
-
-Nur BlackPearl liegt im Repo. Die übrigen Kits stehen im Kit-Menü als „(laden, Größe)“ und werden
-erst geladen und gebaut, wenn man sie dort wählt (im Hintergrund, Fortschritt in der Statuszeile);
-ohne das wird nichts heruntergeladen. Schlägt ein Download fehl, bleibt das Kit für einen neuen
-Versuch im Menü. *Kits …* neben dem Kit-Menü zeigt alle Kits mit Fortschrittsbalken und einem Knopf,
-der sie lädt und baut oder neu baut. Liste der Kits mit Herkunft, Lizenzen und Größen, der Gain pro
-Kit, der automatische Download (`auto_kits = true`) und Kits von Hand bauen:
-[KITS.md](../../KITS.md) (englisch).
-
-## Metronom, WAV-Editor und Setup-Player
-
-![Metronom](../metronome-de.png)
-
-![WAV-Editor](../wav-editor-de.png)
-
-![Setup-Player](../player-de.png)
-
-![Setup-Editor](../setup-editor-de.png)
+Schließe das Modul per USB an, wähle es im Menü *MIDI* und drücke *● Aufnahme*. Ein Klick läuft los, und
+ab deinem ersten Schlag nimmt das Programm Takt für Takt einen neuen Song auf. Du kannst auch umgekehrt
+deine Patterns vom Modul spielen lassen oder einen Song als MIDI-Datei speichern. Wie das geht, steht
+unter [MIDI](midi.md) und [TD-27 einstellen](td27.md).
 
 ## Einstellungen
 
-Die Datei ist `~/.config/DrumMachine/settings.toml`. Das meiste darin schreibt das Programm selbst.
+Die Datei ist `~/.config/DrumMachine/settings.toml`. Das meiste trägt das Programm selbst ein.
 
 | Schlüssel | Bedeutung |
 |---|---|
 | `language` | `"en"` oder `"de"`, in der Kopfzeile gewählt |
-| `auto_kits` | `true` lädt die Kits beim Start, siehe [KITS.md](../../KITS.md) |
+| `auto_kits` | mit `true` werden die Kits beim Start heruntergeladen, siehe [Kits](kits.md) |
 | `[kit_gain]` | der Gain pro Kit |
-| `audio_latency`, `audio_api`, `prio` | Puffer, Treiber und hohe Priorität, siehe *Gegen Knackser und Aussetzer* |
+| `audio_latency`, `audio_api`, `prio` | Puffer (in Sekunden), Treiber und hohe Priorität, siehe *Gegen Knackser und Aussetzer* |
 | `audio_device` | der Audio-Ausgang, wählbar über *Audio …* |
 | `gc_pause` | die GC-Pause in Minuten |
 | `song_dir` | eigener Ordner für Songs, auch über *Song-Ordner …* wählbar |
-| `export_dir` | eigener Ordner für WAV- und MIDI-Exporte, sonst der Song-Ordner; auch über *Export-Ordner …* wählbar |
-| `quit_confirm` | `true`: *STOPP* erst nach zweitem Klick |
-| `midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms` | MIDI-Aufnahme und -Ausgabe, siehe [midi.md](../midi.md) (englisch) |
-| `[player]` | beim Setup-Player das letzte Setup, der Modus, die Master-Einstellungen und der MIDI-Ausgang |
-| `[metronome]` | das Metronom |
+| `export_dir` | eigener Ordner für Exporte, auch über *Export-Ordner …* wählbar. Ohne Angabe landen sie im Song-Ordner |
+| `quit_confirm` | mit `true` beendet *STOPP* das Programm erst beim zweiten Klick |
+| `midi_device`, `midi_out_device`, `midi_out_mode`, `midi_out_level`, `midi_out_kit`, `[midi_map]`, `midi_ghost`, `midi_accent`, `[midi_levels]`, `midi_offset_ms` | MIDI-Aufnahme und -Ausgabe, siehe [MIDI](midi.md) |
+| `[player]` | alles, was sich der Setup-Player merkt |
+| `[metronome]` | alles, was sich das Metronom merkt |
 | `[session]` | die letzte Sitzung |
 
 ## Log
 
-Hauptfenster und Setup-Player schreiben `~/.local/state/DrumMachine/drummachine.log`: Warnungen und
-Fehler, dazu Start, Audio, Kit, MIDI, Aufnahme, Einmessen und Export mit Zeitstempel. Ab 1 MB wird
-daraus `drummachine.log.1` (ein älteres wird gelöscht). Das *Info*-Fenster zeigt den Pfad,
-*Log kopieren* legt dort die letzten 400 Zeilen in die Zwischenablage, *Log öffnen* zeigt die Datei
-im Editor. Bitte das Log an Fehlermeldungen anhängen.
+Das Programm schreibt ein Log nach `~/.local/state/DrumMachine/drummachine.log`. Wenn du einen Fehler
+meldest, hänge es bitte an: Im Fenster *Info* kopierst du mit *Log kopieren* die letzten 400 Zeilen in
+die Zwischenablage, mit *Log öffnen* siehst du die Datei im Editor.

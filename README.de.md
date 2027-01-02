@@ -10,7 +10,7 @@
 
 [English](README.md) | Deutsch
 
-Step-Sequencer in Julia zum Schlagzeug-Üben: Groove eintragen, vorhören, als WAV exportieren und mitspielen.
+DrumMachine ist ein Step-Sequencer zum Schlagzeug-Üben: Du trägst einen Groove ein, hörst ihn dir an und spielst dazu. Für dein Drum-Modul kannst du ihn als WAV exportieren.
 
 ![Screenshot](docs/screenshot-de.png)
 
@@ -21,11 +21,11 @@ Step-Sequencer in Julia zum Schlagzeug-Üben: Groove eintragen, vorhören, als W
 - **E-Drum:** Aufnahme per USB, Wiedergabe über das Modul, gemacht für das Roland TD-27
 - **Üben und Bühne:** Metronom, WAV-Editor und Setup-Player
 
-Die Oberfläche gibt es auf Deutsch und Englisch. Alle Funktionen: [FEATURES.md](FEATURES.md) (englisch).
+Die Oberfläche gibt es auf Deutsch und Englisch. Alle Funktionen: [Funktionen](docs/de/features.md).
 
 ## Installation
 
-Getestet unter Linux, läuft auch unter Windows (MIDI dort ungetestet); macOS ist nicht getestet, siehe [PLATFORMS.md](PLATFORMS.md) (englisch).
+Getestet unter Linux, läuft auch unter Windows (MIDI dort ungetestet); macOS ist nicht getestet, siehe [Plattformen](docs/de/platforms.md).
 Gebraucht werden ein Grafiktreiber mit OpenGL und eine Soundkarte.
 
 1. Julia mit [juliaup](https://github.com/JuliaLang/juliaup) installieren, unter Linux:
@@ -47,20 +47,21 @@ Start aus einem git-Checkout, schnellerer Start, Knackser im Ton: siehe [Handbuc
 
 ## Dokumentation
 
-Die Bedienung erklärt der **?**-Button im Programm. Die englischen Seiten gibt es auch [online](https://welthulk.github.io/DrumMachine.jl/dev/).
+Die Bedienung erklärt der **?**-Button im Programm. Alle Seiten gibt es auch [online](https://welthulk.github.io/DrumMachine.jl/dev/de/).
 
 | Seite | Inhalt |
 |---|---|
 | [Handbuch](docs/de/guide.md) | Installation, Start, Patterns bearbeiten, Knackser und Aussetzer, Einstellungen, Log |
-| [Noten](docs/notation.md) (englisch) | Schlagzeugnoten, Taiko-Partitur, Drucken, Video, MusicXML |
-| [MIDI](docs/midi.md), [TD-27](docs/td27.md) (englisch) | Aufnahme vom E-Drum, Wiedergabe über das Modul, MIDI-Dateien |
-| [Metronom](docs/metronome.md), [WAV-Editor](docs/wav-editor.md), [Setup-Player](docs/player.md) (englisch) | die übrigen Fenster |
-| [Song-Format](docs/song-format.md) (englisch) | die Song-Dateien, alle Schlüssel |
-| [Kits](KITS.md) (englisch) | Sample-Kits, Herkunft und Lizenzen |
+| [Noten](docs/de/notation.md) | Schlagzeugnoten, Drucken, Video, MusicXML |
+| [Taiko](docs/de/taiko.md) | Taiko-Partitur, Stücke in Silben (`Don doko Don ka`) importieren |
+| [MIDI](docs/de/midi.md), [TD-27](docs/de/td27.md) | Aufnahme vom E-Drum, Wiedergabe über das Modul, MIDI-Dateien |
+| [Metronom](docs/de/metronome.md), [WAV-Editor](docs/de/wav-editor.md), [Setup-Player](docs/de/player.md) | die übrigen Fenster |
+| [Song-Format](docs/de/song-format.md) | die Song-Dateien, alle Schlüssel |
+| [Kits](docs/de/kits.md) | Sample-Kits, Herkunft und Lizenzen |
 | [Changelog](CHANGELOG.md) (englisch) | Änderungen je Version |
 
 Fehler gefunden? Bitte ein [Issue](https://github.com/Welthulk/DrumMachine.jl/issues) anlegen und das
-[Log](docs/de/guide.md#log) anhängen. Weitere Möglichkeiten zu helfen: [SUPPORT.md](SUPPORT.md) (englisch).
+[Log](docs/de/guide.md#log) anhängen. Weitere Möglichkeiten zu helfen: [Unterstützen](docs/de/support.md).
 
 ## Zitieren
 
@@ -84,7 +85,7 @@ Am besten mit der benutzten Version (steht im Fenster *Info*).
 
 </details>
 
-Das ist eine Bitte, keine Bedingung der Lizenz. Die meisten Sample-Kits verlangen die Nennung ihres Autors: [KITS.md](KITS.md) (englisch).
+Das ist eine Bitte, keine Bedingung der Lizenz. Die meisten Sample-Kits verlangen die Nennung ihres Autors: [Kits](docs/de/kits.md).
 
 ## Lizenz
 

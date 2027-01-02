@@ -1,5 +1,7 @@
 # Kits
 
+English | [Deutsch](docs/de/kits.md)
+
 | Kit | Source | License |
 |---|---|---|
 | BlackPearl | [AVL Drumkits](http://www.bandshed.net/avldrumkits/), included | CC BY-SA 3.0 |
@@ -14,35 +16,25 @@
 | Taiko (Synth) (taiko ensemble, included) | Udo Schmitz, synthesized by the program | – |
 | 808 (Synth), 909 (Synth) (included) | synthesized by the program | – |
 
-Only BlackPearl is in the repo; it and the synth kits work right away. **Nothing is downloaded
-unless you ask for it:** the other kits are listed in the kit menu as "(download, size)", and
-choosing one downloads and builds it in the background (progress in the status line). It then
-appears in the kit menu under its name. The button *Kits …* next to the kit menu opens a window
-with all these kits, their size, a progress bar (download, unpacking, building) and a button per
-kit that downloads and builds it, or builds an installed kit again. Built kits go to `~/.local/share/DrumMachine/kits`, the
-downloads to `~/.cache/DrumMachine` (can be deleted afterwards). If a download or build fails
-(from the menu or with `auto_kits`), the kit is listed in the kit menu again and can be retried
-without a restart. An interrupted download or unpack is detected and redone at the next try.
+## Downloading
 
-Only one process builds a kit at a time: the lock file `~/.cache/DrumMachine/<Kit>.lock` blocks a
-second build of the same kit (a second DrumMachine window, or the program plus one of the
-`tools/build_*.jl` scripts). The second one reports that another DrumMachine process is building
-the kit. A lock left behind by a crashed process is taken over.
+BlackPearl and the synth kits work right away. **Nothing is downloaded unless you ask for it:** the other
+kits are in the kit menu as "(download, size)", and choosing one downloads and builds it in the
+background. *Kits …* next to the kit menu shows all of them with size, progress and a button that
+downloads and builds a kit, or builds it again. After a failed or interrupted download just try again.
 
-Kits in the package's own `kits/` folder take precedence over built kits of the same name in
-`~/.local/share/DrumMachine/kits`; a warning names the hidden folder. Older versions built
-CrocellKit and VirtuosityDrums into `kits/` of the checkout. Delete those folders or move them to
-`~/.local/share/DrumMachine/kits`, otherwise a rebuild has no effect.
+- Built kits go to `~/.local/share/DrumMachine/kits`, the downloads to `~/.cache/DrumMachine` (can be
+  deleted afterwards).
+- The *Gain* slider next to the kit menu sets the level of the current kit and is stored per kit.
+- `auto_kits = true` in `~/.config/DrumMachine/settings.toml` downloads the kits up to 1.2 GB (about
+  2.2 GB in total) at the start. The environment variable `DRUMMACHINE_NO_KIT_DOWNLOAD` prevents it.
+- "Another DrumMachine process is building the kit": only one process builds a kit at a time. Wait until
+  the other one is done.
+- Kits in the `kits/` folder of a checkout take precedence over built kits of the same name. If a
+  warning names such a folder from an older version, delete it or move it to
+  `~/.local/share/DrumMachine/kits`.
 
-The *Gain* slider next to the kit menu sets the level of the current kit; it is stored per kit.
-
-With `auto_kits = true` in `~/.config/DrumMachine/settings.toml` the kits up to 1.2 GB
-(everything except DRSKit, MuldjordKit, Aasimonster and the Crocell mixes, about 2.2 GB in total)
-are downloaded automatically in the background at start. The environment variable
-`DRUMMACHINE_NO_KIT_DOWNLOAD` keeps the download off regardless of the setting.
-
-The program builds a kit when it is chosen in the kit menu (or at start with `auto_kits = true`).
-The scripts are for a manual (re)build:
+## Building by hand
 
 ```bash
 julia --project=. tools/build_kit.jl            # list of kits

@@ -150,11 +150,16 @@ end
 # Voices
 # ---------------------------------------------------------------------------
 
+# Closed hi-hat and pedal on the same step (up to 20 ms apart, *Human*) are one movement: both ring
+const HH_TOGETHER = 0.02 * SR
+const HH_STICK = track_index("HiHat"); const HH_FOOT = track_index("HHPedal")
+hihat_together(v, track::Int) = minmax(v.track, track) == minmax(HH_STICK, HH_FOOT) && v.pos < HH_TOGETHER * v.rate
+
 function start_voice!(eng::Engine, smp::Sample, gain::Float32, pan::Float32, rate::Float64,
                       track::Int, choke::Int; swap::Bool = false)
     if choke > 0                      # fade out the same choke group
         for v in eng.voices
-            if v.active && v.choke == choke && v.fade == 0
+            if v.active && v.choke == choke && v.fade == 0 && !hihat_together(v, track)
                 v.fade = FADE_SAMPLES
             end
         end

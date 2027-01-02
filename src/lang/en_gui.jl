@@ -192,6 +192,7 @@ add_translations!(Dict{String,String}(
 
     # documentation viewer (src/docs_view.jl)
     "Keine Dokumentation gefunden in {1}" => "No documentation found in {1}",
+    "Übersicht" => "Overview",
     "Auf GitHub lesen ↗" => "Read on GitHub ↗",
     "Seite {1}/{2}" => "Page {1}/{2}",
     # Drum-JSON import
