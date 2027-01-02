@@ -97,10 +97,10 @@ Fenster, ob es neu gebaut werden soll, wenn es veraltet ist.
 
 ## Grooves und Beispiel-Songs
 
-58 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
+55 Grooves (Rock, Pop, Country, Funk, Shuffle, Blues, Jazz, Latin, Reggae, Hip-Hop, R&B, Drum and
 Bass, Jungle, Marsch, ungerade Takte, einer zum *Einmessen*) liegen unter *Preset laden*.
 Ausgearbeitete Beispiel-Songs mit Form, Fills und Spur-Effekten liegen in `songs/`
-(*Eigenen Song laden*), eins davon für Taiko.
+(*Eigenen Song laden*), zwei davon für Taiko. Beide Menüs öffnen sich als breites Feld mit Gruppen.
 
 ## Patterns bearbeiten
 

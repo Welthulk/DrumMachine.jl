@@ -737,6 +737,25 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test picks == [("Taiko 2", false)] && !kp.open[]
         kp.show!(); press(1.0, 1.0)                          # a click beside it only closes it
         @test length(picks) == 1 && !kp.open[]
+        # presets: by the word before the colon, every preset once; whole groups flow over the columns
+        g = D.preset_groups()
+        @test sort([e[2] for (_, es) in g for e in es]) == sort(PRESET_NAMES)
+        @test ("Linear", "Funk: Linear", false) in Dict(g)["Funk"] && "Leer" in first.(Dict(g)[D.L("Weitere")])
+        cells, heads, w, h = D.flow_layout(g, 585)
+        @test h <= 585 && w <= 1300 && length(cells) == length(PRESET_NAMES) && length(heads) == length(g)
+        @test allunique(c[4].origin for c in cells) && all(c -> all(c[4].origin .>= 0) && all(c[4].origin .+ c[4].widths .<= (w, h)), cells)
+        g = D.song_groups(["b", "A", "Shuffle"], ["b", "A"])
+        @test g == [D.L("Eigene Songs") => [("A", "A", false), ("b", "b", false)], D.L("Beispiel-Songs") => [("Shuffle", "Shuffle", false)]]
+        # more songs than fit: the wheel scrolls to the last one
+        many = [lpad(i, 3, '0') for i in 1:300]
+        fig = D.Figure(size = (900, 700)); sp = D.picker!(fig, fig[1, 1], () -> D.song_groups(many, many), "x"; width = 200)
+        got = []; M.on(p -> push!(got, p[1]), sp.pick); ev = M.events(fig); sp.show!()
+        a = only(s for s in fig.scene.children if s.visible[] && s.viewport[] != fig.scene.viewport[]).viewport[]
+        c = only(c for c in D.kit_layout(D.song_groups(many, many), 1)[1] if c[2] == "300")[4]
+        ev.mouseposition[] = Float64.(Tuple(a.origin .+ (c.origin[1] + 10, 20)))
+        ev.scroll[] = (0.0, -1000.0)
+        press(a.origin[1] + c.origin[1] + 10.0, a.origin[2] + c.origin[2] + 10.0)
+        @test got == ["300"] && a.origin[2] >= 0 && a.origin[2] + a.widths[2] <= 700
     end
 
     @testset "Desktop-Symbol" begin

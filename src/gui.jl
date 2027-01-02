@@ -874,14 +874,11 @@ end
 pick_song_file(startdir::AbstractString = song_dir()) =
     pick_file(startdir; title = L("Song laden"), ext = "toml", kind = "Songs")
 
-function list_songs()
-    names = String[]
-    for d in unique([song_dir(), SONG_DIR])     # own songs and the example songs
-        isdir(d) || continue
-        append!(names, splitext(f)[1] for f in readdir(d) if endswith(f, ".toml"))
-    end
-    sort(unique(names))
-end
+"Names of the song files in the folder `d`."
+songs_in(d) = isdir(d) ? [splitext(f)[1] for f in readdir(d) if endswith(f, ".toml")] : String[]
+
+"Names of the own songs and the example songs."
+list_songs() = sort(unique([songs_in(song_dir()); songs_in(SONG_DIR)]))
 
 "Kit number of the drum module from the field *Kit*: 1 to 128; 0 (no program change) for empty, `–` or 0; `nothing` if invalid."
 function module_kit(s::AbstractString)
@@ -1523,19 +1520,12 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     edit_lab = Label(bot[1, 9], "", color = C_DIM, fontsize = 12, halign = :left)
     lbox = fbox[2, 1] = GridLayout(halign = :left)
     Label(lbox[1, 1], L("LADEN"), font = :bold, color = C_TEXT2, width = 70, halign = :left)
-    preset_menu = Menu(lbox[1, 2], options = PRESET_NAMES, default = nothing, prompt = L("Preset laden …"), width = 340)
-    load_menu = Menu(lbox[1, 3], options = vcat(["—"], list_songs()), default = nothing, prompt = L("Eigenen Song laden …"),
-                     width = 260)
+    preset_menu = picker!(fig, lbox[1, 2], preset_groups, L("Preset laden …"); width = 200, layout = flow_layout)
+    load_menu = picker!(fig, lbox[1, 3], () -> song_groups(list_songs(), songs_in(song_dir())), L("Eigenen Song laden …"); width = 200)
     filebtn = Button(lbox[1, 4], label = L("Datei öffnen …"))
     impbtn = Button(lbox[1, 5], label = L("Import …"))
     sdirbtn = Button(lbox[1, 6], label = L("Song-Ordner …"))
     edirbtn = Button(lbox[1, 7], label = L("Export-Ordner …"))
-    # re-read the song list when the menu opens (files may be added outside the program)
-    on(load_menu.is_open) do open
-        open || return
-        opts = vcat(["—"], list_songs())
-        opts == load_menu.options[] || (load_menu.options[] = opts)
-    end
     bot2 = fbox[3, 1] = GridLayout(halign = :left)
     Label(bot2[1, 1], "EXPORT", font = :bold, color = C_TEXT2, width = 70, halign = :left)
     Label(bot2[1, 2], L("Wiederholungen"), halign = :right, color = C_TEXT2)
@@ -2688,14 +2678,12 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     end
 
     # File
-    on(preset_menu.selection) do sel
-        sel === nothing && return
+    on(preset_menu.pick) do (sel, _)
         s = preset(sel)
         logev("preset loaded"; name = sel)
         s.kit = eng.song.kit                  # presets keep the selected kit
         set_song!(s); set_edit!("")
         status[] = L("Preset \"{1}\" geladen ({2}).", sel, song_summary(eng.song))
-        preset_menu.i_selected[] = 0          # the same preset can be selected again later
     end
     on(name_tb.stored_string) do str
         str === nothing && return
@@ -2795,7 +2783,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             return
         end
         set_edit!(path)
-        load_menu.options[] = vcat(["—"], list_songs())
         status[] = own ? L("Überschrieben: {1}  ({2})", path, song_summary(eng.song)) :
                     L("Gespeichert: {1}  ({2})", path, song_summary(eng.song))
     end
@@ -2816,15 +2803,13 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         set_song!(s); set_edit!("")
         status[] = L("Kopie \"{1}\" angelegt – das Original bleibt unverändert.", s.name)
     end
-    on(load_menu.selection) do sel
-        (sel === nothing || sel == "—") && return
+    on(load_menu.pick) do (sel, _)
         path = song_file(sel)
         try
             set_song!(load_song(path)); loaded!(path)
         catch e
             status[] = L("Fehler beim Laden: {1}", sprint(showerror, e))
         end
-        load_menu.i_selected[] = 0            # the same song can be reloaded (from disk)
     end
     last_dir = Ref(song_dir())
     dialog_open = Ref(false)
@@ -2854,7 +2839,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         isempty(res) && return
         path, song, _ = res[1]
         set_song!(load_song(path)); set_edit!(path)
-        load_menu.options[] = vcat(["—"], list_songs())
         notes = unique(vcat((r[3] for r in res)...))
         names = join((r[2].name for r in res), ", ")
         status[] = L("Import ({1}): {2} – gespeichert in {3}", src, names, dirname(path)) *
@@ -2926,7 +2910,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     on(sdirbtn.clicks) do _
         choose_dir!("song_dir", "DRUMMACHINE_SONG_DIR", song_dir(), L("Song-Ordner")) do d
             last_dir[] = d
-            load_menu.options[] = vcat(["—"], list_songs())
         end
     end
     on(edirbtn.clicks) do _

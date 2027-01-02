@@ -92,10 +92,10 @@ checkout the icon uses the sysimage and asks in a window whether to build it whe
 
 ## Grooves and example songs
 
-58 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
+55 grooves (rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and
 bass, jungle, march, odd meters, one for *Einmessen*) are available under *Preset laden*. Worked-out
-example songs with form, fills and track effects are in `songs/` (*Eigenen Song laden*), one of them
-for taiko.
+example songs with form, fills and track effects are in `songs/` (*Eigenen Song laden*), two of them
+for taiko. Both menus open as a wide panel with everything in groups.
 
 ## Editing patterns
 

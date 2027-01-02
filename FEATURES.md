@@ -20,6 +20,7 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - Own tempo per pattern, so the tempo can change within a song.
 - *+ Fill* creates a fill pattern from the current groove, 7 styles. In odd meters kick and accents fall on the beats of the bar.
 - 55 presets: rock, pop, country, funk, shuffle, blues, jazz, latin, reggae, hip-hop, R&B, drum and bass, jungle, march, odd meters, one for *Einmessen*.
+- Preset menu and song menu: wide panels like the kit menu, presets grouped by style, songs grouped into own songs and example songs; long lists scroll with the mouse wheel.
 - Example songs with form, fills and track effects in `songs/`, two of them for taiko (*Taiko Echo*, *Taiko Matsuri*).
 
 ## Sound

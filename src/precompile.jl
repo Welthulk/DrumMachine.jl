@@ -16,6 +16,8 @@ function precompile_windows(song, kit; show = (fig, tick!) -> tick!())
     show(fig, tick!)
     build_gui(song; audio = false, eng)                     # rebuild on language switch
     kp = with_theme(() -> (f = Figure(); kit_picker!(f, f[1, 1], ["BlackPearl", TAIKO_KIT], DOWNLOADABLE_KITS, kit.name)), DM_THEME)
+    pp = with_theme(() -> (f = Figure(); picker!(f, f[1, 1], preset_groups, ""; width = 200, layout = flow_layout)), DM_THEME)
+    pp.show!(); pp.close!()
     kp.show!(); kp.close!()                                 # first opening of the kit menu without a delay
     nfig, ntick!, _ = with_theme(() -> notation_figure(eng, new_session()), DM_THEME)   # notation window
     show(nfig, ntick!)

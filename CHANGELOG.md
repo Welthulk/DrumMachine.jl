@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.3 (2027-01-02)
+
+- Changed the menus for presets and songs: they open as wide panels like the kit menu, with the presets grouped by style and your own songs separate from the example songs.
+- Fixed the number of presets in the guide (55).
+
 ## 2.2.2 (2027-01-02)
 
 - Added the taiko example song `Taiko Matsuri`, set for the kit `Taiko 2`.
