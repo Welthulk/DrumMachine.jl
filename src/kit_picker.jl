@@ -122,13 +122,17 @@ function kit_picker!(fig::Figure, pos, names, downloads, current)
 end
 
 """
-    picker!(fig, pos, groups, text; width, layout = kit_layout) -> (; pick, shown, open, show!, close!)
+    picker!(fig, pos, groups, text; width, layout = kit_layout, remove = nothing) -> (; pick, shown, open, show!, close!)
 
 Button with the observable text `shown` (first `text`) that opens a panel with the entries of
 `groups()`, asked for at every opening, placed by `layout` (`kit_layout` or `flow_layout`). The panel
 opens on the side of the button with more room; what does not fit is reached with the mouse wheel.
+
+With `remove(name, sure) -> Bool` a right click asks to remove an entry: the first one calls
+`remove(name, false)`, and if that is `true` the entry turns red; a second right click on it calls
+`remove(name, true)` and shows the entries anew. Any other click takes the question back.
 """
-function picker!(fig::Figure, pos, groups, text; width, layout = kit_layout)
+function picker!(fig::Figure, pos, groups, text; width, layout = kit_layout, remove = nothing)
     chars = round(Int, 0.12width)
     pick = Observable(("", false)); shown = Observable(String(text)); open = Observable(false)
     btn = Button(pos, label = "", width = width, height = 32, cornerradius = 0)
@@ -140,21 +144,30 @@ function picker!(fig::Figure, pos, groups, text; width, layout = kit_layout)
     none = Rect2f(0, 0, 0, 0)
     sc = Scene(fig.scene, area; camera = campixel!, clear = true, visible = open, backgroundcolor = C_BTN)
     translate!(sc, 0, 0, 200)                             # above all controls, like the lists of the other menus
-    box = Observable(none); now = Observable(none); hover = Observable(none)
+    box = Observable(none); now = Observable(none); hover = Observable(none); ask = Observable(none)
     heads, kits, loads = (Observable(Tuple{String,Point2f}[]) for _ in 1:3)
     plots = (poly!(sc, box; color = C_BTN, strokecolor = C_DIM, strokewidth = 1),
              poly!(sc, now; color = C_ACT_DIM, strokewidth = 0), poly!(sc, hover; color = C_BTN_A, strokewidth = 0),
+             poly!(sc, ask; color = C_MUTE, strokewidth = 0),
              text!(sc, heads; fontsize = 12, font = :bold, color = C_TEXT2, align = (:left, :center)),
              text!(sc, kits; fontsize = 14, color = C_TEXT, align = (:left, :center)),
              text!(sc, loads; fontsize = 14, color = C_TEXT2, align = (:left, :center)))
     foreach(((i, p),) -> translate!(p, 0, 0, i), enumerate(plots))
     cells = Ref(first(kit_layout([], 0)))
+    asked = Ref(0)                                        # entry that asks whether to remove it, 0 = none
     hidden = Ref(0.0f0); off = Ref(0.0f0)                 # height that does not fit, shift of the entries
     function scroll!(y)                                   # y = 0: top of the list
         off[] = clamp(y, 0, hidden[]) - hidden[]
         foreach(i -> translate!(plots[i], 0, off[], i), 2:length(plots))
     end
 
+    short(c) = short_text(c[1], floor(Int, c[4].widths[1] / 7))
+    at(c) = Point2f(c[4].origin[1] + 8, c[4].origin[2] + PICK_ROW / 2)
+    function ask!(i)
+        asked[] = i
+        ask[] = i == 0 ? none : cells[][i][4]
+        kits[] = [(j == i ? L("Löschen? Rechtsklick") : short(c), at(c)) for (j, c) in enumerate(cells[]) if !c[3]]
+    end
     function close!()
         open[] = false
         area[] = Rect2i(0, 0, 0, 0)
@@ -167,13 +180,11 @@ function picker!(fig::Figure, pos, groups, text; width, layout = kit_layout)
         v = min(h, room)                                  # visible height
         x = clamp(bb.origin[1], 0, max(W - w - 4, 0)); y = above > below ? H - above - 2 : below + 2 - v
         hidden[] = h - v; scroll!(0)
-        short(c) = short_text(c[1], floor(Int, c[4].widths[1] / 7))
-        at(c) = Point2f(c[4].origin[1] + 8, c[4].origin[2] + PICK_ROW / 2)
         k = findfirst(c -> c[2] == shown[] && !c[3], cells[])
         box[] = Rect2f(1, 1, w - 2, v - 2); hover[] = none
         now[] = k === nothing ? none : cells[][k][4]
         heads[] = hs
-        kits[] = [(short(c), at(c)) for c in cells[] if !c[3]]; loads[] = [(short(c), at(c)) for c in cells[] if c[3]]
+        ask!(0); loads[] = [(short(c), at(c)) for c in cells[] if c[3]]
         area[] = Rect2i(round(Int, x), round(Int, y), round(Int, w), round(Int, v))
         open[] = true
     end
@@ -186,6 +197,18 @@ function picker!(fig::Figure, pos, groups, text; width, layout = kit_layout)
     on(sc, e.mousebutton; priority = 70) do ev
         open[] && ev.action == Mouse.press || return Consume(false)
         i = inside() ? under_mouse() : nothing
+        if remove !== nothing && i !== nothing && (ev.button == Mouse.right || asked[] == i)
+            name = cells[][i][2]
+            if ev.button != Mouse.right                   # left click on the question: no
+                ask!(0)
+            elseif asked[] != i
+                ask!(remove(name, false) ? i : 0)
+            else
+                y = off[] + hidden[]
+                remove(name, true); show!(); scroll!(y)   # the list stays open at the same place
+            end
+            return Consume(true)
+        end
         (i !== nothing || !inside()) && close!()
         i !== nothing && ev.button == Mouse.left && (pick[] = cells[][i][2:3])
         return Consume(true)

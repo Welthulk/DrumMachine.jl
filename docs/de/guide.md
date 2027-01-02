@@ -98,8 +98,16 @@ Unter *Preset laden …* findest du 55 Grooves, von Rock und Funk über Jazz und
 ungeraden Takten. Unter *Eigenen Song laden …* stehen deine eigenen Songs und fertige Beispiel-Songs,
 zwei davon für Taiko.
 
+Einen eigenen Song löschst du, indem du ihn in dieser Liste mit der rechten Maustaste anklickst. Der
+Eintrag wird rot, und ein zweiter Rechtsklick löscht den Song. Mit jedem anderen Klick brichst du ab.
+Die Datei landet im Ordner `deleted` in deinem Song-Ordner, du kannst sie also zurückholen.
+Beispiel-Songs lassen sich nicht löschen.
+
 ## Patterns bearbeiten
 
+- **Tempo und Swing:** In den Feldern neben *Steps* gibst du dem gewählten Pattern ein eigenes Tempo oder
+  einen eigenen Swing. So spielst du zum Beispiel einen Takt Shuffle mit 67 % in einem geraden Song. 50 %
+  ist gerade, und bei `Song` gilt die Einstellung des ganzen Songs.
 - **Rückgängig:** Mit Strg+Z nimmst du bis zu 100 Schritte zurück, mit Strg+Y stellst du sie wieder her.
 - **Kopieren:** Mit Strg+C und Strg+V kopierst du ein Pattern in ein anderes, auch in einen anderen Song.
 - **Mehr unter *Bearbeiten …*:** Dort kannst du ein Pattern auf zwei Takte verdoppeln, um einen Schritt

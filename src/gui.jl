@@ -178,6 +178,8 @@ PATTERNS & KETTE
   Steps                 Länge des Patterns (z. B. 12 für 3/4, 20 für 5/4)
   Tempo                 eigenes Tempo nur für das gewählte Pattern (30–400), „Song“ oder
                         leer = Song-Tempo; der BPM-Regler oben ändert nur das Song-Tempo
+  Swing                 eigener Swing nur für das gewählte Pattern (50–80 %, 50 = gerade),
+                        „Song“ oder leer = Swing-Regler oben
   Kette                 Reihenfolge für Song-Modus und Export, z. B. „1x3 2“ = 1 1 1 2
 
 NOTEN, WAV-EDITOR, METRONOM, PLAYER & DOCS
@@ -203,7 +205,8 @@ DATEI
   Neu / Duplizieren     neuer Groove bzw. Kopie, das Original bleibt erhalten
   Speichern             <Name>.toml im Song-Ordner – vorhandene Dateien erst nach zweitem Klick
   Bearbeiten            an: „Speichern“ überschreibt die geladene Datei ohne Rückfrage
-  Preset / Song laden   Groove-Bibliothek bzw. eigene Songs
+  Preset / Song laden   Groove-Bibliothek bzw. eigene Songs; zweimal Rechtsklick auf einen
+                        eigenen Song löscht ihn (er bleibt im Unterordner „deleted“)
   Datei öffnen …        Song (.toml) aus einem beliebigen Verzeichnis laden
   Import …              Noten aus MusicXML (.musicxml, .mxl; MuseScore und andere Notenprogramme),
                         Taiko-Stücke als getippte Silben (.txt, „Don doko Don ka“)
@@ -296,6 +299,8 @@ PATTERNS & CHAIN
   Steps                 pattern length (e.g. 12 for 3/4, 20 for 5/4)
   Tempo                 own tempo for the selected pattern only (30–400), “Song” or
                         empty = song tempo; the BPM slider at the top changes the song tempo
+  Swing                 own swing for the selected pattern only (50–80 %, 50 = straight),
+                        “Song” or empty = swing slider at the top
   Chain                 order for song mode and export, e.g. “1x3 2” = 1 1 1 2
 
 NOTATION, WAV EDITOR, METRONOME, PLAYER & DOCS
@@ -320,7 +325,8 @@ FILE
   New / Duplicate       new groove or copy, the original stays untouched
   Save                  <name>.toml in the song folder, existing files only after a second click
   Edit                  on: “Save” overwrites the loaded file without asking
-  Load preset / song    groove library or your own songs
+  Load preset / song    groove library or your own songs; two right clicks on one of your
+                        songs delete it (it stays in the subfolder “deleted”)
   Open file …           load a song (.toml) from any folder
   Import …              take over scores in MusicXML (.musicxml, .mxl; MuseScore and other notation
                         programs), taiko pieces typed as syllables (.txt, "Don doko Don ka")
@@ -877,6 +883,28 @@ pick_song_file(startdir::AbstractString = song_dir()) =
 "Names of the song files in the folder `d`."
 songs_in(d) = isdir(d) ? [splitext(f)[1] for f in readdir(d) if endswith(f, ".toml")] : String[]
 
+"Example songs of the package. In a checkout they lie in the same folder as the own songs."
+const EXAMPLE_SONGS = ("Double-Time Swing (Whiplash-Stil)", "Funk Ghost Notes", "Hip Workout", "Jazz 5-4 Swing",
+                       "Karnevalsmarsch (Spielmannszug-Stil)", "Rock 8tel", "Shuffle", "Taiko Echo", "Taiko Matsuri")
+
+"Names of the own songs: those in the song folder `dir`, without the example songs of the package."
+own_songs(dir = song_dir()) = filter(n -> abspath(dir) != abspath(SONG_DIR) || !(n in EXAMPLE_SONGS), songs_in(dir))
+
+"""
+    remove_song(name, dir = song_dir()) -> path
+
+Moves the own song `name` into the folder `deleted` of the song folder, from where it can be taken
+back by hand. A song of the same name that is already there stays (`name 2`, `name 3`, …).
+"""
+function remove_song(name::AbstractString, dir::AbstractString = song_dir())
+    bin = mkpath(joinpath(dir, "deleted"))
+    k = 1; to = joinpath(bin, name * ".toml")
+    while ispath(to)
+        k += 1; to = joinpath(bin, "$name $k.toml")
+    end
+    return mv(joinpath(dir, name * ".toml"), to)
+end
+
 "Names of the own songs and the example songs."
 list_songs() = sort(unique([songs_in(song_dir()); songs_in(SONG_DIR)]))
 
@@ -899,12 +927,28 @@ end
 "Text of the tempo field; parses back to exactly `p.bpm` (no rounding, else showing would change it)."
 pattern_bpm_string(p::Pattern) = p.bpm <= 0 ? L("Song") : isinteger(p.bpm) ? string(Int(p.bpm)) : string(p.bpm)
 
+"Own swing of a pattern from the swing field (`62` or `62 %`): 0 for empty or \"Song\", `nothing` if invalid."
+function parse_pattern_swing(s::AbstractString)
+    t = lowercase(strip(replace(s, "%" => "")))
+    (isempty(t) || t in ("song", lowercase(L("Song")), "-", "–", "0")) && return 0.0
+    v = tryparse(Float64, replace(t, "," => "."))
+    return v !== nothing && 50 <= v <= 80 ? swing_value(v / 100) : nothing
+end
+"Text of the swing field; parses back to exactly `p.swing`."
+function pattern_swing_string(p::Pattern)
+    p.swing <= 0 && return L("Song")
+    p.swing == 2 / 3 && return "67 %"
+    v = round(100p.swing; digits = 2)
+    return string(isinteger(v) ? Int(v) : v, " %")
+end
+
 "Short summary for the status line, e.g. `100 BPM · Swing 63 % (Auto) · Kette 1 1 2`."
 function song_summary(s::Song)
     pct = round(Int, 100s.swing)
     sw = s.steps_per_beat in (3, 6) ? (s.swing == 2 / 3 ? L("exakte Triolen") : L("Triolen-Swing {1} %", pct)) :
          s.swing == 0.5 ? L("kein Swing") :
          L("Swing {1} % ({2})", pct, s.swing_on == 0 ? L("Auto") : L("auf {1}tel", s.swing_on))
+    any(p -> p.swing > 0, s.patterns) && (sw = L("{1} (Patterns mit eigenem Swing)", sw))
     bpm = has_pattern_tempo(s) ? L("{1} BPM (Patterns mit eigenem Tempo)", round(Int, s.bpm)) : "$(round(Int, s.bpm)) BPM"
     return L("{1} · {2} · Kette {3}", bpm, sw, chain_string(s.chain))
 end
@@ -1351,19 +1395,21 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     Label(pbar2[1, 3], L("Tempo"), halign = :right, color = C_TEXT2)
     ptempo_tb = Textbox(pbar2[1, 4], stored_string = L("Song"), width = 64, reset_on_defocus = false,
                         validator = s -> parse_pattern_bpm(s) !== nothing)
-    Label(pbar2[1, 5], L("Kette"), halign = :right, color = C_TEXT2)
-    chain_tb = Textbox(pbar2[1, 6], stored_string = chain_string(song.chain), width = 200,
+    Label(pbar2[1, 5], "Swing", halign = :right, color = C_TEXT2)
+    pswing_tb = Textbox(pbar2[1, 6], stored_string = L("Song"), width = 64, reset_on_defocus = false,
+                        validator = s -> parse_pattern_swing(s) !== nothing)
+    Label(pbar2[1, 7], L("Kette"), halign = :right, color = C_TEXT2)
+    chain_tb = Textbox(pbar2[1, 8], stored_string = chain_string(song.chain), width = 200,
                        placeholder = L("z. B. 1x3 2"), reset_on_defocus = false)
-    Label(pbar2[1, 7], L("Song-Modus, Export"), color = C_DIM, fontsize = 12)
-    Label(pbar2[1, 8], L("   Verzierung"), halign = :right, color = C_TEXT2)
+    Label(pbar2[1, 9], L("   Verzierung"), halign = :right, color = C_TEXT2)
     orn_opts = [i == 1 ? L("keine (Klick = Schlag)") : "$(ORN_CHARS[i])  $(L(ORN_NAMES[i]))" for i in eachindex(ORN_NAMES)]
-    orn_menu = Menu(pbar2[1, 9], options = orn_opts, width = 175)
+    orn_menu = Menu(pbar2[1, 10], options = orn_opts, width = 175)
     orn_mode = Ref(0x00)                       # ornament set by a left click (0 = plain notes)
     on(sel -> (orn_mode[] = UInt8(something(findfirst(==(sel), orn_opts), 1) - 1)), orn_menu.selection)
-    Label(pbar2[1, 10], L("Bedingung"), halign = :right, color = C_TEXT2)
+    Label(pbar2[1, 11], L("Bedingung"), halign = :right, color = C_TEXT2)
     cond_opts = [c == 0 ? L("immer") : c < COND_NM ? "$(Int(c)) %" : L("{1} (Durchlauf {2} von {3})", cond_string(c),
                  (c - COND_NM) % 10, (c - COND_NM) ÷ 10) for c in COND_OPTS]
-    cond_menu = Menu(pbar2[1, 11], options = cond_opts, width = 165)
+    cond_menu = Menu(pbar2[1, 12], options = cond_opts, width = 165)
     cond_mode = Ref(0x00)                      # condition set by a left click (0 = plain notes)
     on(cond_menu.selection) do sel
         cond_mode[] = COND_OPTS[something(findfirst(==(sel), cond_opts), 1)]
@@ -1522,7 +1568,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     lbox = fbox[2, 1] = GridLayout(halign = :left)
     Label(lbox[1, 1], L("LADEN"), font = :bold, color = C_TEXT2, width = 70, halign = :left)
     preset_menu = picker!(fig, lbox[1, 2], preset_groups, L("Preset laden …"); width = 200, layout = flow_layout)
-    load_menu = picker!(fig, lbox[1, 3], () -> song_groups(list_songs(), songs_in(song_dir())), L("Eigenen Song laden …"); width = 200)
+    load_menu = picker!(fig, lbox[1, 3], () -> song_groups(list_songs(), own_songs()), L("Eigenen Song laden …"); width = 200,
+                        remove = (name, sure) -> remove_song!(name, sure))
     filebtn = Button(lbox[1, 4], label = L("Datei öffnen …"))
     impbtn = Button(lbox[1, 5], label = L("Import …"))
     sdirbtn = Button(lbox[1, 6], label = L("Song-Ordner …"))
@@ -1704,9 +1751,8 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
                 steps_menu.i_selected[] == k || (steps_menu.i_selected[] = k)
             end
         end
-        tstr = pattern_bpm_string(p)                     # own tempo of the pattern (only on a change)
-        if !ptempo_tb.focused[] && ptempo_tb.displayed_string[] != tstr
-            ptempo_tb.stored_string[] = tstr; ptempo_tb.displayed_string[] = tstr
+        for (tb, str) in ((ptempo_tb, pattern_bpm_string(p)), (pswing_tb, pattern_swing_string(p)))   # own tempo and swing
+            tb.focused[] || tb.displayed_string[] == str || (tb.stored_string[] = str; tb.displayed_string[] = str)
         end
         for t in 1:NTRACKS
             refresh_row!(t)
@@ -1930,6 +1976,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         bpm_sl.value[] == v || set_close_to!(bpm_sl, v)
     end
     on(sw_sl.value) do v
+        v == round(Int, 100eng.song.swing) || cur_pattern().swing == 0 ||
+            (status[] = L("Swing des Songs {1} %. Pattern {2} hat einen eigenen Swing ({3}, Feld „Swing“ in der Pattern-Zeile) und bleibt dabei.",
+                          v, eng.edit_pat, pattern_swing_string(cur_pattern())))
         # 67 % = exact triplet; a song value that rounds to the slider position stays (0.625, 2/3)
         round(Int, 100eng.song.swing) == v || (eng.song.swing = v == 67 ? 2 / 3 : v / 100)
         sw_lab.text[] = "$v%"
@@ -2516,7 +2565,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     function set_pattern!(q::Pattern)
         cur = cur_pattern()
         lock(eng.lock) do
-            cur.steps = q.steps; cur.bpm = q.bpm
+            cur.steps = q.steps; cur.bpm = q.bpm; cur.swing = q.swing
             copyto!(cur.grid, q.grid); copyto!(cur.orn, q.orn); copyto!(cur.cond, q.cond)
             cur.calls = copy(q.calls)
         end
@@ -2648,30 +2697,45 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         p.steps = n
         refresh_grid!(); refresh_export_info!()
     end
+    # Field with an own value of the pattern (tempo, swing): `read` gives the value of a text or
+    # `nothing`, `show` the text of a pattern, `say` the line for the status.
     # The field belongs to the pattern shown when it was clicked: in song mode the grid may move on
     # to the next pattern while typing, the value must not land there.
-    ptempo_target = Ref{Any}(nothing)
-    on(ptempo_tb.focused) do f
-        f && (ptempo_target[] = (eng.edit_pat, cur_pattern()))
-    end
-    on(ptempo_tb.stored_string) do str
-        v = parse_pattern_bpm(something(str, ""))
-        v === nothing && return
-        k, p = something(ptempo_target[], (eng.edit_pat, cur_pattern()))
-        ptempo_target[] = nothing
-        if p.bpm != v
-            remember!()
-            p.bpm = v
-            refresh_export_info!()
-            status[] = v > 0 ? L("Pattern {1}: eigenes Tempo {2} BPM (Song: {3} BPM).", k, pattern_bpm_string(p), round(Int, eng.song.bpm)) :
-                               L("Pattern {1}: Song-Tempo.", k)
+    function pattern_field!(tb, key::Symbol, read, show, say)
+        target = Ref{Any}(nothing)
+        on(tb.focused) do f
+            f && (target[] = (eng.edit_pat, cur_pattern()))
         end
-        q = cur_pattern()                              # the grid may show another pattern by now
-        if q !== p
-            t = pattern_bpm_string(q)
-            ptempo_tb.stored_string[] = t; ptempo_tb.displayed_string[] = t
+        on(tb.stored_string) do str
+            v = read(something(str, ""))
+            v === nothing && return
+            k, p = something(target[], (eng.edit_pat, cur_pattern()))
+            target[] = nothing
+            if getfield(p, key) != v
+                remember!()
+                setfield!(p, key, v)
+                refresh_export_info!()
+                status[] = say(k, p)
+            end
+            q = cur_pattern()                          # the grid may show another pattern by now
+            t = show(q)
+            tb.stored_string[] == t || (tb.stored_string[] = t)     # both the same, else the field looks inactive
+            tb.displayed_string[] == t || (tb.displayed_string[] = t)
+        end
+        on(tb.focused) do f                            # taken over without Enter too
+            f && return
+            commit_field!(tb, s -> read(s) !== nothing)
+            target[] = nothing
+            t = show(cur_pattern())                    # show the pattern on screen again
+            tb.displayed_string[] == t || (tb.stored_string[] = t; tb.displayed_string[] = t)
         end
     end
+    pattern_field!(ptempo_tb, :bpm, parse_pattern_bpm, pattern_bpm_string, (k, p) ->
+        p.bpm > 0 ? L("Pattern {1}: eigenes Tempo {2} BPM (Song: {3} BPM).", k, pattern_bpm_string(p), round(Int, eng.song.bpm)) :
+                    L("Pattern {1}: Song-Tempo.", k))
+    pattern_field!(pswing_tb, :swing, parse_pattern_swing, pattern_swing_string, (k, p) ->
+        p.swing > 0 ? L("Pattern {1}: eigener Swing {2} (Song: {3} %).", k, pattern_swing_string(p), round(Int, 100eng.song.swing)) :
+                      L("Pattern {1}: Swing des Songs.", k))
     on(chain_tb.stored_string) do str
         str === nothing && return
         c = parse_chain(str, length(eng.song.patterns))
@@ -2726,15 +2790,9 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     commit_repeats!() = commit_field!(rep_tb, str -> tryparse(Int, str) !== nothing)
     commit_bpm!() = commit_field!(bpm_tb, valid_bpm)
     commit_ptempo!() = commit_field!(ptempo_tb, s -> parse_pattern_bpm(s) !== nothing)
-    commit_fields!() = (commit_name!(); commit_chain!(); commit_repeats!(); commit_bpm!(); commit_ptempo!())
+    commit_pswing!() = commit_field!(pswing_tb, s -> parse_pattern_swing(s) !== nothing)
+    commit_fields!() = (commit_name!(); commit_chain!(); commit_repeats!(); commit_bpm!(); commit_ptempo!(); commit_pswing!())
     on(f -> f || commit_bpm!(), bpm_tb.focused)
-    on(ptempo_tb.focused) do f                                    # pattern tempo: also without Enter
-        f && return
-        commit_ptempo!()
-        ptempo_target[] = nothing
-        t = pattern_bpm_string(cur_pattern())                     # show the pattern on screen again
-        ptempo_tb.displayed_string[] == t || (ptempo_tb.stored_string[] = t; ptempo_tb.displayed_string[] = t)
-    end
     on(f -> f || commit_chain!(), chain_tb.focused)
     on(f -> f || commit_repeats!(), rep_tb.focused)
     # Edit mode ("Bearbeiten"): "Speichern" overwrites the file being edited without asking.
@@ -2819,6 +2877,28 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
         catch e
             status[] = L("Fehler beim Laden: {1}", sprint(showerror, e))
         end
+    end
+    # right click in the song menu: the first one only asks (see `picker!`)
+    function remove_song!(name, sure)
+        if !(name in own_songs())
+            status[] = L("\"{1}\" ist ein Beispiel-Song und bleibt.", name)
+            return false
+        elseif !sure
+            status[] = L("\"{1}\" löschen? Nochmal rechts klicken zum Löschen, woanders klicken zum Abbrechen.", name)
+            return true
+        end
+        try
+            path = joinpath(song_dir(), name * ".toml")
+            to = remove_song(name)
+            logev("song removed"; name, to)
+            same = edit_path[] != "" && abspath(edit_path[]) == abspath(path)
+            same && set_edit!("")                     # saving writes a new file from now on
+            status[] = L("Gelöscht: {1} (liegt noch im Ordner {2}).", name, home_path(dirname(to))) *
+                       (same ? "  ·  " * L("Der Song ist noch geöffnet, „Speichern“ legt ihn neu an.") : "")
+        catch e
+            status[] = L("Löschen fehlgeschlagen: {1}", sprint(showerror, e))
+        end
+        return true
     end
     last_dir = Ref(song_dir())
     dialog_open = Ref(false)
@@ -2992,7 +3072,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
     # keyboard: space = play/stop (not while typing)
     on(events(fig).keyboardbutton) do ev
         ev.action == Keyboard.press || return
-        any(tb -> tb.focused[], (chain_tb, name_tb, rep_tb, bpm_tb, ptempo_tb, kit_tb)) && return
+        any(tb -> tb.focused[], (chain_tb, name_tb, rep_tb, bpm_tb, ptempo_tb, pswing_tb, kit_tb)) && return
         ks = events(fig).keyboardstate
         ctrl = Keyboard.left_control in ks || Keyboard.right_control in ks
         shift = Keyboard.left_shift in ks || Keyboard.right_shift in ks

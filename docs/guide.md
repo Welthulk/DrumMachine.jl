@@ -98,10 +98,16 @@ Windows). *Info* → *Update* updates an installed package; in a git checkout it
 song …* lists your own songs and the example songs with form, fills and track effects, two of them for
 taiko.
 
+To delete one of your songs, right-click it in this list. The entry turns red, and a second right click
+deletes the song; any other click cancels. The file is moved to the folder `deleted` inside your song
+folder, so you can take it back. Example songs cannot be deleted.
+
 ## Editing patterns
 
 - **Condition** (next to *Ornament*): a left click makes a note play only with a probability (e.g.
   50 %) or only in pass n of m (`4:4` = every 4th time). The cell shows `50` or `4:4`.
+- **Tempo** and **Swing** (pattern row): a value of its own for the selected pattern, e.g. one bar of
+  shuffle with *Swing* 67 in a straight song. 50 is straight, `Song` uses the setting of the song.
 - **Edit …** (pattern row): undo and redo (Ctrl+Z, Ctrl+Y), copy a pattern and paste it into
   another pattern or song (Ctrl+C, Ctrl+V), double it to two bars, shift it by one step, clear it.
   *New: …* adds a variation as a new pattern: ghost notes, extra bass drum, open hi-hat at the end,
@@ -110,8 +116,8 @@ taiko.
   Drum-JSON files (OneMotion) with *Import …*; each becomes a new song.
 - **Scores**: *Import …* also reads MusicXML files from MuseScore and other notation programs
   ([Notation](notation.md)).
-- **Undo** goes back up to 100 steps and covers notes, ornaments, conditions, steps, pattern tempo,
-  chain, new and deleted patterns.
+- **Undo** goes back up to 100 steps and covers notes, ornaments, conditions, steps, pattern tempo
+  and swing, chain, new and deleted patterns.
 - **+ Fill** makes a fill from the current groove as a new pattern, in 7 styles.
 
 ## Tracks

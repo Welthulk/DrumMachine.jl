@@ -22,8 +22,8 @@ One bar: a grid of 13 tracks × up to 32 steps. `grid[t, s]` is the level of the
 at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its ornament
 (0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
 (0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th of every `m` passes of the
-pattern, see the page *Song format*). `bpm > 0` gives the pattern its own tempo, 0 uses the song
-tempo. `calls` are the words called out in a taiko piece (see `add_call!`). Usually built with
+pattern, see the page *Song format*). `bpm > 0` gives the pattern its own tempo and `swing > 0` its
+own swing (0.5 to 0.8, as in the song); 0 uses the value of the song. `calls` are the words called out in a taiko piece (see `add_call!`). Usually built with
 [`pattern_from_rows`](@ref).
 """
 mutable struct Pattern
@@ -33,7 +33,10 @@ mutable struct Pattern
     bpm::Float64                 # own tempo of this pattern, 0 = song tempo
     cond::Matrix{UInt8}          # NTRACKS × MAXSTEPS, condition (only counts where grid > 0)
     calls::Vector{Call}          # words called out by the players, sorted (only in taiko songs)
+    swing::Float64               # own swing of this pattern (0.5 = straight), 0 = swing of the song
 end
+Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real, cond::Matrix{UInt8}, calls::Vector{Call}) =
+    Pattern(steps, grid, orn, Float64(bpm), cond, calls, 0.0)
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real, cond::Matrix{UInt8}) =
     Pattern(steps, grid, orn, Float64(bpm), cond, Call[])
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real) =
@@ -41,7 +44,7 @@ Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real) =
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}) = Pattern(steps, grid, orn, 0.0)
 Pattern(steps::Int, grid::Matrix{UInt8}) = Pattern(steps, grid, zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int = 16) = Pattern(steps, zeros(UInt8, NTRACKS, MAXSTEPS))
-Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond), copy(p.calls))
+Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond), copy(p.calls), p.swing)
 
 # Condition of a hit (`Pattern.cond`): 0 = always, 1…99 = probability in %,
 # COND_NM + 10m + n = on the n-th of every m passes (2 ≤ m ≤ 9, 1 ≤ n ≤ m)
@@ -256,6 +259,10 @@ beats_per_bar(s::Song, p::Pattern) = max(1, cld(p.steps, s.steps_per_beat))
 
 "Tempo of pattern `p` in song `s`: its own tempo if set, else the song tempo."
 pattern_bpm(s::Song, p::Union{Pattern,Nothing}) = p !== nothing && p.bpm > 0 ? p.bpm : s.bpm
+"Swing of pattern `p`: its own, else that of the song."
+pattern_swing(s::Song, p::Union{Pattern,Nothing}) = p !== nothing && p.swing > 0 ? p.swing : s.swing
+"A swing value as stored: 0.5 to 0.8, and 67 % is the exact triplet."
+swing_value(x::Real) = (v = clamp(Float64(x), 0.5, 0.8); abs(v - 2 / 3) < 0.004 ? 2 / 3 : round(v; digits = 4))
 has_pattern_tempo(s::Song) = any(p -> p.bpm > 0, s.patterns)
 
 # ---------------------------------------------------------------------------
@@ -435,6 +442,7 @@ function pattern_to_dict(p::Pattern, ids = TRACK_IDS)
     isempty(conds) || (d["cond"] = conds)
     isempty(p.calls) || (d["calls"] = [string(s, " ", t > 0 ? ids[t] * ": " : "", w) for (s, t, w) in p.calls if s <= p.steps])
     p.bpm > 0 && (d["bpm"] = p.bpm)
+    p.swing > 0 && (d["swing"] = p.swing)
     return d
 end
 
@@ -490,6 +498,8 @@ function song_from_dict(d::AbstractDict)
         set_calls!(q, get(p, "calls", String[]))
         b = get(p, "bpm", 0)
         b isa Real && b > 0 && (q.bpm = clamp(Float64(b), BPM_RANGE...))
+        w = get(p, "swing", 0)
+        w isa Real && w > 0 && (q.swing = swing_value(w))
         return q
     end
     pats = [pat(p) for p in get(d, "pattern", [])]

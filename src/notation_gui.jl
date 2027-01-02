@@ -5,7 +5,7 @@
 function score_signature(song::Song)
     h = hash((song.name, song.bpm, song.swing, song.steps_per_beat, song.chain, LANG[], song.style, is_taiko(song) ? (rim_syllables(), shime_syllables(), sync_syllables()) : nothing))
     for p in song.patterns
-        h = hash(p.steps, hash(p.bpm, hash(p.grid, hash(p.orn, hash(p.cond, hash(p.calls, h))))))
+        h = hash((p.steps, p.bpm, p.swing), hash(p.grid, hash(p.orn, hash(p.cond, hash(p.calls, h)))))
     end
     return h
 end

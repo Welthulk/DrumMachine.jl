@@ -14,7 +14,7 @@ einem langen Blatt. Änderst du etwas im Raster, ändern sich die Noten sofort m
 - Die Taktart ergibt sich aus der Länge des Patterns: 16 Schritte zu 16teln sind 4/4, 12 sind 3/4, 14
   sind 7/8.
 - Oben stehen Tempo, Raster und Anzahl der Takte. Hat ein Pattern ein eigenes Tempo, steht es neben der
-  Patternnummer.
+  Patternnummer. Dort siehst du auch, wenn sich der Swing ändert.
 - Beim Abspielen läuft eine Marke durch die Noten mit.
 
 ## Die Zeichen

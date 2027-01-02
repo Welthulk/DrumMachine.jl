@@ -13,7 +13,7 @@ What DrumMachine.jl can do, at a glance. Each section ends with a link to the de
 - **Ornaments:** flam, drag, double stroke, buzz roll.
 - **Feel:** swing from straight to dotted, *Human* for small differences in time and level.
 - **Conditions:** a note plays with a probability or only every 2nd, 3rd or 4th time.
-- **Songs:** up to 96 patterns in a chain (`1x3 2`), each with its own tempo if you like.
+- **Songs:** up to 96 patterns in a chain (`1x3 2`), each with its own tempo and swing if you like.
 - **Editing:** undo, copy and paste between songs, fills in 7 styles, 5 kinds of variations.
 - **To start with:** 55 presets from rock to jungle, and example songs with form and fills.
 

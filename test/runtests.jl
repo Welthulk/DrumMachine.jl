@@ -153,6 +153,29 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test D.set_thread_sched!(D.current_thread(), 0)
     end
 
+    @testset "Swing pro Pattern" begin
+        D = DrumMachine
+        a = pattern_from_rows(Dict("HiHat" => "x.x.x.x.x.x.x.x.")); b = copy(a); b.swing = 0.62; c = copy(a); c.swing = 0.5
+        s = Song(bpm = 120, swing = 2 / 3, patterns = [a, b, c], chain = [1, 2, 3, 1], countin = 0, repeats = 1)
+        pair(p) = sum(step_samples(s, k, p) for k in 0:1) / sum(step_samples(s, k, p) for k in 0:3)
+        @test [pair(p) for p in (a, b, c)] ≈ [2 / 3, 0.62, 0.5]               # of the song, own, straight
+        @test all(p -> sum(step_samples(s, k, p) for k in 0:15) ≈ 2SR, s.patterns) && copy(b).swing == 0.62
+        # field, song file and clipboard; 67 is the exact triplet, a value from a file keeps its digits
+        @test D.parse_pattern_swing("Song") == 0 && D.parse_pattern_swing("62 %") == 0.62 && D.parse_pattern_swing("67") == 2 / 3
+        @test D.parse_pattern_swing("49") === nothing && D.parse_pattern_swing("81") === nothing && D.parse_pattern_swing("x") === nothing
+        for v in (0.0, 0.5, 0.625, 2 / 3, 0.8)
+            q = copy(a); q.swing = v
+            @test D.parse_pattern_swing(D.pattern_swing_string(q)) == v == D.pattern_from_text(D.pattern_text(q)).swing
+        end
+        d = D.song_to_dict(s)
+        @test !haskey(d["pattern"][1], "swing") && [p.swing for p in D.song_from_dict(d).patterns] == [0, 0.62, 0.5]
+        d["pattern"][1]["swing"] = 7; @test D.song_from_dict(d).patterns[1].swing == 0.8
+        # score: named where it changes; MusicXML keeps it, equal bars with another swing stay apart
+        @test last.(D.sheet(s).texts[:pat]) == ["P1", "P2  ·  Swing 62 %", "P3  ·  " * D.L("gerade"), "P1  ·  Swing 67 %"]
+        x = first(import_musicxml(D.musicxml_string(s)))
+        @test [x.patterns[k].swing for k in x.chain] == [0, 0.62, 0.5, 0] && x.swing ≈ 2 / 3
+    end
+
     @testset "Tempo pro Pattern" begin
         D = DrumMachine
         a = pattern_from_rows(Dict("Kick" => "x...x...x...x...")); b = copy(a); b.bpm = 60
@@ -773,6 +796,32 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         ev.scroll[] = (0.0, -1000.0)
         press(a.origin[1] + c.origin[1] + 10.0, a.origin[2] + c.origin[2] + 10.0)
         @test got == ["300"] && a.origin[2] >= 0 && a.origin[2] + a.widths[2] <= 700
+        # right click twice removes an own song: asked first, moved to the folder "deleted", list stays open
+        @test issubset(D.EXAMPLE_SONGS, D.songs_in(D.SONG_DIR)) && !any(in(D.EXAMPLE_SONGS), D.own_songs(D.SONG_DIR))
+        mktempdir() do dir
+            foreach(n -> write(joinpath(dir, n * ".toml"), n), ("A", "B", "C"))
+            asked = []
+            remove(n, sure) = (push!(asked, (n, sure)); sure && D.remove_song(n, dir); n != "C")
+            fig = D.Figure(size = (900, 700)); list() = D.song_groups(D.songs_in(dir), D.own_songs(dir))
+            sp = D.picker!(fig, fig[1, 1], list, "x"; width = 200, remove); got = []; M.on(p -> push!(got, p[1]), sp.pick)
+            ev = M.events(fig); sp.show!()
+            function click(name, button)
+                a = only(s for s in fig.scene.children if s.visible[] && s.viewport[] != fig.scene.viewport[]).viewport[]
+                c = only(c for c in D.kit_layout(list(), 1000)[1] if c[2] == name)[4]
+                ev.mouseposition[] = Float64.(Tuple(a.origin .+ c.origin .+ c.widths ./ 2))
+                ev.mousebutton[] = M.MouseButtonEvent(button, M.Mouse.press); ev.mousebutton[] = M.MouseButtonEvent(button, M.Mouse.release)
+            end
+            R, left = M.Mouse.right, M.Mouse.left
+            click("A", R); click("A", left); click("A", R); click("B", R)        # asked, taken back, asked, other song asked
+            @test sp.open[] && isempty(got) && D.songs_in(dir) == ["A", "B", "C"]
+            click("B", R); click("C", R); click("C", R)                          # B removed; C must not be removed: never sure
+            @test sp.open[] && D.songs_in(dir) == ["A", "C"] && readdir(joinpath(dir, "deleted")) == ["B.toml"]
+            @test asked == [("A", false), ("A", false), ("B", false), ("B", true), ("C", false), ("C", false)]
+            write(joinpath(dir, "B.toml"), "new"); D.remove_song("B", dir)       # the earlier file of that name stays
+            @test read(joinpath(dir, "deleted", "B.toml"), String) == "B" && read(joinpath(dir, "deleted", "B 2.toml"), String) == "new"
+            click("A", left)
+            @test got == ["A"] && !sp.open[]
+        end
     end
 
     @testset "Desktop-Symbol" begin

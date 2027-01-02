@@ -411,6 +411,9 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_
             label!(sh, :barno, x0 + 0.15f0sp, rowtop - 0.9f0sp, string(i))
             pl = string("P", pnum)
             p.bpm > 0 && (pl *= string("  ·  ", round(Int, p.bpm), " BPM"))
+            # swing: where it changes, and at the first bar if the pattern has its own
+            sw = pattern_swing(song, p); before = i == 1 ? song.swing : pattern_swing(song, song.patterns[chain[i-1]])
+            abs(sw - before) > 0.005 && (pl *= "  ·  " * (sw == 0.5 && !(spb in (3, 6)) ? L("gerade") : string("Swing ", round(Int, 100sw), " %")))
             label!(sh, :pat, x0 + (0.75f0 * ndigits(i) + 0.9f0) * sp, rowtop - 0.9f0sp, pl)
             if showsig[i]
                 for g in geos

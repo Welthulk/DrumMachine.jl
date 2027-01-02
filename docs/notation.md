@@ -14,7 +14,7 @@ the whole song on one sheet that scrolls. The notes are made from the grid and f
 - The time signature comes from the length of the pattern: 16 steps of 16ths are 4/4, 12 are 3/4,
   14 are 7/8.
 - The header line gives the tempo, the grid and the number of bars. A pattern with its own tempo
-  shows it next to the pattern number.
+  shows it next to the pattern number. Where the swing changes, the new value stands there too.
 - While the song plays, the bar and the step that sound are highlighted.
 
 ## How to read it

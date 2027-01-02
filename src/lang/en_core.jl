@@ -58,6 +58,7 @@ add_translations!(Dict{String,String}(
     "Weitere" => "More",
     "Eigene Songs" => "Your songs",
     "Beispiel-Songs" => "Example songs",
+    "Löschen? Rechtsklick" => "Delete? Right click",
     "Kit {1} wird schon geladen." => "Kit {1} is already being downloaded.",
     "Kit {1} wird schon von einem anderen DrumMachine-Prozess geladen." =>
         "Kit {1} is already being built by another DrumMachine process.",

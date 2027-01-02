@@ -69,6 +69,7 @@ steps = 16
 | `cond` | table | empty | Conditions: when a note plays (probability or pass), one string per track (see below) |
 | `calls` | list | empty | Words called out in a taiko song, each as step and word, e.g. `["1 Su", "9 Chu: Klack"]` (see *Track names*) |
 | `bpm` | number | – | Own tempo of this pattern (30–400). Without it the pattern plays at the song tempo |
+| `swing` | number | – | Own swing of this pattern (0.5–0.8, `0.5` straight). Without it the swing of the song counts; `swing_on` always comes from the song |
 
 Characters in a row:
 

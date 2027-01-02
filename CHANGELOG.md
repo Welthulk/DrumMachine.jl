@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 (2027-01-02)
+
+- Added swing per pattern: the new field *Swing* in the pattern row takes 50 to 80 %, `Song` uses the swing of the song. The notes show where the swing changes.
+- Added deleting your own songs in the menu *Load your song …*: right-click a song, then right-click it again. The file is moved to the folder `deleted` in your song folder.
+
 ## 2.2.6 (2027-01-02)
 
 - Added the track *Ride Crash*: the ride struck with the shaft of the stick like a crash. It works in all kits, and in the notes it is a bold cross on the top line.

@@ -350,7 +350,7 @@ end
 Duration of step `s` (0-based) in samples, incl. swing. The bar length always stays the same:
 with pattern `p`, an incomplete pair or group of three at the end of the bar is played straight.
 
-Uniform meaning of `song.swing`: position of the off-beat note within its group
+Uniform meaning of the swing (the pattern's own or `song.swing`): position of the off-beat note within its group
 (50 % = middle/straight, 67 % = triplet, 75 % = dotted).
 
 - 8th/16th/32nd grid: pairs (8th or 16th pair); the first half is stretched by `swing`.
@@ -360,7 +360,7 @@ Uniform meaning of `song.swing`: position of the off-beat note within its group
 function step_samples(song::Song, s::Int, p::Union{Pattern,Nothing} = nothing)
     spb = song.steps_per_beat
     base = 60.0 / pattern_bpm(song, p) / spb * SR             # own tempo of the pattern, else the song's
-    sw = clamp(song.swing, 0.5, 0.8)
+    sw = clamp(pattern_swing(song, p), 0.5, 0.8)              # own swing of the pattern, else the song's
     if spb in (3, 6)
         p !== nothing && s >= p.steps - p.steps % 3 && return base   # incomplete last group
         g = 3base                                          # duration of a group of three

@@ -45,6 +45,12 @@ add_translations!(Dict{String,String}(
     "{1} BPM (Patterns mit eigenem Tempo)" => "{1} BPM (patterns with their own tempo)",
     "Pattern {1}: eigenes Tempo {2} BPM (Song: {3} BPM)." => "Pattern {1}: own tempo {2} BPM (song: {3} BPM).",
     "Pattern {1}: Song-Tempo." => "Pattern {1}: song tempo.",
+    "{1} (Patterns mit eigenem Swing)" => "{1} (patterns with their own swing)",
+    "Pattern {1}: eigener Swing {2} (Song: {3} %)." => "Pattern {1}: own swing {2} (song: {3} %).",
+    "gerade" => "straight",
+    "Pattern {1}: Swing des Songs." => "Pattern {1}: swing of the song.",
+    "Swing des Songs {1} %. Pattern {2} hat einen eigenen Swing ({3}, Feld „Swing“ in der Pattern-Zeile) und bleibt dabei." =>
+        "Song swing {1} %. Pattern {2} has its own swing ({3}, field \"Swing\" in the pattern row) and keeps it.",
     "Song" => "Song",
     "Tempo" => "Tempo",
     "Song-Tempo {1} BPM. Pattern {2} hat ein eigenes Tempo ({3} BPM, Feld „Tempo“ in der Pattern-Zeile) und bleibt dabei." =>
@@ -60,7 +66,6 @@ add_translations!(Dict{String,String}(
     "Leeren" => "Clear",
     "Kette" => "Chain",
     "z. B. 1x3 2" => "e.g. 1x3 2",
-    "Song-Modus, Export" => "song mode, export",
     "Maximal {1} Patterns." => "At most {1} patterns.",
     "Pattern {1} angelegt. Für Song/Export in die Kette eintragen (z. B. \"1x3 {1}\")." =>
         "Pattern {1} created. Add it to the chain for song mode/export (e.g. \"1x3 {1}\").",
@@ -124,6 +129,12 @@ add_translations!(Dict{String,String}(
     "LADEN" => "LOAD",
     "Preset laden …" => "Load preset …",
     "Eigenen Song laden …" => "Load your song …",
+    "\"{1}\" ist ein Beispiel-Song und bleibt." => "\"{1}\" is an example song and stays.",
+    "\"{1}\" löschen? Nochmal rechts klicken zum Löschen, woanders klicken zum Abbrechen." =>
+        "Delete \"{1}\"? Right click again to delete, click somewhere else to cancel.",
+    "Gelöscht: {1} (liegt noch im Ordner {2})." => "Deleted: {1} (still in the folder {2}).",
+    "Der Song ist noch geöffnet, „Speichern“ legt ihn neu an." => "The song is still open, “Save” creates it again.",
+    "Löschen fehlgeschlagen: {1}" => "Deleting failed: {1}",
     "Datei öffnen …" => "Open file …",
     "Neuer Groove" => "New Groove",
     "{1} Kopie" => "{1} copy",

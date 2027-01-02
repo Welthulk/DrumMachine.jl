@@ -522,6 +522,12 @@ function import_musicxml(src::AbstractString; name::AbstractString = "")
     end
     qpm0 = tempo_at[order[1]]
     bpm(q) = round(q / Float64(beat); digits = 2)
+    # patterns with their own swing, written as `bar:swing` by `musicxml_string`
+    swing_at = Dict{Int,Float64}()
+    for m in eachmatch(r"(\d+):([\d.]+)", get(hints, "drummachine-pattern-swing", ""))
+        b, v = tryparse(Int, m[1]), tryparse(Float64, m[2])
+        b !== nothing && v !== nothing && v > 0 && (swing_at[b] = swing_value(v))
+    end
     chunk = (MAXSTEPS ÷ spb) * spb                         # longest pattern in whole beats
     pats = Pattern[]; chain = Int[]
     made = Dict{Int,Vector{Int}}()                         # bar -> its patterns
@@ -556,7 +562,8 @@ function import_musicxml(src::AbstractString; name::AbstractString = "")
                 r = a:min(a + chunk - 1, steps)
                 g = zeros(UInt8, NTRACKS, MAXSTEPS); o = zeros(UInt8, NTRACKS, MAXSTEPS)
                 g[:, 1:length(r)] .= grid[:, r]; o[:, 1:length(r)] .= orn[:, r]
-                push!(ids, pattern_id!(pats, Pattern(length(r), g, o, tempo)))
+                q = Pattern(length(r), g, o, tempo); q.swing = get(swing_at, k, 0.0)
+                push!(ids, pattern_id!(pats, q))
             end
             length(ids) > 1 && (nsplit += 1)
             made[k] = ids
@@ -607,6 +614,8 @@ function musicxml_string(song::Song)
     w("    <miscellaneous>")
     w("""      <miscellaneous-field name="drummachine-steps-per-beat">""", spb, "</miscellaneous-field>")
     w("""      <miscellaneous-field name="drummachine-swing">""", song.swing, "</miscellaneous-field>")
+    own = [string(k, ":", song.patterns[c].swing) for (k, c) in enumerate(song.chain) if song.patterns[c].swing > 0]
+    isempty(own) || w("""      <miscellaneous-field name="drummachine-pattern-swing">""", join(own, " "), "</miscellaneous-field>")
     is_taiko(song) && w("""      <miscellaneous-field name="drummachine-style">taiko</miscellaneous-field>""")
     w("    </miscellaneous>")
     w("  </identification>")

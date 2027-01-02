@@ -17,7 +17,7 @@ Seiten.
   damit der Groove nicht nach Maschine klingt.
 - **Abwechslung:** Einzelne Noten können zufällig oder nur bei jeder 2., 3. oder 4. Wiederholung erklingen.
 - **Songs:** Ein Song besteht aus bis zu 96 Patterns in beliebiger Reihenfolge. Jedes kann sein eigenes
-  Tempo haben.
+  Tempo und seinen eigenen Swing haben.
 - **Bearbeiten:** Du kannst Schritte rückgängig machen, Patterns zwischen Songs kopieren und dir Fills und
   Variationen vorschlagen lassen.
 - **Zum Loslegen:** 55 fertige Grooves und mehrere Beispiel-Songs sind dabei.

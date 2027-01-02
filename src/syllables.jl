@@ -258,7 +258,7 @@ end
 "The pattern for `p` in `pats`: an equal one that is there already, else `p` is added."
 function pattern_id!(pats::Vector{Pattern}, p::Pattern)
     id = findfirst(q -> q.steps == p.steps && q.grid == p.grid && q.orn == p.orn && q.bpm == p.bpm &&
-                        q.calls == p.calls, pats)
+                        q.swing == p.swing && q.calls == p.calls, pats)
     id === nothing || return id
     push!(pats, p)
     return length(pats)

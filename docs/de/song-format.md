@@ -71,6 +71,7 @@ steps = 16
 | `cond` | Tabelle | leer | die Bedingungen, eine Zeile pro Spur (siehe unten) |
 | `calls` | Liste | leer | Rufe in einem Taiko-Song, z. B. `["1 Su", "9 Chu: Klack"]` (siehe *Spurnamen*) |
 | `bpm` | Zahl | – | eigenes Tempo für dieses Pattern (30–400). Ohne Angabe gilt das Tempo des Songs |
+| `swing` | Zahl | – | eigener Swing für dieses Pattern (0.5–0.8, `0.5` ist gerade). Ohne Angabe gilt der Swing des Songs. `swing_on` gilt immer für den ganzen Song |
 
 Zeichen in einer Zeile:
 
