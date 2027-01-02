@@ -58,7 +58,6 @@ Silben darfst du auch zusammenschreiben (`dokodon`, `dondoko`). Außerdem gilt:
 - `Shime:`, `Chu:`, `Ko:`, `O:`, `Kane:`, `Chappa:`, `Suzu:` stehen vor der Zeile und sagen, welche
   Trommel spielt. Mit `Shime+Chu:` spielen zwei dasselbe. Zeilen direkt untereinander erklingen
   gleichzeitig. Fehlt der Name, gilt die Trommel der Zeile davor, ganz am Anfang die Chu-Daiko.
-- `Arme: R - L -` zeigt in der Partitur, welcher Arm bei welchem Schlag schwingt. Zu hören ist das nicht.
 - Eine Leerzeile oder eine Überschrift (`Teil 2:`) beginnt den nächsten Abschnitt.
 - `Titel:`, `Tempo:`, `Takt: 3/4` und `Kit:` schreibst du an den Anfang. `Tempo:` und `Takt:` kannst du
   später im Stück noch ändern. Alles nach `#` ist ein Kommentar.
@@ -111,9 +110,6 @@ die Verzierung `l` (Menü *Verzierung*).
 Die linke Hand klingt etwas leiser, vor allem das kurze *ko* zwischen zwei Schlägen der rechten. Mit dem
 Schalter *Kon klingt etwas anders* unten rechts im Notenfenster kannst du das abschalten, auch für
 Exporte.
-
-Rote Scheiben mit *R* oder *L* über der Chu-Daiko zeigen, welcher Arm schwingt, auch in einer Pause. Du
-gibst sie in der Zeile `Arme:` beim Silben-Import oder mit `arms` in der Song-Datei an.
 
 ## Rufe
 

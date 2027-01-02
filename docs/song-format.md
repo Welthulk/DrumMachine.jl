@@ -214,13 +214,6 @@ The calls are heard when the song plays, but are not in MIDI and MusicXML files.
 replaces a word: put it as `su.wav`, `hey.wav` and so on into the folder `calls` next to the folder
 `kits` of your installed kits (`~/.local/share/DrumMachine`).
 
-`arms` marks the arm that swings, `R` or `L` at a step. The marks stand as red discs above the
-chu-daiko in the score and make no sound:
-
-```toml
-arms = ["1 R", "9 L"]
-```
-
 Unknown track names are ignored.
 
 ## Tracks: mixer and effects

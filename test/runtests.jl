@@ -1701,18 +1701,6 @@ using DrumMachine: NTRACKS, SR, step_samples, MAXSTEPS
         @test says(:dokon) == "don do kon su ko do ko DO KON su KO tsu ku su ku"
         p = Pattern(16); p.grid[D.track_index("Chu"), [1, 3, 7, 11, 15]] .= 0x02                      # a chain off the beat is none
         @test !occursin("yo", join(last.(D.kuchi_shoga(p, D.TAIKO_STAVES[4], 4; sync = :yokata))))
-        # the arms: a line of their own, marks above the chu-daiko, no sound; kept in the file, moved with the pattern
-        s, notes = import_syllables("Arme: (R L) - - R | . L R don -\nShime: don kon\nChu: don\n\nkon")
-        p = s.patterns[1]
-        @test p.arms == Dict(1 => "R", 3 => "L", 13 => "R") && s.patterns[2].arms == Dict(3 => "L", 5 => "R") && length(notes) == 1
-        @test row(s, 1, "Chu") == row(s, 3, "Chu") == "x..............."                       # the drum of a new section is not the arms
-        @test D.pattern_to_dict(p, D.TAIKO_IDS)["arms"] == ["1 R", "3 L", "13 R"] && D.song_from_dict(D.song_to_dict(s)).patterns[1].arms == p.arms
-        @test D.shift_pattern(p, 1).arms == Dict(2 => "R", 4 => "L", 14 => "R") && D.double_pattern(p).arms[17] == "R"
-        @test isempty(@test_logs (:warn,) (:warn,) D.set_arms!(Pattern(16), ["17 R", "1 X"]).arms)
-        sh = D.sheet(s; width = 1200, sp = 10)
-        plain = deepcopy(s); foreach(q -> empty!(q.arms), plain.patterns); sh0 = D.sheet(plain; width = 1200, sp = 10)
-        @test sort(last.(sh.texts[:arm])) == ["L", "L", "R", "R", "R"] && length(sh.arms) == 5 && isempty(sh0.arms)
-        @test sh.height[] > sh0.height[] && count(a -> any(t -> abs(t[1][1] - a[1]) < 0.1, sh.texts[:syll]), sh.arms) == 1     # R above the first stroke, the others over rests
         # soft strokes and the sticks, which sound and stand in the score like a call
         s, _ = import_syllables("don <doko <kon >don klack Klack -")
         @test row(s, 1, "Chu") == "x...o.o.o...X..." && last.(s.patterns[2].calls) == ["Klack", "Klack"]

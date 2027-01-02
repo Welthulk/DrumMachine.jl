@@ -209,10 +209,9 @@ end
 """
 The drawing elements of a score, see [`sheet`](@ref). Line kinds are lists of point pairs
 (`staff`, `barlines`, `stems`, `beams`, `flags`, `xheads`, `xbold`, `strokes`), `heads`, `graces`,
-`dots`, `rings`, `diamonds` and `arms` are centres, `texts` holds `(position, string)` per kind
+`dots`, `rings` and `diamonds` are centres, `texts` holds `(position, string)` per kind
 (`:barno`, `:pat`, `:timesig`, `:tuplet`, `:cond`, `:paren`, `:buzz`, `:title`, `:info`, and in a
-score with several staves `:staffname`, `:syll`, the spoken syllables, `:call`, the words called out,
-and `:arm`, the letters on the discs of the arms).
+score with several staves `:staffname`, `:syll`, the spoken syllables, and `:call`, the words called out).
 """
 struct Sheet
     sp::Float32
@@ -231,12 +230,11 @@ struct Sheet
     dots::Vector{Point2f}        # dots of dotted notes and of rests
     rings::Vector{Point2f}       # circle of the open hi-hat
     diamonds::Vector{Point2f}    # ride bell
-    arms::Vector{Point2f}        # discs of the arms that swing in a taiko score, the letter is in `texts`
     texts::Dict{Symbol,Vector{Tuple{Point2f,String}}}
     bars::Vector{BarBox}
     rows::Vector{NTuple{2,Float32}}   # top and bottom of each row band
 end
-Sheet(sp, width) = Sheet(sp, width, Ref(0.0f0), (Point2f[] for _ in 1:14)..., Dict{Symbol,Vector{Tuple{Point2f,String}}}(),
+Sheet(sp, width) = Sheet(sp, width, Ref(0.0f0), (Point2f[] for _ in 1:13)..., Dict{Symbol,Vector{Tuple{Point2f,String}}}(),
                          BarBox[], NTuple{2,Float32}[])
 
 """
@@ -329,9 +327,7 @@ A taiko song (`song.style == "taiko"`) is set as a score: one line per instrumen
 the strokes on the skin on the line, the strokes on the rim as crosses above it, and above each
 staff the syllables the strokes are spoken with (see `kuchi_shoga`; `rim` chooses the syllables
 of the rim, `:kara` or `:taka`, `shime` those of the shime, `:ten` or `:don`, `sync` those of the
-figure short, long, short, `:dokon` or `:yokata`). Where the song has
-marks for the arms (`Pattern.arms`), they stand as discs with R or L above the syllables of the
-chu-daiko, or of the lowest drum if none plays.
+figure short, long, short, `:dokon` or `:yokata`).
 """
 function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_syllables(),
                shime::Symbol = shime_syllables(), sync::Symbol = sync_syllables())
@@ -350,10 +346,7 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_
     score && any(p -> any(c -> c[1] <= p.steps && call_staff(p, staves, c) == 1 && plays_at(staves[1], p, c[1]), p.calls), song.patterns[unique(chain)]) &&
         (head += 1.5f0sp)
     pitch = 9.4f0sp                                        # from staff to staff in a score
-    armk = !score || all(p -> isempty(song.patterns[p].arms), chain) ? 0 :       # staff with the arms above it, 0 = none
-           something(findfirst(st -> st.name == "Chu-Daiko", staves), length(staves))
-    armh = armk > 0 ? 2.1f0sp : 0.0f0                      # their room above that staff
-    rowh = score ? head + (length(staves) - 1) * pitch + armh + 5.4f0sp : 13.7f0sp
+    rowh = score ? head + (length(staves) - 1) * pitch + 5.4f0sp : 13.7f0sp
     titleh = 4.4f0sp
     hw = 1.25f0sp                                          # width of a note head
 
@@ -397,7 +390,7 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_
         # the last row is not stretched to the full width, it keeps the density of the row before
         scale = r == length(rows) && f > 1 ? min(f, r == 1 ? 1.0f0 : scale) : clamp(f, 0.5f0, 1.6f0)
         rowtop = -(titleh + (r - 1) * rowh)
-        geos = [score ? one_line(rowtop - head - (k - 1) * pitch - (k >= armk ? armh : 0.0f0), sp) : five_lines(rowtop - head, sp) for k in eachindex(staves)]
+        geos = [score ? one_line(rowtop - head - (k - 1) * pitch, sp) : five_lines(rowtop - head, sp) for k in eachindex(staves)]
         ctop = score ? geos[1].ytop + 2.0f0sp : rowtop - 3.4f0sp          # the cursor covers the staves
         cbot = score ? geos[end].ybot - 3.4f0sp : rowtop - 12.1f0sp
         push!(sh.rows, (rowtop, rowtop - rowh))
@@ -406,7 +399,6 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_
             for (st, g) in zip(staves, geos)
                 label!(sh, :staffname, margin, g.ytop - 0.38f0sp, st.name)
             end
-            armk > 0 && label!(sh, :staffname, margin, geos[armk].ytop + 5.65f0sp, L("Arme"))
         else
             seg!(sh.beams, margin + 0.75f0sp, geos[1].y0 + sp, margin + 0.75f0sp, geos[1].y0 + 3sp)     # percussion clef
             seg!(sh.beams, margin + 1.45f0sp, geos[1].y0 + sp, margin + 1.45f0sp, geos[1].y0 + 3sp)
@@ -436,14 +428,6 @@ function sheet(song::Song; width::Real = 1200, sp::Real = 10, rim::Symbol = rim_
             stepx[end] = x
             x += padr
             push!(sh.bars, BarBox(i, pnum, r, x0, x, rowtop, rowtop - rowh, ctop, cbot, stepx, [g.ymid for g in geos]))
-            if armk > 0
-                for (s, arm) in p.arms
-                    s <= p.steps || continue
-                    xa = stepx[s] + (pads[s] + 0.15f0) * sp + hw / 2                 # above the note of the step
-                    push!(sh.arms, Point2f(xa, geos[armk].ytop + 6.0f0sp))
-                    label!(sh, :arm, xa, geos[armk].ytop + 6.0f0sp, arm)
-                end
-            end
             for (k, (st, g)) in enumerate(zip(staves, geos))
                 seg!(sh.barlines, x, g.barbot, x, g.bartop)
                 i == length(chain) && seg!(sh.beams, x + 0.45f0sp, g.barbot, x + 0.45f0sp, g.bartop)   # final bar line

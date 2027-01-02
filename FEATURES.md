@@ -43,7 +43,7 @@ More: [notation](docs/notation.md)
 
 - **Score:** one line per drum, from o-daiko to suzu, with the spoken syllables above the notes.
 - **Import:** type a piece in the spoken syllables (`Don doko Don ka`) and it becomes a song.
-- **Extras:** calls, marks for the arms, right and left hand.
+- **Extras:** calls, right and left hand.
 
 More: [taiko score and syllable import](docs/taiko.md)
 

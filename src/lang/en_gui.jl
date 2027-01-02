@@ -236,8 +236,6 @@ add_translations!(Dict{String,String}(
     "{1} Takte gehen im Raster nicht auf und sind aufgerundet" => "{1} bars do not come out even in the grid and were rounded up",
     "{1} verschiedene Takte – im Programm sind nur {2} Patterns bearbeitbar" =>
         "{1} different bars – only {2} patterns can be edited in the program",
-    "Arme" => "Arms",
-    "Ungültige Armbewegung {1} ignoriert" => "Invalid arm {1} ignored",
     # taiko syllables
     "Zeile {1}: Zwischen zwei Taktstrichen stehen mehr als {2} Schläge" => "Line {1}: more than {2} beats between two bar lines",
     "Zeile {1}: zu viele Wiederholungen" => "Line {1}: too many repeats",

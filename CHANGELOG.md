@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.5 (2027-01-02)
+
+- Changed the website: the menu on the left shows only the pages of the chosen language, and the first page has the links *English* and *Deutsch* too.
+- Removed the red marks for the arms (`Arme:` in typed syllables, `arms` in song files) from the taiko score.
+
 ## 2.2.4 (2027-01-02)
 
 - Added the documentation in German, on the website and in the *Docs* window when the program runs in German.

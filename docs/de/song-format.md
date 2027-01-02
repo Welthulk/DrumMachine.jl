@@ -215,13 +215,6 @@ Die Rufe hörst du beim Abspielen, in MIDI- und MusicXML-Dateien fehlen sie. Du 
 Aufnahmen ersetzen: Lege im Ordner `~/.local/share/DrumMachine` einen Ordner `calls` an und speichere sie
 dort als `su.wav`, `hey.wav` und so weiter.
 
-Mit `arms` gibst du an, welcher Arm schwingt, `R` oder `L`. In der Partitur erscheinen dann rote Scheiben
-über der Chu-Daiko:
-
-```toml
-arms = ["1 R", "9 L"]
-```
-
 Unbekannte Spurnamen werden ignoriert.
 
 ## Spuren: Mixer und Effekte

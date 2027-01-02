@@ -5,7 +5,7 @@
 function score_signature(song::Song)
     h = hash((song.name, song.bpm, song.swing, song.steps_per_beat, song.chain, LANG[], song.style, is_taiko(song) ? (rim_syllables(), shime_syllables(), sync_syllables()) : nothing))
     for p in song.patterns
-        h = hash(p.steps, hash(p.bpm, hash(p.grid, hash(p.orn, hash(p.cond, hash(p.calls, hash(p.arms, h)))))))
+        h = hash(p.steps, hash(p.bpm, hash(p.grid, hash(p.orn, hash(p.cond, hash(p.calls, h))))))
     end
     return h
 end
@@ -42,7 +42,6 @@ function score_plots!(ax, sp::Observable{Float32})
     ptlayer(:dots; marker = :circle, color = C_TEXT, markersize = @lift(0.36f0 * $sp))
     ptlayer(:rings; marker = :circle, color = :transparent, strokecolor = C_TEXT, strokewidth = 1.3, markersize = @lift(1.4f0 * $sp))
     ptlayer(:diamonds; marker = :diamond, color = :transparent, strokecolor = C_TEXT, strokewidth = 1.5, markersize = @lift(1.25f0 * $sp))
-    ptlayer(:arms; marker = :circle, color = C_MUTE, markersize = @lift(2.2f0 * $sp))
     texts = Dict{Symbol,Observable{Vector{Tuple{String,Point2f}}}}()
     function textlayer(name, size; kw...)
         obs = Observable(Tuple{String,Point2f}[])
@@ -60,7 +59,6 @@ function score_plots!(ax, sp::Observable{Float32})
     textlayer(:buzz, 1.5; color = C_TEXT, font = :bold, align = (:center, :center))
     textlayer(:staffname, 1.1; color = C_TEXT2, align = (:left, :baseline))
     textlayer(:syll, 1.05; color = C_TEXT, align = (:center, :center))
-    textlayer(:arm, 1.1; color = :white, font = :bold, align = (:center, :center))
     textlayer(:call, 1.05; color = C_LEVEL[3], font = :italic, align = (:center, :center))
     function show!(sh::Sheet)
         for (name, obs) in lines

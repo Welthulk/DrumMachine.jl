@@ -57,7 +57,6 @@ Words can be joined (`dokodon`, `dondoko`).
 - `Shime:`, `Chu:`, `Ko:`, `O:`, `Kane:`, `Chappa:`, `Suzu:` name the drum, `Shime+Chu:` two that
   play the same. Lines below each other sound together. A line without a name belongs to the drum
   before it, at the start to the chu-daiko.
-- `Arms: R - L -` tells which arm swings on which beat. It is shown in the score and makes no sound.
 - An empty line or a heading (`Part 2:`) starts the next section.
 - `Title:`, `Tempo:`, `Time: 3/4` and `Kit:` stand at the top. `Tempo:` and `Time:` can change
   further down. Everything after `#` is a comment.
@@ -108,9 +107,6 @@ ornament `l` on the note (menu *Ornament*).
 The left hand sounds a little softer, above all the short *ko* between two strokes of the right hand.
 The switch *Kon sounds a little different* at the bottom right of the notation window turns that off,
 also for exports.
-
-Red discs with *R* or *L* above the chu-daiko mark the arm that swings, also on a rest. They come from
-the line `Arms:` in the syllables or from `arms` in the song file.
 
 ## Calls
 

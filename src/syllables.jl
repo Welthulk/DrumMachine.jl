@@ -46,7 +46,7 @@ const SYL_MAXLEN = maximum(length, keys(SYLLABLES))
 # "yo ka ta" (also jo ga da): short, long, short on the skin, two beats together. A "yo" of its own is a call.
 const YOKATA = (SylAtom(:skin, :half), SylAtom(:skin, :beat; left = true), SylAtom(:skin, :half; left = true))
 
-"Drum of a typed label (`Shime`, `Chu-Daiko`, `Nagado`, `O`), `\"Arms\"` for the line of the arms, `\"\"` if there is none of that name."
+"Drum of a typed label (`Shime`, `Chu-Daiko`, `Nagado`, `O`), `\"\"` if there is none of that name."
 function syllable_drum(label::AbstractString)
     s = replace(plain_vowels(label), r"[^\p{L}]" => "")
     s = replace(s, r"(daiko|taiko)$" => "")
@@ -56,7 +56,6 @@ function syllable_drum(label::AbstractString)
     s == "shime" && return "Shime"
     s in ("kane", "atarigane") && return "Kane"
     s in ("chappa", "chappas") && return "Chappa"
-    s in ("arme", "arm", "arms") && return "Arms"
     return s == "suzu" ? "Suzu" : ""
 end
 
@@ -94,7 +93,7 @@ function split_syllables(word::Vector{Char})
     return out
 end
 
-# A token of a line: a syllable with its accent, a call, an arm (:arm), or a sign (:open and :close for the
+# A token of a line: a syllable with its accent, a call, or a sign (:open and :close for the
 # parentheses, :bar, :from and :to for the repeat signs, :times, :unknown).
 struct SylToken
     kind::Symbol
@@ -115,8 +114,8 @@ const SYL_TOKEN = r"""
   | (?<rest>[-–—_⊔.])
   | (?<other>\d+|[^\s,;])"""xi
 
-"The tokens of a line; in the line of the arms (`arms = true`) the words are R and L."
-function syllable_tokens(line::AbstractString; arms::Bool = false)
+"The tokens of a line."
+function syllable_tokens(line::AbstractString)
     out = SylToken[]
     for m in eachmatch(SYL_TOKEN, line)
         if m[:call] !== nothing
@@ -135,14 +134,12 @@ function syllable_tokens(line::AbstractString; arms::Bool = false)
             push!(out, SylToken(m[:paren] == "(" ? :open : :close))
         elseif m[:rest] !== nothing
             push!(out, SylToken(:syl; atom = SylAtom(:rest, m[:rest] == "." ? :half : :full)))
-        elseif m[:yokata] !== nothing && !arms
+        elseif m[:yokata] !== nothing
             letters = filter(isletter, m[:yokata])
             for (i, a) in enumerate(YOKATA)
                 accent = all(isuppercase, letters[2i-1:2i]) || (i == 1 && m[:sign] == ">")
                 push!(out, SylToken(:syl; atom = SylAtom(a.sound, a.len, a.left, m[:sign] == "<"), accent))
             end
-        elseif m[:word] !== nothing && arms
-            push!(out, SylToken(m[:word] in ("R", "L", "r", "l") ? :arm : :unknown; word = m[:word]))
         elseif m[:word] !== nothing
             if is_sticks(m[:word])          # the sticks: heard and written like a call
                 push!(out, SylToken(:call; word = titlecase(m[:word])))
@@ -186,7 +183,7 @@ const SYL_MAXBARS = 1000         # bars of one drum in a section: stops nested r
 # A stroke or a call in a bar: position in beats
 struct SylEvent
     pos::Rational{Int}
-    sound::Symbol                # :call for a call, :arm for an arm
+    sound::Symbol                # :call for a call
     level::UInt8
     left::Bool
     word::String
@@ -220,12 +217,12 @@ function syllable_bars(lines, len::Rational{Int}, note)
         pos = 0 // 1; full = 0
     end
     for (k, toks) in lines
-        any(t -> t.kind in (:syl, :call, :arm), toks) || filter!(t -> t.kind !== :unknown, toks)     # a line of plain text
+        any(t -> t.kind in (:syl, :call), toks) || filter!(t -> t.kind !== :unknown, toks)     # a line of plain text
         for (i, t) in enumerate(toks)
-            if t.kind in (:syl, :call, :arm, :unknown)           # an unknown word is a rest, so that the bar stays in place
+            if t.kind in (:syl, :call, :unknown)                 # an unknown word is a rest, so that the bar stays in place
                 a = t.atom
                 t.kind === :unknown && !isletter(t.word[1]) && continue
-                if t.kind in (:call, :arm)
+                if t.kind === :call
                     push!(ev, SylEvent(pos, t.kind, 0x00, false, uppercasefirst(t.word)))
                 elseif t.kind === :syl && a.sound !== :rest
                     push!(ev, SylEvent(pos, a.sound, t.accent ? 0x03 : a.ghost ? 0x01 : 0x02, a.left, ""))
@@ -261,7 +258,7 @@ end
 "The pattern for `p` in `pats`: an equal one that is there already, else `p` is added."
 function pattern_id!(pats::Vector{Pattern}, p::Pattern)
     id = findfirst(q -> q.steps == p.steps && q.grid == p.grid && q.orn == p.orn && q.bpm == p.bpm &&
-                        q.calls == p.calls && q.arms == p.arms, pats)
+                        q.calls == p.calls, pats)
     id === nothing || return id
     push!(pats, p)
     return length(pats)
@@ -280,7 +277,7 @@ function syllable_sections(text::AbstractString)
     head = Dict{String,String}(); odd = Tuple{String,Vector{String}}[]
     sections = @NamedTuple{bpm::Float64, len::Rational{Int}, runs::Vector{Pair{Vector{String},Vector{Tuple{Int,Vector{SylToken}}}}}}[]
     bpm = 100.0; len = 4 // 1; fresh = true
-    drums = ["Chu"]; playing = drums                       # of this line; the last ones that are not the arms
+    drums = ["Chu"]                                        # of this line; the last ones named
     for (k, raw) in enumerate(split(replace(text, "\r\n" => '\n', '\r' => '\n'), '\n'))
         line = strip(first(split(raw, '#'; limit = 2)))
         if isempty(line)
@@ -305,25 +302,22 @@ function syllable_sections(text::AbstractString)
                 len = n; fresh = true; continue
             end
             names = syllable_drum.(split(key, r"\s*[+&,/]\s*|\s+(?:und|and)\s+"))   # i18n-ok: typed by people
-            if "" in names || ("Arms" in names && length(names) > 1)      # a heading such as "Strophe 2:"
-                drums = playing
+            if "" in names                                 # a heading such as "Strophe 2:"
                 isempty(val) || push!(odd, (strip(m[1]), drums))
                 fresh = true
             else
                 drums = unique(names)
-                drums == ["Arms"] || (playing = drums)
             end
             line = val
         end
         isempty(line) && continue
-        fresh && m === nothing && (drums = playing)
         if fresh || isempty(sections)
             push!(sections, (; bpm, len, runs = Pair{Vector{String},Vector{Tuple{Int,Vector{SylToken}}}}[]))
             fresh = false
         end
         runs = sections[end].runs
         (isempty(runs) || runs[end][1] != drums) && push!(runs, drums => Tuple{Int,Vector{SylToken}}[])
-        push!(runs[end][2], (k, syllable_tokens(line; arms = drums == ["Arms"])))
+        push!(runs[end][2], (k, syllable_tokens(line)))
     end
     return sections, head, odd
 end
@@ -347,8 +341,7 @@ in a vowel (do, ko, ta, ka) half a beat (`do don do don` is short, long, short, 
 call. In parentheses everything is twice as fast, `dongo` is a swung pair. Capitals or `>` are an
 accent, `<don` is soft, `klack` the sticks struck together. A bar line and the end of a line fill the bar with rests. `||: :||` repeats, `x3` behind it
 three times. Lines of different drums below each other sound together, an empty line starts the next
-section; a line without a drum belongs to the drum before it. A line `Arme: R - L -` tells which
-arm swings, it is only shown in the score. See `docs/taiko.md`.
+section; a line without a drum belongs to the drum before it. See `docs/taiko.md`.
 """
 function import_syllables(src::AbstractString; name::AbstractString = "")
     isfile_ = !occursin('\n', src) && ncodeunits(src) < 4000 && try isfile(src) catch; false end
@@ -378,7 +371,7 @@ function import_syllables(src::AbstractString; name::AbstractString = "")
         end
         for b in 1:maximum(length, values(parts); init = 0)
             # a call gets the negative track of its drum
-            hits = [(e.sound === :arm ? 0 : e.sound === :call ? -track_index(d) : syllable_track(d, e.sound), e) for (d, v) in parts if b <= length(v) for e in v[b]]
+            hits = [(e.sound === :call ? -track_index(d) : syllable_track(d, e.sound), e) for (d, v) in parts if b <= length(v) for e in v[b]]
             push!(bars, (; len = s.len, bpm = s.bpm, hits))
         end
     end
@@ -401,9 +394,7 @@ function import_syllables(src::AbstractString; name::AbstractString = "")
             for (t, e) in b.hits
                 s = clamp(floor(Int, e.pos * spb + 1 // 2) + 1, 1, steps) - a
                 1 <= s <= p.steps || continue
-                if e.sound === :arm
-                    p.arms[s] = e.word
-                elseif e.sound === :call
+                if e.sound === :call
                     occursin(CALL_WORD, e.word) && push!(called, (s, -t, e.word))
                 else
                     p.grid[t, s] = max(p.grid[t, s], e.level)

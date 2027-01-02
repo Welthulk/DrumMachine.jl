@@ -29,13 +29,13 @@ end
 const INDEX = """
 # DrumMachine.jl
 
+English | [Deutsch](de/index.md)
+
 Step sequencer in Julia for drum practice: enter a groove, listen to it, export it as WAV and play along.
 
 ![Screenshot](screenshot.png)
 
 The program shows a short help (**?**) and these pages (*Docs*) itself. Installation and start: [Guide](guide.md).
-
-**Deutsch:** [alle Seiten auf Deutsch](de/index.md)
 
 | Page | Content |
 |---|---|
@@ -86,6 +86,28 @@ Wie du das Programm installierst und startest, steht im [Handbuch](guide.md). Im
 | [Unterstützen](support.md) | Möglichkeiten zu helfen |
 | [Changelog](../../CHANGELOG.md), [API](../api.md) | Änderungen je Version und Funktionen für Skripte (englisch) |
 """
+
+"""
+    one_language(html, german) -> html
+
+Documenter knows only one menu with all pages. This keeps the entries of one language in the sidebar
+and removes the "previous/next" link that leads into the other one.
+"""
+function one_language(html::AbstractString, german::Bool)
+    m = match(r"(<ul class=\"docs-menu\">)(.*)<li><span class=\"tocitem\">Deutsch</span><ul>(.*)</ul></li></ul>(?=<div class=\"docs-version-selector)"s, html)
+    m === nothing && error("sidebar not recognised, has Documenter changed its HTML?")
+    head, english, deutsch = m.captures
+    german || return replace(html, m.match => head * english * "</ul>",
+                             r"<a class=\"docs-footer-nextpage\" href=\"(?:\.\./)*de/[^>]*>[^<]*</a>" => "")
+    # changelog and API exist only in English, they stay reachable from the German menu
+    link(name) = match(Regex("<li><a class=\"tocitem\" href=\"([^\"]*)\">$name</a></li>"), english).captures[1]
+    extra = join("<li><a class=\"tocitem\" href=\"$(link(n))\">$n (englisch)</a></li>" for n in ("Changelog", "API"))
+    home = something(match(r"href(?:=\"([^\"]*)\")?>Übersicht</a>", deutsch).captures[1], "")   # no target on the page itself
+    return replace(html, m.match => head * deutsch * extra * "</ul>",
+                   "<html lang=\"en\">" => "<html lang=\"de\">",
+                   r"<span class=\"docs-autofit\"><a href(?:=\"[^\"]*\")?>" => "<span class=\"docs-autofit\"><a href=\"$home\">",
+                   r"<a class=\"docs-footer-prevpage\" href=\"[^\"]*\">« Support</a>" => "")
+end
 
 src = mktempdir()
 write(joinpath(src, "index.md"), fix_links(INDEX))
@@ -152,5 +174,15 @@ makedocs(;
     remotes = nothing,                 # the sources live in a temporary folder, no "edit" links
     doctest = false,
 )
+
+let build = joinpath(@__DIR__, "build")
+    for (dir, _, files) in walkdir(build), f in files
+        rel = splitpath(relpath(joinpath(dir, f), build))
+        endswith(f, ".html") || continue
+        file = joinpath(dir, f)
+        html = read(file, String)
+        occursin("docs-menu", html) && write(file, one_language(html, rel[1] == "de"))
+    end
+end
 
 deploydocs(; repo = "github.com/Welthulk/DrumMachine.jl.git", devbranch = "main", push_preview = false)

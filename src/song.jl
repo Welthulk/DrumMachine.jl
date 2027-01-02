@@ -23,8 +23,8 @@ at step `s` (0 = off, 1 = ghost note, 2 = normal, 3 = accent), `orn[t, s]` its o
 (0 = none, 1 = double stroke, 2 = buzz roll, 3 = flam, 4 = drag), `cond[t, s]` when it plays
 (0 = always, 1 to 99 = with that probability in %, `n:m` = on the `n`th of every `m` passes of the
 pattern, see the page *Song format*). `bpm > 0` gives the pattern its own tempo, 0 uses the song
-tempo. `calls` are the words called out in a taiko piece (see `add_call!`), `arms` the arm that
-swings (step => `"R"` or `"L"`). Usually built with [`pattern_from_rows`](@ref).
+tempo. `calls` are the words called out in a taiko piece (see `add_call!`). Usually built with
+[`pattern_from_rows`](@ref).
 """
 mutable struct Pattern
     steps::Int
@@ -33,16 +33,15 @@ mutable struct Pattern
     bpm::Float64                 # own tempo of this pattern, 0 = song tempo
     cond::Matrix{UInt8}          # NTRACKS × MAXSTEPS, condition (only counts where grid > 0)
     calls::Vector{Call}          # words called out by the players, sorted (only in taiko songs)
-    arms::Dict{Int,String}       # step => arm that swings, "R" or "L": a mark in the taiko score, no sound
 end
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real, cond::Matrix{UInt8}) =
-    Pattern(steps, grid, orn, Float64(bpm), cond, Call[], Dict{Int,String}())
+    Pattern(steps, grid, orn, Float64(bpm), cond, Call[])
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}, bpm::Real) =
     Pattern(steps, grid, orn, Float64(bpm), zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int, grid::Matrix{UInt8}, orn::Matrix{UInt8}) = Pattern(steps, grid, orn, 0.0)
 Pattern(steps::Int, grid::Matrix{UInt8}) = Pattern(steps, grid, zeros(UInt8, NTRACKS, MAXSTEPS))
 Pattern(steps::Int = 16) = Pattern(steps, zeros(UInt8, NTRACKS, MAXSTEPS))
-Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond), copy(p.calls), copy(p.arms))
+Base.copy(p::Pattern) = Pattern(p.steps, copy(p.grid), copy(p.orn), p.bpm, copy(p.cond), copy(p.calls))
 
 # Condition of a hit (`Pattern.cond`): 0 = always, 1…99 = probability in %,
 # COND_NM + 10m + n = on the n-th of every m passes (2 ≤ m ≤ 9, 1 ≤ n ≤ m)
@@ -324,15 +323,6 @@ function set_calls!(p::Pattern, list)
     end
     return p
 end
-"Sets the arms from a list of step and side like `[\"1 R\", \"9 L\"]` (TOML key `arms` of a pattern)."
-function set_arms!(p::Pattern, list)
-    for str in (list isa AbstractVector ? list : [list])
-        m = match(r"^\s*(\d{1,2})\s*([RL])\s*$", string(str))
-        s = m === nothing ? 0 : parse(Int, m[1])
-        1 <= s <= p.steps ? (p.arms[s] = String(m[2])) : @warn(L("Ungültige Armbewegung {1} ignoriert", str))
-    end
-    return p
-end
 has_calls(s) = is_taiko(s) && any(p -> !isempty(p.calls), s.patterns)
 
 orn_string(p::Pattern, t::Int) = String([ORN_CHARS[ornament(p, t, s)+1] for s in 1:p.steps])
@@ -431,7 +421,6 @@ function pattern_to_dict(p::Pattern, ids = TRACK_IDS)
     conds = Dict(ids[t] => cond_row(p, t) for t in 1:NTRACKS if has_cond(p, t))
     isempty(conds) || (d["cond"] = conds)
     isempty(p.calls) || (d["calls"] = [string(s, " ", t > 0 ? ids[t] * ": " : "", w) for (s, t, w) in p.calls if s <= p.steps])
-    isempty(p.arms) || (d["arms"] = ["$s $(p.arms[s])" for s in sort!(collect(keys(p.arms))) if s <= p.steps])
     p.bpm > 0 && (d["bpm"] = p.bpm)
     return d
 end
@@ -486,7 +475,6 @@ function song_from_dict(d::AbstractDict)
         q = set_orns!(pattern_from_rows(get(p, "rows", Dict()); steps = get(p, "steps", 16)), get(p, "orn", Dict()))
         set_conds!(q, get(p, "cond", Dict()))
         set_calls!(q, get(p, "calls", String[]))
-        set_arms!(q, get(p, "arms", String[]))
         b = get(p, "bpm", 0)
         b isa Real && b > 0 && (q.bpm = clamp(Float64(b), BPM_RANGE...))
         return q

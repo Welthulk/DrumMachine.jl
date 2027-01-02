@@ -2509,7 +2509,6 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             cur.steps = q.steps; cur.bpm = q.bpm
             copyto!(cur.grid, q.grid); copyto!(cur.orn, q.orn); copyto!(cur.cond, q.cond)
             cur.calls = copy(q.calls)
-            empty!(cur.arms); merge!(cur.arms, q.arms)
         end
         refresh_grid!(); refresh_export_info!()
     end
@@ -2548,7 +2547,7 @@ function _build_gui(song::Song; audio::Bool = true, eng = nothing, session = new
             remember!(); set_pattern!(shift_pattern(p, a == :left ? -1 : 1))
         elseif a == :clear
             remember!()
-            fill!(p.grid, 0x00); fill!(p.orn, 0x00); fill!(p.cond, 0x00); empty!(p.calls); empty!(p.arms); refresh_grid!()
+            fill!(p.grid, 0x00); fill!(p.orn, 0x00); fill!(p.cond, 0x00); empty!(p.calls); refresh_grid!()
         end
     end
     on(edit_menu.selection) do sel
